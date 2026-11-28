@@ -20,6 +20,7 @@ import MetadataBadges from "./components/MetadataBadges";
 import WatchedActionBar from "./components/WatchedActionBar";
 import DetailBreadcrumb from "./components/DetailBreadcrumb";
 import SeasonEpisodeGrid from "./components/SeasonEpisodeGrid";
+import { orderEpisodes, useEpisodeOrder } from "@/hooks/useEpisodeOrder";
 import { seasonDisplayName, type EpisodeNavigationState } from "./itemDetailLayout";
 import { canCurateMetadata as canCurateMetadataForUser } from "@/lib/permissions";
 import { buildItemHref } from "@/lib/mediaNavigation";
@@ -70,6 +71,9 @@ export default function SeasonContent({
     : seasonDisplayName(seasonNumber, item.title);
   const seriesTitle = item.series_title ?? t("web.detail.hero.typeSeries");
   const seriesId = item.series_id;
+  const { order: episodeOrder, toggle: toggleEpisodeOrder } = useEpisodeOrder(
+    seriesId ?? item.content_id,
+  );
   const seriesHref = seriesId ? buildItemHref({ contentId: seriesId, libraryId }) : "/";
   const firstEpisode = episodes[0];
   const { episodes: playbackEpisodes, pending: unscopedPending } = useEpisodePlaybackList(
@@ -195,6 +199,7 @@ export default function SeasonContent({
               isAdmin={isAdmin}
               canCurateMetadata={canCurateMetadata}
               onEditMetadata={canCurateMetadata ? () => setEditOpen(true) : undefined}
+              episodeOrder={{ order: episodeOrder, onToggle: toggleEpisodeOrder }}
               onShuffle={
                 canShuffle ? () => startShuffle({ kind: "season", id: item.content_id }) : undefined
               }
@@ -228,7 +233,7 @@ export default function SeasonContent({
             </div>
 
             <SeasonEpisodeGrid
-              episodes={episodes}
+              episodes={orderEpisodes(episodes, episodeOrder)}
               playbackEpisodes={playbackEpisodes}
               isLoading={episodesLoading}
               episodeLinkState={episodeLinkState}

@@ -36,6 +36,7 @@ import {
   Scissors,
   RotateCcw,
   Shuffle,
+  ArrowDownUp,
   ShieldCheck,
   Tags,
   Eye,
@@ -291,6 +292,8 @@ export interface ActionBarProps {
   onRequestSeasons?: () => void;
   /** Shuffles this series' or season's episodes. */
   onShuffle?: () => void;
+  /** Lists this series' episodes newest first or oldest first. */
+  episodeOrder?: { order: "asc" | "desc"; onToggle: () => void };
   rating?: number | null;
   onRatingChange?: (rating: number | null) => void;
   qualityPreference?: string | null;
@@ -387,6 +390,7 @@ export default function ActionBar({
   onSearchSubtitles,
   onRequestSeasons,
   onShuffle,
+  episodeOrder,
   rating,
   onRatingChange,
   audioSelectionMode = "auto",
@@ -807,6 +811,18 @@ export default function ActionBar({
       <DetailOverflowMenuItem key="shuffle" closeMenu={closeOverflowMenu} onAction={onShuffle}>
         <Shuffle className="size-4" />
         {t("web.detail.actions.shuffle")}
+      </DetailOverflowMenuItem>
+    ),
+    episodeOrder && (
+      <DetailOverflowMenuItem
+        key="episodeOrder"
+        closeMenu={closeOverflowMenu}
+        onAction={episodeOrder.onToggle}
+      >
+        <ArrowDownUp className="size-4" />
+        {episodeOrder.order === "desc"
+          ? t("web.detail.episodes.oldestFirst")
+          : t("web.detail.episodes.newestFirst")}
       </DetailOverflowMenuItem>
     ),
     showRestartInMenu && (

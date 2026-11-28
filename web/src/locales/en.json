@@ -116599,6 +116599,18 @@
       "value": "episode"
     }
   ],
+  "web.detail.episodes.newestFirst": [
+    {
+      "type": 0,
+      "value": "Show newest first"
+    }
+  ],
+  "web.detail.episodes.oldestFirst": [
+    {
+      "type": 0,
+      "value": "Show oldest first"
+    }
+  ],
   "web.detail.episodes.heading": [
     {
       "type": 0,

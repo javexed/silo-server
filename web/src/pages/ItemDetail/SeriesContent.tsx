@@ -29,6 +29,7 @@ import { useDetailWatchTogether } from "@/pages/watchtogether/DetailWatchTogethe
 import { useOnViewTranslation } from "@/hooks/useOnViewTranslation";
 import SeasonCarousel from "./SeasonCarousel";
 import SeasonEpisodeGrid from "./components/SeasonEpisodeGrid";
+import { orderEpisodes, useEpisodeOrder } from "@/hooks/useEpisodeOrder";
 import { useEpisodePlaybackList } from "./useEpisodePlaybackList";
 import MetadataBadges from "./components/MetadataBadges";
 import TrailersSection from "./components/TrailersSection";
@@ -63,6 +64,7 @@ export default function SeriesContent({
   showAdvisoryAge?: boolean;
 }) {
   const t = useT();
+  const { order: episodeOrder, toggle: toggleEpisodeOrder } = useEpisodeOrder(item.content_id);
   const { translating: overviewTranslating, onTranslate: onTranslateOverview } =
     useOnViewTranslation(item);
   const navigate = useNavigate();
@@ -249,6 +251,9 @@ export default function SeriesContent({
                 onSplitItem={canCurateMetadata ? () => setSplitOpen(true) : undefined}
                 onArrangeSeries={canCurateMetadata ? () => setOrderOpen(true) : undefined}
                 onRequestSeasons={canRequestSeasons ? () => setRequestSeasonsOpen(true) : undefined}
+                episodeOrder={
+                  singleSeason ? { order: episodeOrder, onToggle: toggleEpisodeOrder } : undefined
+                }
                 onShuffle={
                   episodeCount > 1
                     ? () => startShuffle({ kind: "series", id: item.content_id })
@@ -296,7 +301,7 @@ export default function SeriesContent({
                     </div>
                   </div>
                   <SeasonEpisodeGrid
-                    episodes={singleSeasonEpisodes}
+                    episodes={orderEpisodes(singleSeasonEpisodes, episodeOrder)}
                     playbackEpisodes={singleSeasonPlaybackEpisodes}
                     isLoading={singleSeasonEpisodesQuery.isLoading}
                     episodeLinkState={singleSeasonEpisodeLinkState}

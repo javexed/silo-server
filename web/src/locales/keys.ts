@@ -12085,6 +12085,8 @@ export type MessageKey =
   | "web.detail.ebook.pageCount"
   | "web.detail.episodeCode"
   | "web.detail.episodes.heading"
+  | "web.detail.episodes.newestFirst"
+  | "web.detail.episodes.oldestFirst"
   | "web.detail.episodes.moreEpisodes"
   | "web.detail.episodes.moreEpisodesRegion"
   | "web.detail.episodes.nowViewing"
