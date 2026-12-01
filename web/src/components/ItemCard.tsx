@@ -23,6 +23,7 @@ import { joinList } from "@/lib/appLocale";
 import CardPlayOverlay from "@/components/CardPlayOverlay";
 import WatchProgressBar from "@/components/WatchProgressBar";
 import type { CardQuickActionMode } from "@/lib/cardQuickActions";
+import { hasSquareCover } from "@/lib/coverShape";
 
 function formatDate(value?: string | null) {
   if (!value) {
@@ -263,11 +264,13 @@ export default function ItemCard({
   const mangaCountLabel = mangaCountChipLabel(t, item);
   const listening = audiobookProgress(item);
   // An audiobook card names its author, unless the listing is sorted by
-  // author and the detail line already does.
+  // author and the detail line already does. An album card names its artist.
   const authorLine =
     item.type === "audiobook" && sortField !== "author" && item.authors?.length
       ? joinList(item.authors)
-      : null;
+      : item.type === "music_album" && item.artists?.length
+        ? joinList(item.artists)
+        : null;
   const mangaStatus = mangaStatusChip(t, item);
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -285,7 +288,7 @@ export default function ItemCard({
             alt={displayTitle}
             mediaType={item.type}
             thumbhash={item.poster_thumbhash}
-            square={item.type === "audiobook" || item.type === "music_album"}
+            square={hasSquareCover(item.type)}
             scrim="background"
             lazy
           >

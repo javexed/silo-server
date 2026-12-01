@@ -95,6 +95,7 @@ export function catalogItemFromV2(item: CatalogItemV2): CatalogCardItem {
     badges: item.badges,
     user_state: item.user_state,
     authors: item.authors,
+    artists: item.artists,
     upcoming_event: item.upcoming_event
       ? {
           ...item.upcoming_event,

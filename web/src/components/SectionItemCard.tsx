@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { buildItemHref } from "@/lib/mediaNavigation";
 import CardPlayOverlay from "@/components/CardPlayOverlay";
 import { numberText, useAppLanguage, useT, type Translate } from "@/i18n";
+import { hasSquareCover } from "@/lib/coverShape";
 import { hasArabicScript } from "@/lib/direction";
 
 /**
@@ -84,7 +85,7 @@ export default memo(function SectionItemCard({
             alt={item.title}
             mediaType={item.type}
             thumbhash={item.poster_thumbhash}
-            square={item.type === "audiobook"}
+            square={hasSquareCover(item.type)}
             lazy
             priority={priority}
           >

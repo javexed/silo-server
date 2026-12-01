@@ -916,6 +916,8 @@ export interface BrowseItem {
   user_state?: MediaItemUserState;
   /** Audiobook and ebook browse cards: up to three author names in credit order. */
   authors?: string[];
+  /** Music album browse cards: the album artist. */
+  artists?: string[];
   /**
    * The profile's resume position and the length it is measured against, in
    * seconds, on a title it has started and not finished.

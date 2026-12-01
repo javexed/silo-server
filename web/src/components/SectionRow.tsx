@@ -20,6 +20,7 @@ import {
   WIDE_CAROUSEL_CARD_WIDTH_CLASSES,
 } from "@/lib/uiCustomization";
 import { initialCarouselSlideCount, visibleCarouselSlideCount } from "@/lib/carouselWindow";
+import { hasSquareCover } from "@/lib/coverShape";
 
 interface SectionRowProps {
   section: ResolvedSection;
@@ -114,9 +115,10 @@ export default memo(function SectionRow({
   );
   const { prefs: overlayPrefs, quickActionMode } = useOverlayPrefs();
   const { cardPresentation } = useUICustomization();
-  // A row of audiobooks draws its square covers a size down (squarePosterSize).
+  // A row of audiobooks or albums draws its square covers a size down
+  // (squarePosterSize).
   const posterSize =
-    section.items.length > 0 && section.items.every((it) => it.type === "audiobook")
+    section.items.length > 0 && section.items.every((it) => hasSquareCover(it.type))
       ? squarePosterSize(cardPresentation.poster_size)
       : cardPresentation.poster_size;
   const posterWidthClasses = carouselCardWidthClasses(posterSize);
