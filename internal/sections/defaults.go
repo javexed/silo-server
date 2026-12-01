@@ -30,6 +30,7 @@ const (
 	titleRandomPicks           = "Random Picks"
 	titleRecentlyAddedManga    = "Recently Added Manga"
 	titleRecentlyReleasedManga = "Recently Released Manga"
+	titleRecentlyPlayed        = "Recently Played"
 
 	idContinueWatching    = "default-continue-watching"
 	idContinueListening   = "default-continue-listening"
@@ -176,6 +177,17 @@ func generatedHomeLibraryRecentDefaults(libraryID int, libraryName, libraryType 
 	}
 
 	switch libraryType {
+	case "music":
+		// An album's year says little about what to play next; what the
+		// profile played last does.
+		sections = append(sections, &PageSection{
+			Scope:       scopeHome,
+			SectionType: SectionRecentlyPlayed,
+			Title:       GeneratedHomeLibraryRecentTitle(SectionRecentlyPlayed, libraryName),
+			ItemLimit:   itemLimit,
+			Config:      GeneratedHomeLibraryRecentConfig(libraryID),
+			Enabled:     true,
+		})
 	case "series":
 		sections = append(sections, &PageSection{
 			Scope:       scopeHome,
@@ -287,6 +299,14 @@ func defaultLibrarySectionsForType(libraryID *int, libraryType string) []*PageSe
 			{ID: "default-recently-released-ebooks", Scope: scopeLibrary, LibraryID: libraryID, Position: 2, SectionType: SectionRecentlyReleased, Title: "Recently Released Ebooks", ItemLimit: betaLibraryItemLimit, Config: defaultMediaScopeConfig("ebook"), Enabled: true},
 			{ID: idRecommendedForYou, Scope: scopeLibrary, LibraryID: libraryID, Position: 3, SectionType: SectionRecommendedForYou, Title: titleRecommendedForYou, ItemLimit: betaLibraryItemLimit, Config: emptyCfg, Enabled: true},
 			{ID: "default-random-ebooks", Scope: scopeLibrary, LibraryID: libraryID, Position: 4, SectionType: SectionRandom, Title: titleRandomPicks, ItemLimit: betaLibraryItemLimit, Config: defaultMediaScopeConfig("ebook"), Enabled: true},
+		}
+	case "music":
+		// A track is played, never resumed, so a music library has no continue
+		// row; Recently Played takes its place.
+		return []*PageSection{
+			{ID: "default-recently-played", Scope: scopeLibrary, LibraryID: libraryID, Position: 0, SectionType: SectionRecentlyPlayed, Title: titleRecentlyPlayed, ItemLimit: betaLibraryItemLimit, Config: emptyCfg, Enabled: true},
+			{ID: idRecentlyAdded, Scope: scopeLibrary, LibraryID: libraryID, Position: 1, SectionType: SectionRecentlyAdded, Title: titleRecentlyAdded, ItemLimit: betaLibraryItemLimit, Config: emptyCfg, Enabled: true},
+			{ID: "default-random-music", Scope: scopeLibrary, LibraryID: libraryID, Position: 2, SectionType: SectionRandom, Title: titleRandomPicks, ItemLimit: betaLibraryItemLimit, Config: emptyCfg, Enabled: true},
 		}
 	case "manga":
 		// Manga libraries browse the series items (media_items.type='manga');

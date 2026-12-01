@@ -43,6 +43,9 @@ const (
 	SectionProfileActivityFeed SectionType = "profile_activity_feed"
 	SectionNewToLibrary        SectionType = "new_to_library"
 	SectionMostWatched         SectionType = "most_watched"
+	// SectionRecentlyPlayed lists what the profile itself played last (see
+	// recently_played.go).
+	SectionRecentlyPlayed SectionType = "recently_played"
 
 	SectionTrendingDiscover SectionType = "trending_discover"
 
@@ -84,6 +87,7 @@ var ValidSectionTypes = map[SectionType]bool{
 	SectionProfileActivityFeed: true,
 	SectionNewToLibrary:        true,
 	SectionMostWatched:         true,
+	SectionRecentlyPlayed:      true,
 	SectionTrendingDiscover:    true,
 	SectionAdminCuratedList:    true,
 	SectionReturningShows:      true,

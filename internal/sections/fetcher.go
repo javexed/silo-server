@@ -1415,6 +1415,8 @@ func (f *Fetcher) fetchSection(ctx context.Context, s ResolvedSection, libraryID
 		return f.fetchReturningShows(ctx, s, libraryID, libraryIDs, userID, profileID, filter)
 	case SectionProfileActivityFeed:
 		return f.fetchProfileActivityFeed(ctx, s, libraryID, libraryIDs, userID, profileID, filter)
+	case SectionRecentlyPlayed:
+		return f.fetchRecentlyPlayed(ctx, s, libraryID, libraryIDs, userID, profileID, filter)
 	case SectionWatchlist, SectionFavorites:
 		return f.fetchPersonalListSection(ctx, s, libraryID, libraryIDs, userID, profileID, filter)
 	default:
@@ -3693,7 +3695,7 @@ func watchActivityQuery(s ResolvedSection, libraryID *int, libraryIDs []int, fil
 	var args []any
 	argIdx := 1
 
-	fromClause, libConditions, libArgs, newArgIdx := buildLibraryScope(libraryID, libraryIDs, nil, filter.DisabledLibraryIDs, argIdx)
+	fromClause, libConditions, libArgs, newArgIdx := buildLibraryScope(libraryID, libraryIDs, scope.configLibraryIDs, filter.DisabledLibraryIDs, argIdx)
 	conditions = append(conditions, libConditions...)
 	args = append(args, libArgs...)
 	argIdx = newArgIdx
@@ -3759,6 +3761,9 @@ type watchActivityScope struct {
 	// excludeProfile every other profile's history.
 	profileID      string
 	excludeProfile bool
+	// configLibraryIDs, when set, keeps a home row to the libraries its
+	// config names.
+	configLibraryIDs []int
 }
 
 // watchActivityRank is how a watch-activity rail orders its titles.

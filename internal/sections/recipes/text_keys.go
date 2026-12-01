@@ -25,6 +25,7 @@ var presetNameKeys = map[string]string{
 	"hidden_gems_default":        "home.section.hiddenGems",
 	"next_up_default":            "home.section.nextUp",
 	"recently_added_default":     "home.section.recentlyAdded",
+	"recently_played_default":    "home.section.recentlyPlayed",
 	"returning_shows_default":    "home.section.returningShows",
 	"se_auto":                    "home.section.seasonalPicks",
 	"similar":                    "home.section.profilesLikeYouEnjoyed",

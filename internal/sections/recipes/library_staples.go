@@ -103,5 +103,8 @@ func init() {
 	Register(&libStaple{typ: "next_in_series", displayName: "Next in Series", icon: "📚", descShort: "The next audiobook in series you've finished.", cacheTTL: time.Minute})
 	Register(&libStaple{typ: "watchlist", displayName: "Watchlist", icon: "🔖", descShort: "Items you've saved to watch.", cacheTTL: time.Minute})
 	Register(&libStaple{typ: "favorites", displayName: "Favorites", icon: "⭐", descShort: "Your favorites.", cacheTTL: time.Minute})
+	// recently_played is the row a music library gets on Home and on its own
+	// page. No row picker offers it yet, so the gallery leaves it out.
+	Register(&libStaple{typ: "recently_played", displayName: "Recently Played", icon: "🕘", descShort: "What you played last.", cacheTTL: time.Minute, hidden: true})
 	Register(&libStaple{typ: "random", displayName: "Surprise Me", icon: "🎲", descShort: "A random selection from your library.", cacheTTL: 5 * time.Minute})
 }

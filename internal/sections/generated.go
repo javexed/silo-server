@@ -16,6 +16,7 @@ const (
 	generatedHomeLibraryRecentKindAdded            = "recently_added"
 	generatedHomeLibraryRecentKindReleased         = "recently_released"
 	generatedHomeLibraryRecentKindReleasedEpisodes = "recently_released_episodes"
+	generatedHomeLibraryRecentKindPlayed           = "recently_played"
 )
 
 type generatedHomeLibraryRecentConfig struct {
@@ -98,6 +99,8 @@ func GeneratedHomeLibraryRecentTitle(sectionType SectionType, libraryName string
 		return fmt.Sprintf("Recently Added in %s", libraryName)
 	case SectionRecentlyReleased:
 		return fmt.Sprintf("Recently Released in %s", libraryName)
+	case SectionRecentlyPlayed:
+		return "Recently Played in " + libraryName
 	default:
 		return string(sectionType)
 	}
@@ -111,6 +114,8 @@ func generatedHomeLibraryRecentTitle(kind string, sectionType SectionType, libra
 		return fmt.Sprintf("Recently Added in %s", libraryName)
 	case generatedHomeLibraryRecentKindReleased:
 		return fmt.Sprintf("Recently Released in %s", libraryName)
+	case generatedHomeLibraryRecentKindPlayed:
+		return "Recently Played in " + libraryName
 	default:
 		return GeneratedHomeLibraryRecentTitle(sectionType, libraryName)
 	}
@@ -129,6 +134,8 @@ func generatedHomeLibraryRecentKindForSection(s *PageSection) string {
 		return generatedHomeLibraryRecentKindAdded
 	case SectionRecentlyReleased:
 		return generatedHomeLibraryRecentKindReleased
+	case SectionRecentlyPlayed:
+		return generatedHomeLibraryRecentKindPlayed
 	default:
 		return ""
 	}
@@ -168,7 +175,9 @@ func IsGeneratedHomeLibraryRecentSection(s *PageSection, libraryID int) bool {
 	if !ok {
 		return false
 	}
-	if s.SectionType != SectionRecentlyAdded && s.SectionType != SectionRecentlyReleased && s.SectionType != SectionCustomFilter {
+	switch s.SectionType {
+	case SectionRecentlyAdded, SectionRecentlyReleased, SectionRecentlyPlayed, SectionCustomFilter:
+	default:
 		return false
 	}
 	return ok && id == libraryID

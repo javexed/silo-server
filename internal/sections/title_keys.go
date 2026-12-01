@@ -23,6 +23,7 @@ const (
 	titleKeyRecentlyAddedIn            = "home.section.recentlyAddedIn"            // {library}
 	titleKeyRecentlyReleasedIn         = "home.section.recentlyReleasedIn"         // {library}
 	titleKeyRecentlyReleasedEpisodesIn = "home.section.recentlyReleasedEpisodesIn" // {library}
+	titleKeyRecentlyPlayedIn           = "home.section.recentlyPlayedIn"           // {library}
 
 	// The placeholders: a generated library row's library name, and the
 	// title a Because You Watched row was built from.
@@ -51,6 +52,7 @@ var defaultTitleKeys = map[string]string{
 	"Recently Released Audiobooks": "home.section.recentlyReleasedAudiobooks",
 	"Recently Released Ebooks":     "home.section.recentlyReleasedEbooks",
 	titleRecentlyReleasedManga:     "home.section.recentlyReleasedManga",
+	titleRecentlyPlayed:            "home.section.recentlyPlayed",
 	titleRecommendedForYou:         titleKeyRecommendedForYou,
 	defaultBecauseWatchedTitle:     titleKeyBecauseYouWatched,
 	titleReturningShows:            "home.section.returningShows",
@@ -85,6 +87,8 @@ func generatedHomeLibraryRecentTitleKey(s *PageSection) string {
 		return titleKeyRecentlyAddedIn
 	case generatedHomeLibraryRecentKindReleased:
 		return titleKeyRecentlyReleasedIn
+	case generatedHomeLibraryRecentKindPlayed:
+		return titleKeyRecentlyPlayedIn
 	}
 	return ""
 }
