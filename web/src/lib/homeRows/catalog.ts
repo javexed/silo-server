@@ -88,6 +88,13 @@ const ROW_KINDS: Record<string, RowKind> = {
     sentence: "web.home.rows.kindSentences.favorites",
     personal: true,
   },
+  recently_played: {
+    group: "keep",
+    name: "Recently played",
+    label: "web.home.rows.kinds.recentlyPlayed",
+    sentence: "web.home.rows.kindSentences.recentlyPlayed",
+    personal: true,
+  },
   recently_added: {
     group: "new",
     name: "Recently added",
@@ -274,13 +281,16 @@ const ROW_KINDS: Record<string, RowKind> = {
 /**
  * Kinds an existing row may still have, but that no picker offers for a new
  * row. The server adds the only Next up row itself, when a profile's Next up
- * episodes setting is Separate row, and refuses one added by hand.
+ * episodes setting is Separate row, and refuses one added by hand. It adds a
+ * music library's Recently played rows too, and leaves the kind out of the
+ * catalog the pickers list.
  */
 export const NOT_OFFERED_FOR_NEW_ROWS: ReadonlySet<string> = new Set([
   "admin_curated_list",
   "genre",
   "award_winners",
   "next_up",
+  "recently_played",
 ]);
 
 /** The plain name of a row kind; unknown kinds read "Row", never a raw type key. */

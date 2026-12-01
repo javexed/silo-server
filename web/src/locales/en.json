@@ -1175,6 +1175,12 @@
       "value": "Latest additions to your library."
     }
   ],
+  "home.recipe.recentlyPlayedDefault.description": [
+    {
+      "type": 0,
+      "value": "What you played last."
+    }
+  ],
   "home.recipe.recentlyReleasedDefault.description": [
     {
       "type": 0,
@@ -1515,6 +1521,22 @@
     {
       "type": 0,
       "value": "Recently Added TV"
+    }
+  ],
+  "home.section.recentlyPlayed": [
+    {
+      "type": 0,
+      "value": "Recently Played"
+    }
+  ],
+  "home.section.recentlyPlayedIn": [
+    {
+      "type": 0,
+      "value": "Recently Played in "
+    },
+    {
+      "type": 1,
+      "value": "library"
     }
   ],
   "home.section.recentlyReleased": [
@@ -101267,6 +101289,12 @@
       "value": "Movies & Series"
     }
   ],
+  "web.catalog.mediaType.music": [
+    {
+      "type": 0,
+      "value": "Music"
+    }
+  ],
   "web.catalog.mediaType.series": [
     {
       "type": 0,
@@ -123400,6 +123428,12 @@
       "value": "The next episode of every show you follow"
     }
   ],
+  "web.home.rows.describe.ownRecentlyPlayed": [
+    {
+      "type": 0,
+      "value": "What you played last"
+    }
+  ],
   "web.home.rows.describe.ownRecommended": [
     {
       "type": 0,
@@ -123552,6 +123586,12 @@
           ]
         }
       }
+    }
+  ],
+  "web.home.rows.describe.recentlyPlayed": [
+    {
+      "type": 0,
+      "value": "What each viewer played last"
     }
   ],
   "web.home.rows.describe.recentlyReleased": [
@@ -124882,6 +124922,12 @@
       "value": "The newest additions to your libraries."
     }
   ],
+  "web.home.rows.kindSentences.recentlyPlayed": [
+    {
+      "type": 0,
+      "value": "What each viewer played last."
+    }
+  ],
   "web.home.rows.kindSentences.recentlyReleased": [
     {
       "type": 0,
@@ -125090,6 +125136,12 @@
     {
       "type": 0,
       "value": "Recently added"
+    }
+  ],
+  "web.home.rows.kinds.recentlyPlayed": [
+    {
+      "type": 0,
+      "value": "Recently played"
     }
   ],
   "web.home.rows.kinds.recentlyReleased": [
@@ -133429,6 +133481,12 @@
     {
       "type": 0,
       "value": "This server is not accepting playback requests right now."
+    }
+  ],
+  "web.music.search.artists": [
+    {
+      "type": 0,
+      "value": "Artists"
     }
   ],
   "web.notifications.inbox.dayOlder": [

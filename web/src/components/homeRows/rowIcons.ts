@@ -60,6 +60,7 @@ export const KIND_ICONS: Partial<Record<string, LucideIcon>> = {
   next_in_series: Headphones,
   watchlist: Bookmark,
   favorites: Star,
+  recently_played: History,
   recently_added: Sparkles,
   recently_released: CalendarClock,
   new_to_library: CalendarPlus,

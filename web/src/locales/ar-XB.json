@@ -1175,6 +1175,12 @@
       "value": "\u200F\u202ELatest additions to your library.\u202C"
     }
   ],
+  "home.recipe.recentlyPlayedDefault.description": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EWhat you played last.\u202C"
+    }
+  ],
   "home.recipe.recentlyReleasedDefault.description": [
     {
       "type": 0,
@@ -1515,6 +1521,22 @@
     {
       "type": 0,
       "value": "\u200F\u202ERecently Added TV\u202C"
+    }
+  ],
+  "home.section.recentlyPlayed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERecently Played\u202C"
+    }
+  ],
+  "home.section.recentlyPlayedIn": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERecently Played in \u202C"
+    },
+    {
+      "type": 1,
+      "value": "library"
     }
   ],
   "home.section.recentlyReleased": [
@@ -106331,6 +106353,12 @@
       "value": "\u200F\u202EMovies & Series\u202C"
     }
   ],
+  "web.catalog.mediaType.music": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EMusic\u202C"
+    }
+  ],
   "web.catalog.mediaType.series": [
     {
       "type": 0,
@@ -129608,6 +129636,12 @@
       "value": "\u200F\u202EThe next episode of every show you follow\u202C"
     }
   ],
+  "web.home.rows.describe.ownRecentlyPlayed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EWhat you played last\u202C"
+    }
+  ],
   "web.home.rows.describe.ownRecommended": [
     {
       "type": 0,
@@ -129768,6 +129802,12 @@
           ]
         }
       }
+    }
+  ],
+  "web.home.rows.describe.recentlyPlayed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EWhat each viewer played last\u202C"
     }
   ],
   "web.home.rows.describe.recentlyReleased": [
@@ -131142,6 +131182,12 @@
       "value": "\u200F\u202EThe newest additions to your libraries.\u202C"
     }
   ],
+  "web.home.rows.kindSentences.recentlyPlayed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EWhat each viewer played last.\u202C"
+    }
+  ],
   "web.home.rows.kindSentences.recentlyReleased": [
     {
       "type": 0,
@@ -131350,6 +131396,12 @@
     {
       "type": 0,
       "value": "\u200F\u202ERecently added\u202C"
+    }
+  ],
+  "web.home.rows.kinds.recentlyPlayed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERecently played\u202C"
     }
   ],
   "web.home.rows.kinds.recentlyReleased": [
@@ -140153,6 +140205,12 @@
     {
       "type": 0,
       "value": "\u200F\u202EThis server is not accepting playback requests right now.\u202C"
+    }
+  ],
+  "web.music.search.artists": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EArtists\u202C"
     }
   ],
   "web.notifications.inbox.dayOlder": [

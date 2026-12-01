@@ -1175,6 +1175,12 @@
       "value": "⟦Ļåţéšţ åđđîţîöñš ţö ýöûŕ ļîƀŕåŕý.~~~~~~~~~~~~~~⟧"
     }
   ],
+  "home.recipe.recentlyPlayedDefault.description": [
+    {
+      "type": 0,
+      "value": "⟦Ŵĥåţ ýöû þļåýéđ ļåšţ.~~~~~~~~~⟧"
+    }
+  ],
   "home.recipe.recentlyReleasedDefault.description": [
     {
       "type": 0,
@@ -1527,6 +1533,26 @@
     {
       "type": 0,
       "value": "⟦Ŕéçéñţļý Åđđéđ ŢṼ~~~~~~~⟧"
+    }
+  ],
+  "home.section.recentlyPlayed": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéçéñţļý Þļåýéđ~~~~~~⟧"
+    }
+  ],
+  "home.section.recentlyPlayedIn": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéçéñţļý Þļåýéđ îñ "
+    },
+    {
+      "type": 1,
+      "value": "library"
+    },
+    {
+      "type": 0,
+      "value": "~~~~~~~~⟧"
     }
   ],
   "home.section.recentlyReleased": [
@@ -110023,6 +110049,12 @@
       "value": "⟦Ṁöṽîéš & Šéŕîéš~~~~~~⟧"
     }
   ],
+  "web.catalog.mediaType.music": [
+    {
+      "type": 0,
+      "value": "⟦Ṁûšîç~~⟧"
+    }
+  ],
   "web.catalog.mediaType.series": [
     {
       "type": 0,
@@ -134120,6 +134152,12 @@
       "value": "⟦Ţĥé ñéẋţ éþîšöđé öƒ éṽéŕý šĥöŵ ýöû ƒöļļöŵ~~~~~~~~~~~~~~~~~⟧"
     }
   ],
+  "web.home.rows.describe.ownRecentlyPlayed": [
+    {
+      "type": 0,
+      "value": "⟦Ŵĥåţ ýöû þļåýéđ ļåšţ~~~~~~~~⟧"
+    }
+  ],
   "web.home.rows.describe.ownRecommended": [
     {
       "type": 0,
@@ -134288,6 +134326,12 @@
     {
       "type": 0,
       "value": "~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.home.rows.describe.recentlyPlayed": [
+    {
+      "type": 0,
+      "value": "⟦Ŵĥåţ éåçĥ ṽîéŵéŕ þļåýéđ ļåšţ~~~~~~~~~~~~⟧"
     }
   ],
   "web.home.rows.describe.recentlyReleased": [
@@ -135714,6 +135758,12 @@
       "value": "⟦Ţĥé ñéŵéšţ åđđîţîöñš ţö ýöûŕ ļîƀŕåŕîéš.~~~~~~~~~~~~~~~~⟧"
     }
   ],
+  "web.home.rows.kindSentences.recentlyPlayed": [
+    {
+      "type": 0,
+      "value": "⟦Ŵĥåţ éåçĥ ṽîéŵéŕ þļåýéđ ļåšţ.~~~~~~~~~~~~⟧"
+    }
+  ],
   "web.home.rows.kindSentences.recentlyReleased": [
     {
       "type": 0,
@@ -135922,6 +135972,12 @@
     {
       "type": 0,
       "value": "⟦Ŕéçéñţļý åđđéđ~~~~~~⟧"
+    }
+  ],
+  "web.home.rows.kinds.recentlyPlayed": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéçéñţļý þļåýéđ~~~~~~⟧"
     }
   ],
   "web.home.rows.kinds.recentlyReleased": [
@@ -145109,6 +145165,12 @@
     {
       "type": 0,
       "value": "⟦Ţĥîš šéŕṽéŕ îš ñöţ åççéþţîñĝ þļåýƀåçķ ŕéǫûéšţš ŕîĝĥţ ñöŵ.~~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.search.artists": [
+    {
+      "type": 0,
+      "value": "⟦Åŕţîšţš~~~⟧"
     }
   ],
   "web.notifications.inbox.dayOlder": [
