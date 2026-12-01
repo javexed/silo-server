@@ -545,7 +545,7 @@ func readMusicDir(dir string, inherited []ignoreRules) (entries []fs.DirEntry, r
 func musicDirAudio(dir string, entries []fs.DirEntry, rules []ignoreRules, discFolder int) []musicFolderFile {
 	var files []musicFolderFile
 	for _, entry := range entries {
-		if entry.IsDir() || !SupportsAudioFile(entry.Name()) {
+		if entry.IsDir() || !SupportsMusicFile(entry.Name()) {
 			continue
 		}
 		path := filepath.Join(dir, entry.Name())

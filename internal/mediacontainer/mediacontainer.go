@@ -26,10 +26,14 @@ var videoExtensions = extensionSet(
 	".ogv .ogm",                     // Ogg video and legacy Ogg Media
 )
 
-// audioExtensions are the extensions the audiobook, podcast and music
-// scanner branches recognize. No browser plays .wma (Windows Media Audio in
-// ASF); playback converts its audio to AAC.
-var audioExtensions = extensionSet(".m4b .m4a .mp3 .flac .opus .ogg .wav .aac .wma")
+// audioExtensions are the extensions the audiobook and podcast scanner
+// branches recognize.
+var audioExtensions = extensionSet(".m4b .m4a .mp3 .flac .opus .ogg .wav .aac")
+
+// musicOnlyExtensions are the extensions the music scanner branch recognizes
+// beside audioExtensions. No browser plays .wma (Windows Media Audio in ASF);
+// playback converts its audio to AAC.
+var musicOnlyExtensions = extensionSet(".wma")
 
 // FFmpeg demuxer names. FFmpeg matches a demuxer by any of its names, so
 // "mov" admits the mov,mp4,m4a,3gp,3g2,mj2 demuxer and "matroska" the
@@ -98,6 +102,15 @@ func VideoExtensions() map[string]bool { return maps.Clone(videoExtensions) }
 // dot, as a set the caller owns.
 func AudioExtensions() map[string]bool { return maps.Clone(audioExtensions) }
 
+// MusicExtensions returns the extensions cataloged in a music library, the
+// audio extensions among them, lowercase with the dot, as a set the caller
+// owns.
+func MusicExtensions() map[string]bool {
+	set := maps.Clone(audioExtensions)
+	maps.Copy(set, musicOnlyExtensions)
+	return set
+}
+
 // Demuxers returns, sorted and without duplicates, every FFmpeg demuxer that
 // may read a cataloged video or audio file.
 func Demuxers() []string {
@@ -105,7 +118,7 @@ func Demuxers() []string {
 	for ext := range videoExtensions {
 		names = append(names, demuxers[ext]...)
 	}
-	for ext := range audioExtensions {
+	for ext := range MusicExtensions() {
 		names = append(names, demuxers[ext]...)
 	}
 	slices.Sort(names)

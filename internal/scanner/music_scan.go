@@ -85,7 +85,7 @@ func (s *Scanner) scanMusicSubtree(ctx context.Context, folder *models.MediaFold
 	}
 	result := &ScanResult{}
 	// A removed track is reported by its path: scan the album folder it was in.
-	isDir := !SupportsAudioFile(clean)
+	isDir := !SupportsMusicFile(clean)
 	if info, err := fspath.Stat(clean); err == nil {
 		isDir = info.IsDir()
 	}

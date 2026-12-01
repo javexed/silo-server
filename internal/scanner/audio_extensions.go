@@ -20,3 +20,17 @@ func SupportsAudioFile(filePath string) bool {
 	}
 	return audioExtensions[strings.ToLower(filepath.Ext(filePath))]
 }
+
+// musicExtensions is the set of file extensions the music scanner branch
+// recognizes (mediacontainer.MusicExtensions): audioExtensions and the
+// formats only a music library catalogs.
+var musicExtensions = mediacontainer.MusicExtensions()
+
+// SupportsMusicFile reports whether the given path uses an extension a music
+// library catalogs.
+func SupportsMusicFile(filePath string) bool {
+	if filePath == "" {
+		return false
+	}
+	return musicExtensions[strings.ToLower(filepath.Ext(filePath))]
+}

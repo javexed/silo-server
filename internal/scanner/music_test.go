@@ -326,3 +326,20 @@ func TestMusicWalkAttachesDiscFoldersToTheirAlbumFolder(t *testing.T) {
 		}
 	}
 }
+
+// .wma is cataloged in a music library only: a scan of an audiobook or
+// podcast library must not start picking up files it left alone before music
+// libraries existed.
+func TestWMAIsCatalogedInMusicLibrariesOnly(t *testing.T) {
+	for kind, want := range map[string]bool{"music": true, "audiobooks": false, "podcasts": false} {
+		if got := walkModeFor(kind).acceptsPath("/library/Album/01 Track.wma"); got != want {
+			t.Errorf("a %s library walk accepts .wma: %v, want %v", kind, got, want)
+		}
+		if !walkModeFor(kind).acceptsPath("/library/Album/01 Track.mp3") {
+			t.Errorf("a %s library walk does not accept .mp3", kind)
+		}
+	}
+	if SupportsAudioFile("01 Track.WMA") || !SupportsMusicFile("01 Track.WMA") {
+		t.Error(".wma must be a music extension and not an audio extension")
+	}
+}

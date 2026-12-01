@@ -464,8 +464,9 @@ const (
 	walkModeVideo     walkMode = iota // bare video walk: video extensions, no movie skipping
 	walkModeMovie                     // movie library: video extensions + sample/extra skipping
 	walkModeAudiobook                 // audiobook library: audio extensions, no skipping
-	walkModePodcast                   // podcast or music library: audio extensions, no skipping
+	walkModePodcast                   // podcast library: audio extensions, no skipping
 	walkModeEbook                     // ebook library: ebook extensions, no skipping
+	walkModeMusic                     // music library: music extensions, no skipping
 )
 
 // walkModeFor derives a walkMode from a media_folders.type string.
@@ -477,8 +478,10 @@ func walkModeFor(folderType string) walkMode {
 		return walkModeMovie
 	case librarykind.IsAudiobook(folderType):
 		return walkModeAudiobook
-	case librarykind.IsPodcast(folderType), librarykind.IsMusic(folderType):
+	case librarykind.IsPodcast(folderType):
 		return walkModePodcast
+	case librarykind.IsMusic(folderType):
+		return walkModeMusic
 	case librarykind.IsEbook(folderType):
 		return walkModeEbook
 	case librarykind.IsManga(folderType):
@@ -496,6 +499,8 @@ func (m walkMode) acceptsPath(path string) bool {
 	switch m {
 	case walkModeAudiobook, walkModePodcast:
 		return SupportsAudioFile(path)
+	case walkModeMusic:
+		return SupportsMusicFile(path)
 	case walkModeEbook:
 		return SupportsEbookFile(path)
 	default:
@@ -2734,7 +2739,7 @@ func (s *Scanner) ScanFile(ctx context.Context, filePath string, folder *models.
 		return s.syncFolderScopedAudioLibraryState(ctx, folder.ID)
 	}
 	if librarykind.IsMusic(folder.Type) {
-		if !SupportsAudioFile(cleanFile) {
+		if !SupportsMusicFile(cleanFile) {
 			return fmt.Errorf("unrecognized audio extension: %s", strings.ToLower(filepath.Ext(cleanFile)))
 		}
 		// A track is scanned through its album folder, whether it is there
