@@ -18,6 +18,8 @@ function itemTypeLabelKey(type: string): MessageKey | null {
       return "web.search.typeManga";
     case "podcast":
       return "web.search.typePodcast";
+    case "music_album":
+      return "web.music.itemType.album";
     default:
       return null;
   }

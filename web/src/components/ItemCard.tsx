@@ -285,7 +285,7 @@ export default function ItemCard({
             alt={displayTitle}
             mediaType={item.type}
             thumbhash={item.poster_thumbhash}
-            square={item.type === "audiobook"}
+            square={item.type === "audiobook" || item.type === "music_album"}
             scrim="background"
             lazy
           >

@@ -1,0 +1,92 @@
+import type { EpisodeListItem, ItemDetail } from "@/api/types";
+
+/** One playable track of a music album, with what the player shows for it. */
+export interface MusicTrack {
+  /** The track's own content id (an episode of the album). */
+  contentId: string;
+  fileId: number;
+  title: string;
+  /** The track's artist, or the album artist when the file names none. */
+  artist?: string;
+  albumId: string;
+  albumTitle: string;
+  libraryId?: number;
+  disc: number;
+  number: number;
+  /** The file's length; 0 until a scan has read it. */
+  durationSeconds: number;
+  posterUrl?: string;
+  posterThumbhash?: string;
+}
+
+/** The tracks of one disc, in track order. */
+export interface MusicDisc {
+  number: number;
+  tracks: EpisodeListItem[];
+}
+
+export interface MusicAlbumArtist {
+  name: string;
+  /** Empty when the credit has no person behind it. */
+  personId: string;
+}
+
+/** The artist an album is credited to: its `AlbumArtist` crew credit. */
+export function albumArtistOf(album: Pick<ItemDetail, "crew">): MusicAlbumArtist | null {
+  const credit = album.crew.find((member) => member.job === "AlbumArtist");
+  return credit ? { name: credit.name, personId: credit.person_id } : null;
+}
+
+/** The file a track plays: its first readable one. */
+function playableFile(track: EpisodeListItem) {
+  return track.files.find((file) => !file.unreadable);
+}
+
+export function isPlayableTrack(track: EpisodeListItem): boolean {
+  return playableFile(track) !== undefined;
+}
+
+/** A track's length in seconds, or 0 when no scan has read it. */
+export function trackDurationSeconds(track: EpisodeListItem): number {
+  return (playableFile(track) ?? track.files[0])?.duration_seconds ?? 0;
+}
+
+/**
+ * The album's playable tracks in disc and track order, as the player queues
+ * them. A track without a readable file is left out.
+ */
+export function albumQueue(
+  album: Pick<ItemDetail, "content_id" | "title" | "crew" | "poster_url" | "poster_thumbhash">,
+  discs: readonly MusicDisc[],
+  libraryId?: number,
+): MusicTrack[] {
+  const albumArtist = albumArtistOf(album)?.name;
+  const queue: MusicTrack[] = [];
+  for (const disc of discs) {
+    for (const track of disc.tracks) {
+      const file = playableFile(track);
+      if (!file) continue;
+      queue.push({
+        contentId: track.content_id,
+        fileId: file.file_id,
+        title: track.title,
+        artist: track.artist ?? albumArtist,
+        albumId: album.content_id,
+        albumTitle: album.title,
+        libraryId,
+        disc: disc.number,
+        number: track.episode_number,
+        durationSeconds: file.duration_seconds ?? 0,
+        posterUrl: album.poster_url || undefined,
+        posterThumbhash: album.poster_thumbhash || undefined,
+      });
+    }
+  }
+  return queue;
+}
+
+/** The page of an album artist: their albums in one music library. */
+export function buildMusicArtistHref(personId: string, libraryId?: number): string {
+  const base = `/music/artists/${encodeURIComponent(personId)}`;
+  return libraryId ? `${base}?libraryId=${libraryId}` : base;
+}

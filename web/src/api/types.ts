@@ -862,7 +862,16 @@ export interface BoxSetSummary {
 export interface BrowseItem {
   content_id: string;
   play_content_id?: string;
-  type: "movie" | "series" | "season" | "episode" | "audiobook" | "ebook" | "manga" | "podcast";
+  type:
+    | "movie"
+    | "series"
+    | "season"
+    | "episode"
+    | "audiobook"
+    | "ebook"
+    | "manga"
+    | "podcast"
+    | "music_album";
   title: string;
   /** On a Continue Watching or Next Up row's card: in_progress or next_up. */
   item_source?: string;
@@ -1246,7 +1255,16 @@ export interface ItemDetail {
   play_content_id?: string;
   /** The season of `play_content_id` when it is an episode. */
   play_season_number?: number;
-  type: "movie" | "series" | "season" | "episode" | "audiobook" | "ebook" | "manga" | "podcast";
+  type:
+    | "movie"
+    | "series"
+    | "season"
+    | "episode"
+    | "audiobook"
+    | "ebook"
+    | "manga"
+    | "podcast"
+    | "music_album";
   status?: "pending" | "matched" | "unmatched" | "ambiguous";
 
   // Metadata (served inline from Postgres).
@@ -1415,6 +1433,8 @@ export interface EpisodeFile {
   file_size: number;
   /** True when the server could not read the file (empty, corrupt, or truncated). */
   unreadable?: boolean;
+  /** The file's length in whole seconds, once a scan has read it. */
+  duration_seconds?: number;
 }
 
 export interface EpisodeListItem {
@@ -1422,6 +1442,8 @@ export interface EpisodeListItem {
   season_number: number;
   episode_number: number;
   title: string;
+  /** A music track's own artist; absent on every other episode. */
+  artist?: string;
   overview: string;
   air_date: string | null;
   runtime: number;

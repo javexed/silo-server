@@ -19,8 +19,10 @@ interface LibraryHeaderProps {
    */
   overlay?: boolean;
   /** The selected tab, kept in view when the tabs scroll sideways. */
-  activeTab: LibraryTab;
+  activeTab: string;
   availableTabs?: readonly LibraryTab[];
+  /** The page's own tabs, for a library whose page is not the usual three. */
+  tabs?: readonly { value: string; label: string }[];
   /** Starts a shuffle of the whole library; omitted where nothing can shuffle. */
   onShuffle?: () => void;
   shuffleDisabled?: boolean;
@@ -52,6 +54,7 @@ export default function LibraryHeader({
   overlay = false,
   activeTab,
   availableTabs = DEFAULT_TABS,
+  tabs,
   onShuffle,
   shuffleDisabled = false,
 }: LibraryHeaderProps) {
@@ -160,11 +163,17 @@ export default function LibraryHeader({
               className="flex w-max items-center gap-[0.15rem]"
               aria-label={t("web.library.header.tabsLabel")}
             >
-              {availableTabs.map((tab) => (
-                <TabsPrimitive.Trigger key={tab} value={tab} className="marquee-tab-trigger">
-                  {t(tabLabels[tab])}
-                </TabsPrimitive.Trigger>
-              ))}
+              {(tabs ?? availableTabs.map((tab) => ({ value: tab, label: t(tabLabels[tab]) }))).map(
+                (tab) => (
+                  <TabsPrimitive.Trigger
+                    key={tab.value}
+                    value={tab.value}
+                    className="marquee-tab-trigger"
+                  >
+                    {tab.label}
+                  </TabsPrimitive.Trigger>
+                ),
+              )}
             </TabsPrimitive.List>
           </div>
         </div>

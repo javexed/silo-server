@@ -383,6 +383,7 @@ function episodeFileFromV2(file: EpisodeFileV2): EpisodeFile {
     container: file.container ?? "",
     file_size: file.file_size,
     ...(file.unreadable ? { unreadable: true } : {}),
+    ...(file.duration_seconds === undefined ? {} : { duration_seconds: file.duration_seconds }),
   };
 }
 
@@ -392,6 +393,7 @@ export function episodeFromV2(episode: EpisodeV2): EpisodeListItem {
     season_number: episode.season_number,
     episode_number: episode.episode_number,
     title: episode.title,
+    ...(episode.artist ? { artist: episode.artist } : {}),
     overview: episode.overview ?? "",
     air_date: episode.air_date ?? null,
     runtime: episode.runtime,

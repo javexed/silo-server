@@ -12,6 +12,7 @@ import { useT } from "@/i18n";
 import LibraryRecommended from "./LibraryRecommended";
 import LibraryBrowse from "./LibraryBrowse";
 import LibraryCollections from "./LibraryCollections";
+import MusicArtistsView from "@/components/music/MusicArtistsView";
 import {
   libraryPageStateWriteRetryDelay,
   useLibraryPageStatePreference,
@@ -19,7 +20,9 @@ import {
 import {
   applySavedLibraryPageSearchParams,
   hasLibraryPageSearchParams,
+  isMusicLibraryType,
   isShuffleLibraryType,
+  musicBrowseAxisFromBrowseType,
   parseLibraryPageState,
   serializeLibraryPageSearchParams,
   updateLibraryPageSearchParams,
@@ -436,6 +439,49 @@ export default function LibraryPage() {
         <Link to="/settings/libraries" className="text-primary text-sm font-medium hover:underline">
           {t("web.library.page.manageVisibility")}
         </Link>
+      </div>
+    );
+  }
+
+  // A music library's tabs are its two browses, Albums and Artists.
+  const musicAxis = isMusicLibraryType(libraryType)
+    ? musicBrowseAxisFromBrowseType(browseType)
+    : null;
+  if (musicAxis) {
+    return (
+      <div className="relative">
+        <Tabs
+          value={musicAxis}
+          onValueChange={(value) => handleBrowseTypeChange(value as LibraryBrowseType)}
+        >
+          <LibraryHeader
+            key={library.id}
+            libraryName={library.name}
+            libraryType={libraryType}
+            activeTab={musicAxis}
+            tabs={[
+              { value: "albums", label: t("web.music.browse.albumsTab") },
+              { value: "artists", label: t("web.music.browse.artistsTab") },
+            ]}
+          />
+          <TabsContent value="albums" className="mt-0">
+            <div className="px-4 py-4 sm:px-6 sm:py-6 lg:px-10 xl:px-12">
+              <LibraryBrowse
+                libraryId={id}
+                libraryType={libraryType}
+                browseType={browseType}
+                queryDefinition={queryDefinition}
+                onBrowseTypeChange={handleBrowseTypeChange}
+                onQueryDefinitionChange={handleQueryDefinitionChange}
+              />
+            </div>
+          </TabsContent>
+          <TabsContent value="artists" className="mt-0">
+            <div className="px-4 py-6 sm:px-6 lg:px-10 xl:px-12">
+              <MusicArtistsView libraryId={id} />
+            </div>
+          </TabsContent>
+        </Tabs>
       </div>
     );
   }

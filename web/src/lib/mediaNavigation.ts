@@ -6,7 +6,8 @@ type PlayableMediaType =
   | "audiobook"
   | "ebook"
   | "manga"
-  | "podcast";
+  | "podcast"
+  | "music_album";
 
 interface MediaHrefInput {
   contentId: string;
@@ -65,7 +66,7 @@ export function buildMediaPlayHref({
   }
   // Manga series (and series/season) are not directly playable: you open the
   // detail page and read an individual chapter (itself an ebook item) from
-  // there. Fall through to the item href.
+  // there. A music album plays from its page too. Fall through to the item href.
   return buildItemHref({ contentId, libraryId });
 }
 

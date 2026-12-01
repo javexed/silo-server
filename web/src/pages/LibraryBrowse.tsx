@@ -39,6 +39,7 @@ import {
   isAudiobookLibraryType,
   isEbookLibraryType,
   isMangaLibraryType,
+  isMusicLibraryType,
   type AudiobookBrowseAxis,
   type LibraryBrowseType,
 } from "./libraryPageSearchParams";
@@ -116,7 +117,7 @@ function AudiobookAxisTabs({
   );
 }
 
-type CountNoun = "movies" | "series" | "episodes" | "books" | "titles";
+type CountNoun = "movies" | "series" | "episodes" | "books" | "albums" | "titles";
 
 /** What the browse lists, for its count: the library's kind, narrowed by the type picker. */
 function countNoun(
@@ -129,6 +130,7 @@ function countNoun(
   }
   if (libraryType === "movie" || libraryType === "movies") return "movies";
   if (isAudiobookLibraryType(libraryType) || isEbookLibraryType(libraryType)) return "books";
+  if (isMusicLibraryType(libraryType)) return "albums";
   switch (mediaScope) {
     case "movie":
       return "movies";
@@ -155,6 +157,8 @@ function countLabel(t: Translate, noun: CountNoun, count: number): string {
       return t("web.library.browse.countEpisodes", values);
     case "books":
       return t("web.library.browse.countBooks", values);
+    case "albums":
+      return t("web.music.browse.countAlbums", values);
     case "titles":
       return t("web.catalog.page.titleCount", values);
   }
@@ -482,7 +486,11 @@ export default function LibraryBrowse({
             onVisibleRangeChange={handleVisibleRangeChange}
             onTopRowChange={showLetterBar ? handleTopRowChange : undefined}
             sortField={scopedQueryDefinition.sort.field}
-            posterAspect={isAudiobookLibraryType(libraryType) ? "square" : "portrait"}
+            posterAspect={
+              isAudiobookLibraryType(libraryType) || isMusicLibraryType(libraryType)
+                ? "square"
+                : "portrait"
+            }
             emptyState={emptyState}
           />
         </div>

@@ -15,8 +15,16 @@ import {
 export type LibraryPageTab = "recommended" | "library" | "collections";
 // "series" | "episode" are the series-library browse modes; "books" |
 // "series" | "authors" | "narrators" are the audiobook-library browse axes
-// ("series" is shared — its meaning follows the library type).
-export type LibraryBrowseType = "series" | "episode" | "books" | "authors" | "narrators";
+// ("series" is shared — its meaning follows the library type); "albums" |
+// "artists" are the music-library tabs.
+export type LibraryBrowseType =
+  | "series"
+  | "episode"
+  | "books"
+  | "authors"
+  | "narrators"
+  | "albums"
+  | "artists";
 
 export const AUDIOBOOK_BROWSE_AXES = ["books", "series", "authors", "narrators"] as const;
 export type AudiobookBrowseAxis = (typeof AUDIOBOOK_BROWSE_AXES)[number];
@@ -27,6 +35,13 @@ export function audiobookBrowseAxisFromBrowseType(
   return browseType === "series" || browseType === "authors" || browseType === "narrators"
     ? browseType
     : "books";
+}
+
+export const MUSIC_BROWSE_AXES = ["albums", "artists"] as const;
+export type MusicBrowseAxis = (typeof MUSIC_BROWSE_AXES)[number];
+
+export function musicBrowseAxisFromBrowseType(browseType: LibraryBrowseType): MusicBrowseAxis {
+  return browseType === "artists" ? "artists" : "albums";
 }
 
 export interface LibraryPageState {
@@ -120,6 +135,10 @@ export function isEbookLibraryType(libraryType: string): boolean {
 
 export function isMangaLibraryType(libraryType: string): boolean {
   return libraryType === "manga";
+}
+
+export function isMusicLibraryType(libraryType: string): boolean {
+  return libraryType === "music";
 }
 
 const SHUFFLE_LIBRARY_TYPES = new Set([
@@ -290,8 +309,10 @@ export function parseLibraryPageState(
   searchParams: URLSearchParams,
   libraryType: string,
 ): LibraryPageState {
+  // A music library has no Recommended or Collections tab: its page is the
+  // browse, split into Albums and Artists.
   const activeTab: LibraryPageTab =
-    searchParams.get("tab") === "library"
+    searchParams.get("tab") === "library" || isMusicLibraryType(libraryType)
       ? "library"
       : searchParams.get("tab") === "collections"
         ? "collections"
@@ -302,7 +323,9 @@ export function parseLibraryPageState(
       ? parseSeriesLibraryBrowseType(readString(searchParams.get("type")))
       : isAudiobookLibraryType(libraryType)
         ? parseAudiobookLibraryBrowseType(readString(searchParams.get("type")))
-        : "series";
+        : isMusicLibraryType(libraryType)
+          ? musicBrowseAxisFromBrowseType(searchParams.get("type") as LibraryBrowseType)
+          : "series";
   const defaultQueryDefinition = createDefaultLibraryQueryDefinition();
   if (activeTab !== "library") {
     return {
@@ -453,6 +476,10 @@ export function updateLibraryPageSearchParams(
       state.browseType === "narrators"
     ) {
       nextSearchParams.set("type", state.browseType);
+    }
+  } else if (isMusicLibraryType(libraryType)) {
+    if (state.browseType === "artists") {
+      nextSearchParams.set("type", "artists");
     }
   } else if (libraryType === "mixed" && queryDefinition.media_scope) {
     nextSearchParams.set("type", queryDefinition.media_scope);

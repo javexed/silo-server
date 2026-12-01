@@ -3,12 +3,20 @@ import { cn } from "@/lib/utils";
 
 const TV_TYPES = new Set(["series", "season", "episode"]);
 // "book" and "books" are audiobooks, as on the Apple client.
-const AUDIO_TYPES = new Set(["audiobook", "book", "books", "podcast", "podcasts"]);
+const AUDIO_TYPES = new Set([
+  "audiobook",
+  "book",
+  "books",
+  "podcast",
+  "podcasts",
+  "music",
+  "music_album",
+]);
 const READING_TYPES = new Set(["ebook", "ebooks", "manga", "comic", "comics"]);
 
 /**
  * The mark for an item type: a TV for series, seasons and episodes,
- * headphones for audiobooks and podcasts, a book for ebooks, manga and
+ * headphones for audiobooks, podcasts and music, a book for ebooks, manga and
  * comics, and a film for movies and anything else, including an unknown type.
  */
 function TypeMark({ mediaType }: { mediaType?: string | null }) {
