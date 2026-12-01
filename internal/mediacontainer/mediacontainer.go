@@ -26,9 +26,10 @@ var videoExtensions = extensionSet(
 	".ogv .ogm",                     // Ogg video and legacy Ogg Media
 )
 
-// audioExtensions are the extensions the audiobook and podcast scanner
-// branches recognize.
-var audioExtensions = extensionSet(".m4b .m4a .mp3 .flac .opus .ogg .wav .aac")
+// audioExtensions are the extensions the audiobook, podcast and music
+// scanner branches recognize. No browser plays .wma (Windows Media Audio in
+// ASF); playback converts its audio to AAC.
+var audioExtensions = extensionSet(".m4b .m4a .mp3 .flac .opus .ogg .wav .aac .wma")
 
 // FFmpeg demuxer names. FFmpeg matches a demuxer by any of its names, so
 // "mov" admits the mov,mp4,m4a,3gp,3g2,mj2 demuxer and "matroska" the
@@ -64,7 +65,7 @@ var demuxers = func() map[string][]string {
 		".avi .divx":                         {demuxerAVI},
 		".ts .m2ts .mts":                     {demuxerMPEGTS},
 		".mpg .mpeg":                         {demuxerMPEGPS, demuxerMPEGTS, demuxerMPEGVideo},
-		".wmv .asf":                          {demuxerASF},
+		".wmv .asf .wma":                     {demuxerASF},
 		".flv":                               {demuxerFLV},
 		".ogv .ogm .opus .ogg":               {demuxerOgg},
 		".mp3":                               {demuxerMP3},
