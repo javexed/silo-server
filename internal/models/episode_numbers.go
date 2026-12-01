@@ -46,6 +46,9 @@ type Episode struct {
 	// Unlisted is true for an episode row the series' structure provider no
 	// longer lists in its order.
 	Unlisted bool `json:"-"`
+	// Artist is a music track's artist tag; empty for every other episode.
+	// Only the music scan writes it.
+	Artist string
 }
 
 // ProviderNumbers are the episode's season and episode numbers in its

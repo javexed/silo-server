@@ -498,6 +498,11 @@ func (s *Scanner) upsertMusicTracksAndFiles(ctx context.Context, tx pgx.Tx, fold
 		if err := s.episodeRepo.UpsertTx(ctx, tx, episode); err != nil {
 			return fmt.Errorf("upsert track %q: %w", track.Title, err)
 		}
+		// The shared episode upsert knows no artist; only music has one.
+		if _, err := tx.Exec(ctx, `UPDATE episodes SET artist = $2 WHERE content_id = $1 AND artist <> $2`,
+			episode.ContentID, track.Artist); err != nil {
+			return fmt.Errorf("store artist of track %q: %w", track.Title, err)
+		}
 		for _, file := range present {
 			mf := models.MediaFile{
 				ContentID:          albumContentID,

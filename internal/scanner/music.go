@@ -81,7 +81,10 @@ type parsedMusicTrack struct {
 	Disc  int
 	Track int
 	Title string
-	Files []musicTrackFile
+	// Artist is the artist tag of the track's first file, which differs from
+	// the album's artist on a compilation. Empty when the file has none.
+	Artist string
+	Files  []musicTrackFile
 }
 
 // musicAlbumKey folds an album tag so that case and spacing differences
@@ -238,7 +241,7 @@ func numberMusicTracks(files []musicTrackFile) []parsedMusicTrack {
 		placed[at] = len(tracks)
 		highest[at.disc] = max(highest[at.disc], at.track)
 		tracks = append(tracks, parsedMusicTrack{
-			Disc: at.disc, Track: at.track, Title: file.Title, Files: []musicTrackFile{file},
+			Disc: at.disc, Track: at.track, Title: file.Title, Artist: file.Artist, Files: []musicTrackFile{file},
 		})
 	}
 	for _, file := range files {

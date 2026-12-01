@@ -46,7 +46,8 @@ func musicAlbumCount(t *testing.T, f *podcastSubtreeFixture) int {
 
 // An album and its tracks keep their content IDs, which favorites, history
 // and playlists hang on, through a rescan, through another album joining and
-// leaving the album's folder, and a removed track is marked missing.
+// leaving the album's folder. A track's artist is stored, and a removed track
+// is marked missing.
 func TestMusicScanKeepsAlbumAndTrackIDs(t *testing.T) {
 	f := newTrackLibraryFixture(t, "music")
 	folder := "Artist/Album"
@@ -67,13 +68,14 @@ func TestMusicScanKeepsAlbumAndTrackIDs(t *testing.T) {
 			first.contentID, second.contentID, first.episodeID, second.episodeID)
 	}
 	var disc, track int
+	var artist string
 	if err := f.pool.QueryRow(context.Background(),
-		`SELECT season_number, episode_number FROM episodes WHERE content_id = $1`, second.episodeID,
-	).Scan(&disc, &track); err != nil {
+		`SELECT season_number, episode_number, artist FROM episodes WHERE content_id = $1`, second.episodeID,
+	).Scan(&disc, &track, &artist); err != nil {
 		t.Fatalf("load track two: %v", err)
 	}
-	if disc != 2 || track != 2 {
-		t.Fatalf("track two is disc %d track %d, want disc 2 track 2", disc, track)
+	if disc != 2 || track != 2 || artist != "Artist" {
+		t.Fatalf("track two is disc %d track %d by %q, want disc 2 track 2 by Artist", disc, track, artist)
 	}
 
 	requireSame := func(step string) {
