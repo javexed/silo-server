@@ -1,20 +1,29 @@
 import { useCallback } from "react";
 
+import { useUserLibraries } from "@/hooks/queries/libraries";
 import { useSettingValue, useSetSettingValue } from "@/hooks/queries/settingValues";
 import type { SettingIdentity } from "@/hooks/queries/settingValues";
 import { reportOfflineSettingFailure } from "@/hooks/queries/settingWriteOffline";
 import { SETTING_KEYS } from "@/lib/settingsContract";
 import { CATALOG_REQUEST_PAGE_PARAM } from "@/pages/catalogSearchParams";
 
-/** Coarse search scope: "video" = movies & series, "audiobook" = books. */
-export type SearchMediaScope = "all" | "video" | "audiobook";
+/** A search scope the `search.media_scope` setting can store: "video" = movies & series, "audiobook" = books. */
+export type StoredSearchMediaScope = "all" | "video" | "audiobook";
 
-export const DEFAULT_SEARCH_MEDIA_SCOPE: SearchMediaScope = "video";
+/**
+ * Coarse search scope. "music" (the albums and artists of music libraries)
+ * applies to the search it is picked on; the setting has no value for it.
+ */
+export type SearchMediaScope = StoredSearchMediaScope | "music";
+
+export const DEFAULT_SEARCH_MEDIA_SCOPE: StoredSearchMediaScope = "video";
 
 /** `search.media_scope` is profile-wide in the contract (no device scope). */
 const PROFILE_SCOPE: SettingIdentity = { scope: "profile" };
 
-export function parseSearchMediaScope(value: string | null | undefined): SearchMediaScope | null {
+export function parseSearchMediaScope(
+  value: string | null | undefined,
+): StoredSearchMediaScope | null {
   return value === "all" || value === "video" || value === "audiobook" ? value : null;
 }
 
@@ -31,7 +40,7 @@ export function useSearchMediaScope() {
   const scope = parseSearchMediaScope(value) ?? DEFAULT_SEARCH_MEDIA_SCOPE;
 
   const setScope = useCallback(
-    (next: SearchMediaScope) => {
+    (next: StoredSearchMediaScope) => {
       // Attached to the request, so the failure is still reported if the page
       // unmounts first; a per-call mutate callback would not run then.
       setSetting
@@ -50,7 +59,8 @@ export function useSearchMediaScope() {
 /**
  * The search page's scope chips: the chip a query's media scope shows, and a
  * pick that saves the preference and puts the scope in the URL. A new scope
- * searches other TMDB types, so the request pager starts over.
+ * searches other TMDB types, so the request pager starts over. The Music chip
+ * is offered when the profile has a music library, and is not saved.
  */
 export function useSearchScopeChips(
   mediaScope: string | undefined,
@@ -58,11 +68,19 @@ export function useSearchScopeChips(
   setSearchParams: (next: URLSearchParams) => void,
 ) {
   const { setScope } = useSearchMediaScope();
+  const { data: libraries } = useUserLibraries();
+  const musicAvailable = libraries?.some((library) => library.type === "music") ?? false;
   const activeScope: SearchMediaScope =
-    mediaScope === "audiobook" ? "audiobook" : mediaScope ? "video" : "all";
+    mediaScope === "audiobook"
+      ? "audiobook"
+      : mediaScope === "music"
+        ? "music"
+        : mediaScope
+          ? "video"
+          : "all";
   const onScopeChange = useCallback(
     (scope: SearchMediaScope) => {
-      setScope(scope);
+      if (scope !== "music") setScope(scope);
       const next = new URLSearchParams(searchParams);
       next.delete(CATALOG_REQUEST_PAGE_PARAM);
       next.set("type", scope);
@@ -70,5 +88,5 @@ export function useSearchScopeChips(
     },
     [searchParams, setScope, setSearchParams],
   );
-  return { activeScope, onScopeChange };
+  return { activeScope, onScopeChange, musicAvailable: musicAvailable || activeScope === "music" };
 }

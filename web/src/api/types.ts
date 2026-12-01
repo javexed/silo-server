@@ -1629,7 +1629,15 @@ export interface QuerySort {
 
 export interface QueryDefinition {
   library_ids: number[];
-  media_scope?: "movie" | "series" | "episode" | "audiobook" | "ebook" | "manga" | "video";
+  media_scope?:
+    | "movie"
+    | "series"
+    | "episode"
+    | "audiobook"
+    | "ebook"
+    | "manga"
+    | "video"
+    | "music";
   match: "all" | "any";
   groups: QueryGroup[];
   sort: QuerySort;
@@ -4947,7 +4955,8 @@ export function normalizeQueryDefinition(value?: QueryDefinitionInput | null): Q
       value?.media_scope === "audiobook" ||
       value?.media_scope === "ebook" ||
       value?.media_scope === "manga" ||
-      value?.media_scope === "video"
+      value?.media_scope === "video" ||
+      value?.media_scope === "music"
         ? value.media_scope
         : undefined,
     match: value?.match === "any" ? "any" : "all",

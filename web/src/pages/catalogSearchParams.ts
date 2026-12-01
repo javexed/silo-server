@@ -171,7 +171,8 @@ export function parseCatalogSearchParams(searchParams: URLSearchParams): Catalog
     type === "episode" ||
     type === "audiobook" ||
     type === "ebook" ||
-    type === "video"
+    type === "video" ||
+    type === "music"
       ? type
       : undefined;
 

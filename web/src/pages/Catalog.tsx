@@ -31,6 +31,7 @@ import {
   type WatchlistTab,
 } from "@/lib/watchlistTitles";
 import { useCatalogVisibleRange } from "@/hooks/useCatalogVisibleRange";
+import { scopeHasSquareCovers } from "@/lib/coverShape";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { numberText, useT, type Translate } from "@/i18n";
 import SearchBar from "@/components/SearchBar";
@@ -150,8 +151,11 @@ function CatalogResults({
   const mediaScope = state.query_definition.media_scope;
   // A text search renders SearchResults; this page lists a source or browses
   // a library, so it applies only the scope its URL names.
-  const { activeScope: activeChipScope, onScopeChange: handleChipScopeChange } =
-    useSearchScopeChips(mediaScope, searchParams, setSearchParams);
+  const {
+    activeScope: activeChipScope,
+    onScopeChange: handleChipScopeChange,
+    musicAvailable: musicChipAvailable,
+  } = useSearchScopeChips(mediaScope, searchParams, setSearchParams);
 
   // The watchlist splits into the library grid and the titles the library
   // doesn't have yet, once the server keeps watchlist entries for those.
@@ -415,6 +419,7 @@ function CatalogResults({
               <SearchScopeChips
                 activeScope={activeChipScope}
                 onScopeChange={handleChipScopeChange}
+                musicAvailable={musicChipAvailable}
               />
             </div>
           ) : null}
@@ -542,7 +547,7 @@ function CatalogResults({
               selectionMode={isHistorySource && selectionMode}
               selectedIds={selectedIds}
               onToggleSelect={toggleHistorySelection}
-              posterAspect={mediaScope === "audiobook" ? "square" : "portrait"}
+              posterAspect={scopeHasSquareCovers(mediaScope) ? "square" : "portrait"}
             />
           )}
         </WatchlistTabPanel>

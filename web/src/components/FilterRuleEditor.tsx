@@ -47,7 +47,8 @@ type FilterRuleMediaScope =
   | "episode"
   | "audiobook"
   | "ebook"
-  | "manga";
+  | "manga"
+  | "music";
 
 interface FilterRuleEditorProps {
   value: FilterConfig;

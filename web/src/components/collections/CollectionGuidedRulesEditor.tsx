@@ -45,7 +45,16 @@ const DECADE_OPTIONS = Array.from({ length: 15 }, (_, index) => 2030 - index * 1
 
 /** Flat form state that maps 1-to-1 with friendly form fields. */
 export interface GuidedFormState {
-  mediaScope: "all" | "video" | "movie" | "series" | "episode" | "audiobook" | "ebook" | "manga";
+  mediaScope:
+    | "all"
+    | "video"
+    | "movie"
+    | "series"
+    | "episode"
+    | "audiobook"
+    | "ebook"
+    | "manga"
+    | "music";
   libraryIds: number[];
   genres: string[];
   decade: string;

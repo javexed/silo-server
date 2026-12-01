@@ -52,6 +52,8 @@ const CATALOG_MEDIA_SCOPE_OPTIONS = [
   { value: "manga", label: "web.catalog.mediaType.manga" },
 ] as const satisfies ReadonlyArray<{ value: string; label: MessageKey }>;
 
+const MUSIC_SCOPE_LABEL: MessageKey = "web.catalog.mediaType.music";
+
 export default function CatalogFilterBar({
   state,
   onUpdate,
@@ -73,9 +75,16 @@ export default function CatalogFilterBar({
     sortRelevanceScope,
     shownRatingSources,
   );
-  const mediaScopeOptions = allowEpisodeMediaScope
-    ? CATALOG_MEDIA_SCOPE_OPTIONS
-    : CATALOG_MEDIA_SCOPE_OPTIONS.filter((option) => option.value !== "episode");
+  const baseMediaScopeOptions: ReadonlyArray<{ value: string; label: MessageKey }> =
+    allowEpisodeMediaScope
+      ? CATALOG_MEDIA_SCOPE_OPTIONS
+      : CATALOG_MEDIA_SCOPE_OPTIONS.filter((option) => option.value !== "episode");
+  // Music is picked with the search chip; list it here only while it is the
+  // scope, so the menu names its own value.
+  const mediaScopeOptions =
+    state.mediaScope === "music"
+      ? [...baseMediaScopeOptions, { value: "music", label: MUSIC_SCOPE_LABEL }]
+      : baseMediaScopeOptions;
   const usesSourceOrder = Boolean(
     sourceOrderLabel && state.sortField === CATALOG_SOURCE_ORDER_SORT_FIELD,
   );
@@ -144,7 +153,8 @@ export default function CatalogFilterBar({
           };
           if (showMediaScopeSelector && sortOption && allowEpisodeMediaScope) {
             const scopeTypes: Array<Exclude<QuerySortRelevanceScope, "all">> | null =
-              state.mediaScope === "all"
+              // Music has no sort scope of its own; no sort is ruled out for it.
+              state.mediaScope === "all" || state.mediaScope === "music"
                 ? null
                 : state.mediaScope === "video"
                   ? ["movie", "series"]

@@ -12,6 +12,7 @@ import SearchBar from "@/components/SearchBar";
 import BoxSetSearchResults from "@/components/boxsets/BoxSetSearchResults";
 import CatalogFiltersPanel from "@/components/catalog/CatalogFiltersPanel";
 import SearchScopeChips from "@/components/catalog/SearchScopeChips";
+import MusicArtistLinks from "@/components/music/MusicArtistLinks";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBoxSetSearch } from "@/hooks/queries/boxSets";
@@ -32,6 +33,7 @@ import { requestSearchTypeForScope, requestSuggestions } from "@/lib/mediaReques
 import { getQuerySortOptions } from "@/lib/querySortOptions";
 import { cardGridClasses } from "@/lib/uiCustomization";
 import { cn } from "@/lib/utils";
+import { scopeHasSquareCovers } from "@/lib/coverShape";
 
 import {
   buildCatalogFilterSearchParams,
@@ -285,6 +287,9 @@ export default function SearchResults({
     <p role="status" className="text-muted-foreground text-sm">
       {t("web.catalog.page.searchingPeople")}
     </p>
+  ) : people.length > 0 && mediaScope === "music" ? (
+    // A music search's people are album artists, whose page is their albums.
+    <MusicArtistLinks artists={people} />
   ) : people.length > 0 ? (
     <CastCarousel
       cast={people.map((person, index) => ({
@@ -296,9 +301,11 @@ export default function SearchResults({
       }))}
     />
   ) : null;
+  const peopleTitle =
+    mediaScope === "music" ? t("web.music.search.artists") : t("web.catalog.page.people");
   const peopleSection = peopleContent ? (
-    <section aria-label={t("web.catalog.page.people")} className="space-y-3">
-      <SectionHeader title={t("web.catalog.page.people")} />
+    <section aria-label={peopleTitle} className="space-y-3">
+      <SectionHeader title={peopleTitle} />
       {peopleContent}
     </section>
   ) : null;
@@ -450,7 +457,7 @@ export default function SearchResults({
           pageSize={LIMIT}
           loading={catalogQuery.isLoading}
           onVisibleRangeChange={handleVisibleRangeChange}
-          posterAspect={mediaScope === "audiobook" ? "square" : "portrait"}
+          posterAspect={scopeHasSquareCovers(mediaScope) ? "square" : "portrait"}
         />
       </section>
     );
@@ -477,6 +484,7 @@ export default function SearchResults({
           <SearchScopeChips
             activeScope={scopeChips.activeScope}
             onScopeChange={scopeChips.onScopeChange}
+            musicAvailable={scopeChips.musicAvailable}
           />
           <div className="w-full min-w-0 sm:w-auto sm:flex-1">
             <CatalogFiltersPanel
