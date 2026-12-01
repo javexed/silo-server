@@ -1,6 +1,48 @@
 {
   "fixtures": [
     {
+      "name": "add_collection_tracks_empty",
+      "operation_id": "addCollectionTracks",
+      "scenario": "An add that names neither tracks nor an album.",
+      "request": {
+        "method": "POST",
+        "path": "/api/v2/collections/c1/tracks",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        },
+        "body": "{}"
+      },
+      "expected_status": 422,
+      "response_headers": {
+        "Content-Type": "application/problem+json"
+      },
+      "response_media_type": "application/problem+json",
+      "schema": "#/components/schemas/Problem",
+      "body_file": "add_collection_tracks_empty.json"
+    },
+    {
+      "name": "add_collection_tracks_ok",
+      "operation_id": "addCollectionTracks",
+      "scenario": "Two tracks appended to the creator's playlist.",
+      "request": {
+        "method": "POST",
+        "path": "/api/v2/collections/c1/tracks",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        },
+        "body": "{\"track_ids\":[\"episode:kind-of-blue-1-1\",\"episode:kind-of-blue-1-2\"]}"
+      },
+      "expected_status": 200,
+      "response_headers": {
+        "Content-Type": "application/json"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/CollectionTracksAdded",
+      "body_file": "add_collection_tracks_ok.json"
+    },
+    {
       "name": "add_favorite_not_found",
       "operation_id": "addFavorite",
       "scenario": "An item the viewer may not see cannot be added.",
@@ -7419,7 +7461,7 @@
       "response_headers": {
         "Cache-Control": "private, no-cache",
         "Content-Type": "application/json",
-        "ETag": "\"d5cd942b91c7ad601bc46359b79c3df51d38af41b45f04216c006012b7172efb\""
+        "ETag": "\"a7c840c8ece0f1b4d2dd41bcbf7a86395cc4968a83104ffced08236d959a3327\""
       },
       "response_media_type": "application/json",
       "schema": "#/components/schemas/CollectionCapabilities",
@@ -10852,6 +10894,48 @@
       "body_file": "list_catalog_items_unknown_sort_field.json"
     },
     {
+      "name": "list_collection_tracks_not_playlist",
+      "operation_id": "listCollectionTracks",
+      "scenario": "A collection that is not a playlist holds no tracks.",
+      "request": {
+        "method": "GET",
+        "path": "/api/v2/collections/c2/tracks",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        }
+      },
+      "expected_status": 409,
+      "response_headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/problem+json"
+      },
+      "response_media_type": "application/problem+json",
+      "schema": "#/components/schemas/Problem",
+      "body_file": "list_collection_tracks_not_playlist.json"
+    },
+    {
+      "name": "list_collection_tracks_ok",
+      "operation_id": "listCollectionTracks",
+      "scenario": "A playlist's tracks in playlist order; the second has no file the viewer can play.",
+      "request": {
+        "method": "GET",
+        "path": "/api/v2/collections/c1/tracks",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        }
+      },
+      "expected_status": 200,
+      "response_headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/MusicTrackCollection",
+      "body_file": "list_collection_tracks_ok.json"
+    },
+    {
       "name": "list_collections_contains_item_ok",
       "operation_id": "listCollections",
       "scenario": "Visible personal collections, each of the profile's own manual collections marked with whether it holds the title.",
@@ -11607,6 +11691,48 @@
       "response_media_type": "application/problem+json",
       "schema": "#/components/schemas/Problem",
       "body_file": "list_music_artists_profile_header_required.json"
+    },
+    {
+      "name": "list_music_tracks_favorite_with_q",
+      "operation_id": "listMusicTracks",
+      "scenario": "favorite lists the profile's favorite tracks by recency and is not combined with a search.",
+      "request": {
+        "method": "GET",
+        "path": "/api/v2/catalog/music-tracks?q=so&favorite=true",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        }
+      },
+      "expected_status": 422,
+      "response_headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/problem+json"
+      },
+      "response_media_type": "application/problem+json",
+      "schema": "#/components/schemas/Problem",
+      "body_file": "list_music_tracks_favorite_with_q.json"
+    },
+    {
+      "name": "list_music_tracks_ok",
+      "operation_id": "listMusicTracks",
+      "scenario": "The closest track to a title search, with its album, file and a cursor to the next.",
+      "request": {
+        "method": "GET",
+        "path": "/api/v2/catalog/music-tracks?q=so+what&limit=1",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        }
+      },
+      "expected_status": 200,
+      "response_headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/MusicTrackCollection",
+      "body_file": "list_music_tracks_ok.json"
     },
     {
       "name": "list_my_requests_ok",
@@ -14964,6 +15090,24 @@
       "body_file": "rematch_stale_id_permission_denied.json"
     },
     {
+      "name": "remove_collection_track_ok",
+      "operation_id": "removeCollectionTrack",
+      "scenario": "A track taken off the creator's playlist.",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v2/collections/c1/tracks/episode:kind-of-blue-1-1",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        }
+      },
+      "expected_status": 204,
+      "response_headers": {},
+      "response_media_type": null,
+      "schema": null,
+      "body_file": null
+    },
+    {
       "name": "remove_failed_request_ok",
       "operation_id": "removeFailedRequest",
       "scenario": "Profile-scoped lifecycle response with synthetic provider state.",
@@ -15048,6 +15192,25 @@
       "response_media_type": "application/problem+json",
       "schema": "#/components/schemas/Problem",
       "body_file": "remove_history_entries_validation_failed.json"
+    },
+    {
+      "name": "reorder_collection_tracks_ok",
+      "operation_id": "reorderCollectionTracks",
+      "scenario": "The creator's playlist reordered.",
+      "request": {
+        "method": "PUT",
+        "path": "/api/v2/collections/c1/tracks/order",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        },
+        "body": "{\"ordered_ids\":[\"episode:kind-of-blue-1-2\",\"episode:kind-of-blue-1-1\"]}"
+      },
+      "expected_status": 204,
+      "response_headers": {},
+      "response_media_type": null,
+      "schema": null,
+      "body_file": null
     },
     {
       "name": "reorder_libraries_validation_failed",

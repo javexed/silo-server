@@ -172,6 +172,9 @@ func (h *CollectionHandler) CreatePersonalCollection(ctx context.Context, cmd Pe
 	}
 	queryDefinitionJSON := defaultJSON(req.QueryDefinition)
 	collectionType := firstNonEmptyCollection(req.CollectionType, "manual")
+	if collectionType == catalog.PlaylistCollectionType && !h.playlistsSupported(store) {
+		return none, apiError(http.StatusNotImplemented, "unsupported", "The acting account does not support playlists")
+	}
 	if collectionType == collectionTypeSmart {
 		queryDefinitionJSON, err = normalizeSmartCollectionQueryDefinitionJSON(queryDefinitionJSON, true, true)
 		if err != nil {
@@ -383,6 +386,7 @@ func (h *CollectionHandler) collectionViewsCounted(ctx context.Context, store us
 		}
 		reads = ownerScopedCollectionReads(ctx, h.Executor, memberCounts, h.CollectionOwners, collagesForRead(ctx, h.Collages), userID, profileID, sources, viewer)
 	}
+	playlistCounts := h.playlistTrackCounts(ctx, store, userID, profileID, collections)
 	views := make([]PersonalCollectionView, 0, len(collections))
 	for _, c := range collections {
 		if reads.unavailable[c.ID] {
@@ -390,6 +394,9 @@ func (h *CollectionHandler) collectionViewsCounted(ctx context.Context, store us
 		}
 		if n, ok := reads.counts[c.ID]; ok {
 			c.ItemCount = n
+		}
+		if c.CollectionType == catalog.PlaylistCollectionType {
+			c.ItemCount = playlistCounts[c.ID]
 		}
 		resp := toCollectionResponse(c)
 		posterPath := c.PosterURL

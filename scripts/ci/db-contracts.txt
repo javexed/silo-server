@@ -143,6 +143,14 @@
 # cursor pages, the name prefix, and library access.
 ./internal/catalog TestMusicArtistsDB
 
+# Music tracks: a title search's matches and order, a profile's favorite
+# tracks, cursor pages, and library access.
+./internal/catalog TestMusicTracksDB
+
+# A playlist's track appends, reorders and removals, which leave whole-title
+# members, manual collections and Audiobookshelf playlists alone.
+./internal/catalog TestPlaylistTracksDB
+
 # A delegated curator's provider-ID edit can't name a title in another library,
 # which a later refresh would merge the item onto, and the curator's refresh job
 # re-anchors only inside their libraries.

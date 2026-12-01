@@ -1218,6 +1218,7 @@ type CatalogBrowseService interface {
 	SearchFacet(ctx context.Context, v handlers.ItemViewer, req mediacatalog.CatalogRequest, facet, q string, limit int) (handlers.CatalogFacetSearchView, error)
 	AudiobookGroups(ctx context.Context, v handlers.ItemViewer, query mediacatalog.AudiobookGroupsQuery) (handlers.AudiobookGroupsView, error)
 	MusicArtists(ctx context.Context, v handlers.ItemViewer, query mediacatalog.MusicArtistsQuery) (handlers.MusicArtistsView, error)
+	MusicTracks(ctx context.Context, v handlers.ItemViewer, query mediacatalog.MusicTracksQuery) (handlers.MusicTracksView, error)
 	LetterIndex(ctx context.Context, v handlers.ItemViewer, req mediacatalog.CatalogRequest) (mediacatalog.LetterIndex, error)
 }
 

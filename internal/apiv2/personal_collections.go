@@ -28,7 +28,7 @@ type PersonalCollection struct {
 	CreatorProfileID           ID              `json:"creator_profile_id" example:"p-owner"`
 	Name                       string          `json:"name" example:"Rainy days"`
 	Description                string          `json:"description" example:""`
-	CollectionType             string          `json:"collection_type" doc:"manual, smart, or an import source (mdblist, tmdb)" example:"manual"`
+	CollectionType             string          `json:"collection_type" doc:"manual, smart, an import source (mdblist, tmdb), or playlist: a playlist holds music tracks, read with listCollectionTracks, and has no catalog items" example:"manual"`
 	IsShared                   bool            `json:"is_shared" doc:"Every profile on the login sees the collection read-only, including profiles added later; otherwise only its creator does" example:"false"`
 	QueryDefinition            json.RawMessage `json:"query_definition" doc:"Smart-collection query document; {} for a manual collection"`
 	SortConfig                 json.RawMessage `json:"sort_config" doc:"Default sort document; {} when unset"`
@@ -96,7 +96,7 @@ type PersonalCollectionCreatedOutput struct {
 type PersonalCollectionCreate struct {
 	Name                       string          `json:"name" minLength:"1" example:"Rainy days"`
 	Description                *string         `json:"description,omitempty" nullable:"false" doc:"Empty when omitted. Send only when getCollectionCapabilities reports create_description; otherwise the request fails" example:"For wet afternoons"`
-	CollectionType             *string         `json:"collection_type,omitempty" nullable:"false" enum:"manual,smart" doc:"Defaults to manual" example:"manual"`
+	CollectionType             *string         `json:"collection_type,omitempty" nullable:"false" enum:"manual,smart,playlist" doc:"Defaults to manual. playlist makes a playlist of music tracks, where getCollectionCapabilities reports playlists" example:"manual"`
 	IsShared                   *bool           `json:"is_shared,omitempty" nullable:"false" doc:"Show the collection to every profile on the login; defaults to false" example:"false"`
 	QueryDefinition            json.RawMessage `json:"query_definition,omitempty" doc:"Smart-collection query document; required to be valid when collection_type is smart"`
 	SortConfig                 json.RawMessage `json:"sort_config,omitempty" doc:"Default sort document"`
@@ -149,6 +149,7 @@ type CollectionCapabilities struct {
 	ContainsItem              bool                           `json:"contains_item" doc:"listCollections accepts contains_item and marks the acting profile's own manual collections with contains" example:"true"`
 	PreviewPosters            bool                           `json:"preview_posters" doc:"previewCollection items carry poster_url when the title has a poster" example:"true"`
 	PosterCollages            bool                           `json:"poster_collages" doc:"A collection with no uploaded or imported poster shows a collage of its first titles the acting profile can see in poster_url, marked by poster_is_collage, on listCollections, getLibraryCollections and listLibraryUserCollections, once the server has built it. False when the server has no artwork storage or the acting account's store keeps no artwork" example:"true"`
+	Playlists                 bool                           `json:"playlists" doc:"createCollection accepts collection_type playlist for the acting account, and listCollectionTracks, addCollectionTracks, removeCollectionTrack and reorderCollectionTracks read and edit a playlist's music tracks" example:"true"`
 }
 
 // importableCollectionSources are the import sources a new collection can be
@@ -441,7 +442,7 @@ func registerPersonalCollections(reg *Registry) {
 		"List the acting profile's own collections in its order, then the collections other profiles on the login share, grouped by creator and each in its creator's order.")), reg.listCollections)
 
 	create := humaOp(http.MethodPost, Prefix+"/collections", "createCollection", "collections",
-		"Create a manual or smart collection for the acting profile. Not idempotent: a retry after a lost response creates a second collection.")
+		"Create a manual or smart collection, or a playlist, for the acting profile. Not idempotent: a retry after a lost response creates a second collection.")
 	create.DefaultStatus = http.StatusCreated
 	createOp := write(create)
 	// A description or poster the acting account's store cannot keep.
@@ -687,6 +688,7 @@ func (reg *Registry) getCollectionCapabilities(ctx context.Context, _ *Capabilit
 		ContainsItem:              true,
 		PreviewPosters:            true,
 		PosterCollages:            v.PosterCollages && features.Artwork,
+		Playlists:                 reg.playlistsSupported(ctx),
 	}}, nil
 }
 

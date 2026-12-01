@@ -713,6 +713,7 @@ POST /api/v2/catalog/items/{id}/translate-description	non-media
 GET /api/v2/catalog/items/{id}/versions	non-media
 POST /api/v2/catalog/letters	non-media
 GET /api/v2/catalog/music-artists	non-media
+GET /api/v2/catalog/music-tracks	non-media
 GET /api/v2/catalog/people	non-media
 GET /api/v2/catalog/people/{id}	non-media
 POST /api/v2/catalog/people/{id}/refresh	non-media
@@ -756,6 +757,10 @@ DELETE /api/v2/collections/{id}/items/{item_id}	non-media
 PUT /api/v2/collections/{id}/items/{item_id}	non-media
 PUT /api/v2/collections/{id}/poster	non-media
 POST /api/v2/collections/{id}/sync	non-media
+GET /api/v2/collections/{id}/tracks	non-media
+POST /api/v2/collections/{id}/tracks	non-media
+PUT /api/v2/collections/{id}/tracks/order	non-media
+DELETE /api/v2/collections/{id}/tracks/{track_id}	non-media
 GET /api/v2/compat/connect-info	non-media
 GET /api/v2/devices	non-media
 POST /api/v2/devices/push/apple	non-media
@@ -1911,6 +1916,7 @@ POST /api/v2/catalog/items/{id}/translate-description	non-media
 GET /api/v2/catalog/items/{id}/versions	non-media
 POST /api/v2/catalog/letters	non-media
 GET /api/v2/catalog/music-artists	non-media
+GET /api/v2/catalog/music-tracks	non-media
 GET /api/v2/catalog/people	non-media
 GET /api/v2/catalog/people/{id}	non-media
 POST /api/v2/catalog/people/{id}/refresh	non-media
@@ -1954,6 +1960,10 @@ DELETE /api/v2/collections/{id}/items/{item_id}	non-media
 PUT /api/v2/collections/{id}/items/{item_id}	non-media
 PUT /api/v2/collections/{id}/poster	non-media
 POST /api/v2/collections/{id}/sync	non-media
+GET /api/v2/collections/{id}/tracks	non-media
+POST /api/v2/collections/{id}/tracks	non-media
+PUT /api/v2/collections/{id}/tracks/order	non-media
+DELETE /api/v2/collections/{id}/tracks/{track_id}	non-media
 GET /api/v2/compat/connect-info	non-media
 GET /api/v2/devices	non-media
 POST /api/v2/devices/push/apple	non-media

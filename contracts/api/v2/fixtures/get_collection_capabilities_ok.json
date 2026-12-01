@@ -1,5 +1,5 @@
 {
-  "revision": "4554c595f78f8d36d843242212b5e8815dfeff4239b931ff9ad0a47eee247007",
+  "revision": "ad0fd072b8456432e7cc2397df1d239a65d35cd8a426968c5a15ebcbba46ea0b",
   "state": "available",
   "allowed": true,
   "groups": false,
@@ -45,5 +45,6 @@
   "sync_schedule_editable": false,
   "contains_item": true,
   "preview_posters": true,
-  "poster_collages": false
+  "poster_collages": false,
+  "playlists": true
 }

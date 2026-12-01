@@ -1803,6 +1803,7 @@ func fixtureCases() []fixtureCase {
 	cases = append(cases, adminSessionEgressFixtureCases()...)
 	cases = append(cases, adminMetadataItemsFixtureCases()...)
 	cases = append(cases, musicArtistsFixtureCases()...)
+	cases = append(cases, musicTracksFixtureCases()...)
 	return cases
 }
 

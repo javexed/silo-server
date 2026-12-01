@@ -1,0 +1,14 @@
+{
+  "type": "https://siloserver.org/docs/api/v2/problems/validation_failed",
+  "title": "Validation failed",
+  "status": 422,
+  "detail": "favorite is not combined with q",
+  "instance": "urn:silo:request:00000000000000000000034d",
+  "errors": [
+    {
+      "location": "query.favorite",
+      "code": "invalid",
+      "detail": "favorite is not combined with q"
+    }
+  ]
+}

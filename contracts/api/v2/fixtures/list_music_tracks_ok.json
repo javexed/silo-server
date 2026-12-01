@@ -1,0 +1,22 @@
+{
+  "items": [
+    {
+      "track_id": "episode:kind-of-blue-1-1",
+      "title": "So What",
+      "artist": "Miles Davis",
+      "album_id": "music_album:kind-of-blue",
+      "album_title": "Kind of Blue",
+      "library_id": "3",
+      "disc_number": 1,
+      "track_number": 1,
+      "file_id": "4411",
+      "duration_seconds": 562,
+      "poster_url": "/api/v2/artwork/local/poster-1.webp",
+      "poster_thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI"
+    }
+  ],
+  "page": {
+    "next_cursor": "eyJ2IjoxLCJwIjp7InIiOjcsImsiOiJzbyB3aGF0IiwidCI6ImVwaXNvZGU6a2luZC1vZi1ibHVlLTEtMSJ9fQ.jM4ykxemKmVOr1W1Ypp1kS1dG7bnHAxDYFPt0VH4tHM",
+    "has_more": true
+  }
+}

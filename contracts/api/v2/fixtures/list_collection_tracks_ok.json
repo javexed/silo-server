@@ -1,0 +1,29 @@
+{
+  "items": [
+    {
+      "track_id": "episode:kind-of-blue-1-1",
+      "title": "So What",
+      "artist": "Miles Davis",
+      "album_id": "music_album:kind-of-blue",
+      "album_title": "Kind of Blue",
+      "library_id": "3",
+      "disc_number": 1,
+      "track_number": 1,
+      "file_id": "4411",
+      "duration_seconds": 562,
+      "poster_url": "/api/v2/artwork/local/poster-1.webp",
+      "poster_thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI"
+    },
+    {
+      "track_id": "episode:lilith-fair-2-4",
+      "title": "Sorry",
+      "album_id": "music_album:lilith-fair",
+      "album_title": "Lilith Fair",
+      "disc_number": 2,
+      "track_number": 4
+    }
+  ],
+  "page": {
+    "has_more": false
+  }
+}

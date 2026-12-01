@@ -1,0 +1,96 @@
+package apiv2
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/Silo-Server/silo-server/internal/api/handlers"
+	catalogpkg "github.com/Silo-Server/silo-server/internal/catalog"
+)
+
+func (f *fakeCatalog) MusicTracks(_ context.Context, _ handlers.ItemViewer, q catalogpkg.MusicTracksQuery) (handlers.MusicTracksView, error) {
+	if f.err != nil {
+		return handlers.MusicTracksView{}, f.err
+	}
+	tracks := []handlers.MusicTrackView{
+		{MusicTrack: catalogpkg.MusicTrack{ID: "episode:kind-of-blue-1-1", Title: "So What", Artist: "Miles Davis", AlbumID: "music_album:kind-of-blue", AlbumTitle: "Kind of Blue",
+			LibraryID: 3, DiscNumber: 1, TrackNumber: 1, FileID: 4411, DurationSeconds: 562, PosterThumbhash: "1QcSHQRnh493V4dIh4eXh1h4kJUI"},
+			PosterURL: "/api/v2/artwork/local/poster-1.webp"},
+		{MusicTrack: catalogpkg.MusicTrack{ID: "episode:lilith-fair-2-4", Title: "Sorry", AlbumID: "music_album:lilith-fair", AlbumTitle: "Lilith Fair", DiscNumber: 2, TrackNumber: 4}},
+	}
+	view := handlers.MusicTracksView{}
+	if q.After != nil {
+		tracks = tracks[1:]
+	}
+	if q.Limit < len(tracks) {
+		tracks = tracks[:q.Limit]
+		view.Next = &catalogpkg.MusicTrackCursor{Rank: 7, Key: "so what", TrackID: "episode:kind-of-blue-1-1"}
+	}
+	view.Tracks = tracks
+	return view, nil
+}
+
+func (f *fixturePersonalCollections) PlaylistsSupported(context.Context, int) bool { return true }
+
+func (f *fixturePersonalCollections) PlaylistTrackAccess(_ context.Context, _ int, _, id string, viewer catalogpkg.AccessFilter) (catalogpkg.AccessFilter, error) {
+	if id != "c1" {
+		return catalogpkg.AccessFilter{}, &handlers.APIError{Status: http.StatusConflict, Code: "collection_not_playlist", Message: "Only a playlist holds tracks"}
+	}
+	return viewer, nil
+}
+
+func (f *fixturePersonalCollections) AddPlaylistTracks(_ context.Context, _ int, _, _ string, trackIDs []string, albumID string, _ catalogpkg.AccessFilter) (int, error) {
+	if len(trackIDs) == 0 && albumID == "" {
+		return 0, &handlers.APIError{Status: http.StatusBadRequest, Code: "bad_request", Message: "Name at least one track, or an album", Field: "track_ids"}
+	}
+	return len(trackIDs), nil
+}
+
+func (f *fixturePersonalCollections) RemovePlaylistTrack(context.Context, int, string, string, string) error {
+	return nil
+}
+
+func (f *fixturePersonalCollections) ReorderPlaylistTracks(context.Context, int, string, string, []string) error {
+	return nil
+}
+
+// musicTracksFixtureCases pin the music tracks listing and a playlist's track
+// operations.
+func musicTracksFixtureCases() []fixtureCase {
+	viewer := with(bearer(memberToken), "X-Profile-Id", "p-owner")
+	headers := []string{"Content-Type", "Cache-Control"}
+	return []fixtureCase{
+		{name: "list_music_tracks_ok", operationID: opListMusicTracks,
+			scenario: "The closest track to a title search, with its album, file and a cursor to the next.",
+			method:   http.MethodGet, path: "/api/v2/catalog/music-tracks?q=so+what&limit=1", headers: viewer,
+			status: http.StatusOK, assertHeaders: headers, schema: "#/components/schemas/MusicTrackCollection"},
+		{name: "list_music_tracks_favorite_with_q", operationID: opListMusicTracks,
+			scenario: "favorite lists the profile's favorite tracks by recency and is not combined with a search.",
+			method:   http.MethodGet, path: "/api/v2/catalog/music-tracks?q=so&favorite=true", headers: viewer,
+			status: http.StatusUnprocessableEntity, assertHeaders: headers, schema: "#/components/schemas/Problem"},
+		{name: "list_collection_tracks_ok", operationID: opListCollectionTracks,
+			scenario: "A playlist's tracks in playlist order; the second has no file the viewer can play.",
+			method:   http.MethodGet, path: "/api/v2/collections/c1/tracks", headers: viewer,
+			status: http.StatusOK, assertHeaders: headers, schema: "#/components/schemas/MusicTrackCollection"},
+		{name: "list_collection_tracks_not_playlist", operationID: opListCollectionTracks,
+			scenario: "A collection that is not a playlist holds no tracks.",
+			method:   http.MethodGet, path: "/api/v2/collections/c2/tracks", headers: viewer,
+			status: http.StatusConflict, assertHeaders: headers, schema: "#/components/schemas/Problem"},
+		{name: "add_collection_tracks_ok", operationID: "addCollectionTracks",
+			scenario: "Two tracks appended to the creator's playlist.",
+			method:   http.MethodPost, path: "/api/v2/collections/c1/tracks", body: `{"track_ids":["episode:kind-of-blue-1-1","episode:kind-of-blue-1-2"]}`, headers: viewer,
+			status: http.StatusOK, assertHeaders: []string{"Content-Type"}, schema: "#/components/schemas/CollectionTracksAdded"},
+		{name: "add_collection_tracks_empty", operationID: "addCollectionTracks",
+			scenario: "An add that names neither tracks nor an album.",
+			method:   http.MethodPost, path: "/api/v2/collections/c1/tracks", body: `{}`, headers: viewer,
+			status: http.StatusUnprocessableEntity, assertHeaders: []string{"Content-Type"}, schema: "#/components/schemas/Problem"},
+		{name: "remove_collection_track_ok", operationID: "removeCollectionTrack",
+			scenario: "A track taken off the creator's playlist.",
+			method:   http.MethodDelete, path: "/api/v2/collections/c1/tracks/episode:kind-of-blue-1-1", headers: viewer,
+			status: http.StatusNoContent},
+		{name: "reorder_collection_tracks_ok", operationID: "reorderCollectionTracks",
+			scenario: "The creator's playlist reordered.",
+			method:   http.MethodPut, path: "/api/v2/collections/c1/tracks/order", body: `{"ordered_ids":["episode:kind-of-blue-1-2","episode:kind-of-blue-1-1"]}`, headers: viewer,
+			status: http.StatusNoContent},
+	}
+}

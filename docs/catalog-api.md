@@ -728,6 +728,29 @@ A disc is titled `Disc N` in `listSeriesSeasons`, `getSeriesSeason` and the
 detail of its season ID. A played track is recorded in watch history and has
 no resume position ([playback protocol](architecture/playback-protocol-v3.md)).
 
+`listMusicTracks` (`GET /api/v2/catalog/music-tracks`) pages tracks across
+albums, each with what a player queues: `track_id`, `title`, `artist` (the
+track's own, or the album artist when its file names none), `album_id`,
+`album_title`, `disc_number`, `track_number`, the album cover, and the file to
+play as `file_id` with its `duration_seconds` and `library_id`. A track the
+viewer has no playable file for is listed without those three. It lists:
+
+- with `q`, the tracks whose title has every word of it, the last one as a
+  prefix, shortest title first. A lone word of fewer than four characters
+  matches whole words only, as it does in catalog search. Only titles are
+  searched; an artist is found with `listPeople` and `media_scope=music`.
+- with `favorite=true`, the acting profile's favorite tracks, newest favorite
+  first. A track becomes a favorite with `addFavorite` and its `track_id`;
+  `listFavorites` returns a favorite track as an episode card among the
+  favorite titles; this operation returns the tracks alone, ready to queue.
+  `favorite` with `q` is a `422 validation_failed`.
+- with neither, every track by title.
+
+`library_id` keeps the tracks of albums in one library. A track is visible
+when its album is. `music_tracks` on `getCatalogSearchCapabilities` reports
+the operation. A playlist's tracks have the same shape; see the
+[collections document](collections-api.md#playlists).
+
 ## Music artists
 
 `listMusicArtists` (`GET /api/v2/catalog/music-artists`) pages the album

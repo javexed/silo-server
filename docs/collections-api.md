@@ -137,6 +137,38 @@ returns it with a strong ETag, and `reorderCollections` replaces it under `If-Ma
 including another profile's shared collection, is a `422 validation_failed` at
 `body.ordered_ids`. The server stores no per-viewer order of shared collections.
 
+## Playlists
+
+A playlist is a personal collection with `collection_type: playlist`: an ordered list of music
+tracks. `createCollection` makes one, and it is renamed, shared, listed, ordered among the
+profile's collections and deleted as any other collection. It holds tracks only. A track is an
+entry of an album, not a catalog title, so a playlist has no catalog items (`getCollectionItems`
+and `listCatalogItems` with `source=user_collection` answer none, and `addCollectionItem` answers
+`409 collection_not_manual`), and its `item_count` counts the tracks the viewer may see. A
+playlist has no collage; it shows a poster only when one is uploaded.
+
+- `listCollectionTracks` (`GET /collections/{id}/tracks`) pages the tracks in playlist order, in
+  the shape of `listMusicTracks` ([catalog document](catalog-api.md#music-tracks)). Tracks the
+  viewer may not see are omitted, and a shared playlist is read under its owner's access too, as
+  [a shared collection](#what-a-viewer-sees-in-a-shared-collection) is.
+- `addCollectionTracks` (`POST /collections/{id}/tracks`) appends `track_ids` in the order given,
+  then the tracks of `album_id` in disc and track order, and answers how many it `added`. A
+  track already on the playlist keeps its place and is not added twice, so a repeated call adds
+  nothing. A track or album the profile may not see is a `422 validation_failed`.
+- `removeCollectionTrack` (`DELETE /collections/{id}/tracks/{track_id}`) takes a track off; an
+  absent track succeeds.
+- `reorderCollectionTracks` (`PUT /collections/{id}/tracks/order`) puts the tracks named in
+  `ordered_ids` first, in that order. Tracks left out follow in their current order: a client
+  orders the tracks it listed, and the playlist may hold tracks of a library hidden from the
+  profile. An ID that is not on the playlist, or is named twice, is a `422 validation_failed`
+  at `body.ordered_ids`.
+
+The track operations answer `409` on a collection that is not a playlist. They take no
+`If-Match`: the last write wins.
+
+Audiobookshelf playlists are a separate list kept for Audiobookshelf clients. They are not
+listed here, and a playlist made here is not listed there.
+
 ## Capabilities
 
 `getCollectionCapabilities` reports:
@@ -145,6 +177,8 @@ including another profile's shared collection, is a `422 validation_failed` at
   sharing switch only when it is present and true.
 - `poster_collages`: collections without an uploaded or imported poster show a collage (see
   [Posters](#posters)).
+- `playlists`: the acting account can keep [playlists](#playlists). False for an account on the
+  SQLite user store.
 - `groups: false`: personal collection groups are no longer supported.
 
 ## Groups (being removed)
