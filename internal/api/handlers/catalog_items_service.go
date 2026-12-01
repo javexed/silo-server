@@ -66,6 +66,29 @@ type SeasonView = seasonResponse
 // specialsSeasonTitle names season 0.
 const specialsSeasonTitle = "Specials"
 
+// syntheticSeasonTitle names a season that has no seasons row of its own, by
+// its number. A music album's seasons are its discs.
+func syntheticSeasonTitle(parentType string, number int) string {
+	switch {
+	case parentType == catalog.MusicAlbumItemType:
+		return "Disc " + strconv.Itoa(number)
+	case number == 0:
+		return specialsSeasonTitle
+	default:
+		return "Season " + strconv.Itoa(number)
+	}
+}
+
+// syntheticSeasonParentType reads the type of the item whose episodes stand
+// in for seasons rows; "" when it cannot be read, which titles them as seasons.
+func (h *CatalogResourceHandler) syntheticSeasonParentType(ctx context.Context, id string) string {
+	item, err := h.items.itemRepo.GetByID(ctx, id)
+	if err != nil || item == nil {
+		return ""
+	}
+	return item.Type
+}
+
 // Browse answers one page of the catalog: the resolver's page enriched
 // into cards, grouped by work when asked.
 func (h *CatalogHandler) Browse(ctx context.Context, v ItemViewer, req catalog.CatalogRequest, groupedByWork bool) (CatalogBrowseView, error) {
@@ -468,11 +491,12 @@ func (h *CatalogResourceHandler) seriesSeasons(ctx context.Context, v ItemViewer
 		return nil, apiError(http.StatusInternalServerError, "internal_error", failed)
 	}
 	resp := make([]seasonResponse, 0, len(summaries))
+	parentType := ""
+	if len(summaries) > 0 {
+		parentType = h.syntheticSeasonParentType(ctx, id)
+	}
 	for _, s := range summaries {
-		title := "Season " + strconv.Itoa(s.SeasonNumber)
-		if s.SeasonNumber == 0 {
-			title = specialsSeasonTitle
-		}
+		title := syntheticSeasonTitle(parentType, s.SeasonNumber)
 		episodes, _ := h.items.episodeRepo.ListBySeason(ctx, id, s.SeasonNumber)
 		resp = append(resp, seasonResponse{
 			ContentID:    fmt.Sprintf("%s-S%02d", id, s.SeasonNumber),
@@ -535,10 +559,7 @@ func (h *CatalogResourceHandler) SeriesSeason(ctx context.Context, v ItemViewer,
 	if len(episodes) == 0 {
 		return SeasonView{}, apiError(http.StatusNotFound, "not_found", "Season not found")
 	}
-	title := "Season " + strconv.Itoa(num)
-	if num == 0 {
-		title = specialsSeasonTitle
-	}
+	title := syntheticSeasonTitle(h.syntheticSeasonParentType(ctx, id), num)
 	resp := seasonResponse{
 		ContentID:    fmt.Sprintf("%s-S%02d", id, num),
 		SeasonNumber: num,

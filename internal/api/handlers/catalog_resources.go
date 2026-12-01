@@ -3,7 +3,6 @@ package handlers
 import (
 	"context"
 	"fmt"
-	"strconv"
 
 	"github.com/jackc/pgx/v5"
 
@@ -77,11 +76,7 @@ func (h *CatalogResourceHandler) syntheticSeasonDetail(ctx context.Context, v It
 		ContentID:    seasonID,
 		SeriesID:     seriesID,
 		SeasonNumber: seasonNum,
-	}
-	if seasonNum == 0 {
-		season.Title = "Specials"
-	} else {
-		season.Title = "Season " + strconv.Itoa(seasonNum)
+		Title:        syntheticSeasonTitle(seriesDetail.Type, seasonNum),
 	}
 	seasonResp := h.items.toSeasonResponseFromEpisodes(
 		ctx,

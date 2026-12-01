@@ -723,6 +723,10 @@ artist (`AlbumArtist` in the item's `crew`), which for a compilation is
 title. `artist` is absent on a track whose file names none and on every
 episode that is not a music track.
 
+A disc is titled `Disc N` in `listSeriesSeasons`, `getSeriesSeason` and the
+detail of its season ID. A played track is recorded in watch history and has
+no resume position ([playback protocol](architecture/playback-protocol-v3.md)).
+
 ## Music artists
 
 `listMusicArtists` (`GET /api/v2/catalog/music-artists`) pages the album

@@ -12,8 +12,8 @@ import (
 	"github.com/Silo-Server/silo-server/internal/models"
 )
 
-// musicAlbumItemType is media_items.type for an album of a music library.
-const musicAlbumItemType = "music_album"
+// MusicAlbumItemType is media_items.type for an album of a music library.
+const MusicAlbumItemType = "music_album"
 
 // MusicArtistSortCount orders artists by album count, most first. Any other
 // sort orders them by name.
@@ -131,7 +131,7 @@ func buildMusicArtistsSQL(q MusicArtistsQuery, filter AccessFilter) (query strin
 		limit = musicArtistsPageCap
 	}
 
-	args = []any{q.LibraryID, musicAlbumItemType, int(models.PersonKindAlbumArtist)}
+	args = []any{q.LibraryID, MusicAlbumItemType, int(models.PersonKindAlbumArtist)}
 	argIdx := len(args) + 1
 	conditions := []string{"mi.type = $2", "mil.media_folder_id = $1"}
 	if !appendLibraryAudiobookAccessConditions("mi", q.LibraryID, filter, &conditions, &args, &argIdx) {
