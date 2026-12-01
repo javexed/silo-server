@@ -2,6 +2,8 @@ package usercollections
 
 import (
 	"context"
+	"encoding/json"
+	"slices"
 	"testing"
 
 	"github.com/Silo-Server/silo-server/internal/backup/userdata"
@@ -31,6 +33,29 @@ func TestCopyPosterDropsForeignKeys(t *testing.T) {
 		}
 		if dropped := want == ""; dropped != (missing == 1) {
 			t.Errorf("copyPoster(%q) counted %d missing", poster, missing)
+		}
+	}
+}
+
+// A document cannot give tracks to a collection that is not a playlist, or
+// list a track twice: either would write rows no playlist read shows.
+func TestCollectionsDocumentRefusesTracksOutsideAPlaylist(t *testing.T) {
+	collection := func(kind string, tracks ...collectionTrack) json.RawMessage {
+		data, _ := json.Marshal(collectionsDocument{Collections: []personalCollection{{ID: "c1", Name: "Road", Type: kind,
+			WatchFilter: "all", MediaFilter: "all", Items: []string{}, SharedWith: []string{}, Tracks: tracks}}})
+		return data
+	}
+	one := collectionTrack{TrackID: "t1", AlbumID: "a1"}
+	if sum, err := (BackupData{}).Validate(collection("playlist", one)); err != nil || !slices.Equal(sum.Items, []string{"t1", "a1"}) {
+		t.Fatalf("a playlist's tracks: %v, items %v", err, sum.Items)
+	}
+	for name, data := range map[string]json.RawMessage{
+		"tracks on a manual collection": collection("manual", one),
+		"a track listed twice":          collection("playlist", one, one),
+		"a track without an album":      collection("playlist", collectionTrack{TrackID: "t1"}),
+	} {
+		if _, err := (BackupData{}).Validate(data); err == nil {
+			t.Errorf("%s was accepted", name)
 		}
 	}
 }

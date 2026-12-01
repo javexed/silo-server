@@ -17,11 +17,12 @@ import (
 
 // BackupData is the personal collections a profile created
 // (userdata.Collections), with their items, the profiles they are shared
-// with, and their uploaded posters.
+// with, their uploaded posters, and a playlist's tracks.
 //
 // A collection matches one of the profile's own collections by name: none
 // creates it with a new id (its poster copied under the new id first),
-// exactly one gains the items it lacks, several leave it out. A
+// exactly one gains the items, and a playlist the tracks, it lacks, several
+// leave it out. A
 // collection's group travels with it: the account's group of the same slug
 // (or label) is used, or created, and an ungrouped collection here joins
 // the backup's group (ensureGroup, regroup). Audiobookshelf rows that share
@@ -75,7 +76,22 @@ type personalCollection struct {
 	Poster          string   `json:"poster"`
 	PosterThumbhash string   `json:"poster_thumbhash"`
 	Items           []string `json:"items"`
+	// Tracks are a playlist's music tracks, in playlist order. The field
+	// came with restore set version 9 and profile export version 3; a
+	// document from before has none, and neither has a collection of
+	// another type.
+	Tracks []collectionTrack `json:"tracks,omitempty"`
 }
+
+// collectionTrack is one entry of a playlist: a music track and the album it
+// is on, by their content ids.
+type collectionTrack struct {
+	TrackID string `json:"track_id"`
+	AlbumID string `json:"album_id"`
+}
+
+// playlistType is the collection type whose members are music tracks.
+const playlistType = "playlist"
 
 // collectionGroup is one of the account's collection groups.
 type collectionGroup struct {
@@ -176,6 +192,34 @@ func (BackupData) Export(ctx context.Context, tx pgx.Tx, owner userdata.Owner, k
 	if err := rows.Err(); err != nil {
 		return userdata.Export{}, err
 	}
+	// A playlist's entries: the track in sub_item_id, its album beside it.
+	rows, err = tx.Query(ctx, `
+		SELECT i.collection_id, i.sub_item_id, i.media_item_id FROM user_personal_collection_items i
+		JOIN user_personal_collections c ON c.user_id = i.user_id AND c.id = i.collection_id
+		WHERE i.user_id = $1 AND i.collection_id = ANY($2) AND i.sub_item_id <> '' AND c.collection_type = $3
+		ORDER BY i.collection_id, i.position, i.sub_item_id`, owner.UserID, ids, playlistType)
+	if err != nil {
+		return userdata.Export{}, fmt.Errorf("reading playlist tracks: %w", err)
+	}
+	for rows.Next() {
+		var id string
+		var track collectionTrack
+		if err := rows.Scan(&id, &track.TrackID, &track.AlbumID); err != nil {
+			rows.Close()
+			return userdata.Export{}, err
+		}
+		// Both are asked about, so an export's visibility pass records both.
+		keepTrack, keepAlbum := keep.Has(track.TrackID), keep.Has(track.AlbumID)
+		if !keepTrack || !keepAlbum {
+			continue
+		}
+		doc.Collections[index[id]].Tracks = append(doc.Collections[index[id]].Tracks, track)
+		items = append(items, track.TrackID, track.AlbumID)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return userdata.Export{}, err
+	}
 	rows, err = tx.Query(ctx, `
 		SELECT collection_id, profile_id FROM user_personal_collection_profiles
 		WHERE user_id = $1 AND collection_id = ANY($2) AND profile_id <> $3 ORDER BY collection_id, profile_id`, owner.UserID, ids, owner.ProfileID)
@@ -217,7 +261,7 @@ func decodeCollections(data json.RawMessage) (collectionsDocument, userdata.Summ
 	}
 	total := len(doc.Collections)
 	for _, c := range doc.Collections {
-		total += len(c.Items)
+		total += len(c.Items) + len(c.Tracks)
 	}
 	if err := userdata.CheckEntries("personal collections", total); err != nil {
 		return doc, sum, err
@@ -253,6 +297,19 @@ func decodeCollections(data json.RawMessage) (collectionsDocument, userdata.Summ
 			}
 			sum.Items = append(sum.Items, item)
 		}
+		if len(c.Tracks) > 0 && c.Type != playlistType {
+			return doc, sum, fmt.Errorf("personal collection %q is not a playlist and lists tracks", c.ID)
+		}
+		tracks := userdata.Distinct{}
+		for _, track := range c.Tracks {
+			if !userdata.ValidContentID(track.TrackID) || !userdata.ValidContentID(track.AlbumID) {
+				return doc, sum, fmt.Errorf("personal collection %q names an invalid track", c.ID)
+			}
+			if err := tracks.Add(fmt.Sprintf("personal collection %q", c.ID), track.TrackID); err != nil {
+				return doc, sum, err
+			}
+			sum.Items = append(sum.Items, track.TrackID, track.AlbumID)
+		}
 		for _, p := range c.SharedWith {
 			if !userdata.ValidContentID(p) {
 				return doc, sum, fmt.Errorf("personal collection %q names an invalid profile", c.ID)
@@ -286,7 +343,7 @@ func (BackupData) Import(ctx context.Context, tx pgx.Tx, target userdata.Target,
 		res.Notes = append(res.Notes, fmt.Sprintf("Only the first %d collections were restored; %d more were left out.", maxImportedCollections, extra))
 		doc.Collections = doc.Collections[:maxImportedCollections]
 	}
-	unmatched, missingPosters, droppedSchedules := 0, 0, 0
+	unmatched, unmatchedTracks, missingPosters, droppedSchedules := 0, 0, 0, 0
 	quota, err := profileQuota(ctx, tx, target)
 	if err != nil {
 		return res, err
@@ -304,6 +361,18 @@ func (BackupData) Import(ctx context.Context, tx pgx.Tx, target userdata.Target,
 				unmatched++
 			}
 		}
+		var tracks []string
+		for _, track := range c.Tracks {
+			local, ok, err := target.Items.Resolve(ctx, track.TrackID)
+			if err != nil {
+				return res, err
+			}
+			if ok {
+				tracks = append(tracks, local)
+			} else {
+				unmatchedTracks++
+			}
+		}
 		existing, err := collectionsNamed(ctx, tx, target.Owner, c.Name)
 		if err != nil {
 			return res, err
@@ -314,7 +383,7 @@ func (BackupData) Import(ctx context.Context, tx pgx.Tx, target userdata.Target,
 				res.LeftOut++
 				continue
 			}
-			problem, err := createCollection(ctx, tx, target, c, items, &missingPosters, &droppedSchedules, quota)
+			problem, err := createCollection(ctx, tx, target, c, items, tracks, &missingPosters, &droppedSchedules, quota)
 			if err != nil {
 				return res, err
 			}
@@ -333,6 +402,11 @@ func (BackupData) Import(ctx context.Context, tx pgx.Tx, target userdata.Target,
 			if err != nil {
 				return res, err
 			}
+			addedTracks, err := addMissingTracks(ctx, tx, target.UserID, existing[0], tracks)
+			if err != nil {
+				return res, err
+			}
+			added += addedTracks
 			shared, err := shareWith(ctx, tx, target, existing[0], c.SharedWith)
 			if err != nil {
 				return res, err
@@ -353,6 +427,9 @@ func (BackupData) Import(ctx context.Context, tx pgx.Tx, target userdata.Target,
 	}
 	if unmatched > 0 {
 		res.Notes = append(res.Notes, fmt.Sprintf("%d collection items are not in this server's catalog and were left out.", unmatched))
+	}
+	if unmatchedTracks > 0 {
+		res.Notes = append(res.Notes, fmt.Sprintf("%d playlist tracks are not in this server's catalog and were left out.", unmatchedTracks))
 	}
 	if missingPosters > 0 {
 		res.Notes = append(res.Notes, fmt.Sprintf("%d collection posters were not restored.", missingPosters))
@@ -479,7 +556,7 @@ func collectionsNamed(ctx context.Context, tx pgx.Tx, owner userdata.Owner, name
 // copy it is dropped. Any other poster reference is kept as it is.
 // createCollection creates the imported collection, or says why it cannot
 // be created.
-func createCollection(ctx context.Context, tx pgx.Tx, target userdata.Target, c personalCollection, items []string, missingPosters, droppedSchedules *int,
+func createCollection(ctx context.Context, tx pgx.Tx, target userdata.Target, c personalCollection, items, tracks []string, missingPosters, droppedSchedules *int,
 	quota *collectionQuota) (string, error) {
 	query, display, source, ok := remapScopes(c, target)
 	if !ok {
@@ -523,6 +600,9 @@ func createCollection(ctx context.Context, tx pgx.Tx, target userdata.Target, c 
 		return "", fmt.Errorf("creating personal collection %q: %w", c.Name, err)
 	}
 	if _, err := addMissingItems(ctx, tx, target.UserID, id, items); err != nil {
+		return "", err
+	}
+	if _, err := addMissingTracks(ctx, tx, target.UserID, id, tracks); err != nil {
 		return "", err
 	}
 	_, err = shareWith(ctx, tx, target, id, c.SharedWith)
@@ -711,6 +791,48 @@ func addMissingItems(ctx context.Context, tx pgx.Tx, userID int, collectionID st
 		ON CONFLICT DO NOTHING`, userID, collectionID, items)
 	if err != nil {
 		return 0, fmt.Errorf("adding personal collection items: %w", err)
+	}
+	return int(tag.RowsAffected()), nil
+}
+
+// addMissingTracks appends the tracks the playlist lacks, in order, each
+// under the music album it is on in this catalog: the album is read here and
+// never taken from the document, so an entry cannot pair a track with another
+// title. A collection that is not a playlist, and an id that is not a track
+// of a music album, gain nothing.
+func addMissingTracks(ctx context.Context, tx pgx.Tx, userID int, collectionID string, tracks []string) (int, error) {
+	if len(tracks) == 0 {
+		return 0, nil
+	}
+	// The collection row first, as in addMissingItems.
+	var kind string
+	if err := tx.QueryRow(ctx, `SELECT collection_type FROM user_personal_collections WHERE user_id = $1 AND id = $2 FOR UPDATE`,
+		userID, collectionID).Scan(&kind); err != nil {
+		return 0, fmt.Errorf("reading the playlist: %w", err)
+	}
+	if kind != playlistType {
+		return 0, nil
+	}
+	tag, err := tx.Exec(ctx, `
+		WITH wanted AS (
+			SELECT DISTINCT ON (track_id) track_id, ord
+			FROM unnest($3::text[]) WITH ORDINALITY AS w(track_id, ord) ORDER BY track_id, ord
+		), missing AS (
+			SELECT w.track_id, e.series_id AS album_id, w.ord FROM wanted w
+			JOIN episodes e ON e.content_id = w.track_id
+			JOIN media_items album ON album.content_id = e.series_id AND album.type = 'music_album'
+			WHERE NOT EXISTS (SELECT 1 FROM user_personal_collection_items i
+				WHERE i.user_id = $1 AND i.collection_id = $2 AND i.sub_item_id = w.track_id)
+		), base AS (
+			SELECT COALESCE(MAX(position) + 1, 0) AS next FROM user_personal_collection_items
+			WHERE user_id = $1 AND collection_id = $2 AND sub_item_id <> ''
+		)
+		INSERT INTO user_personal_collection_items (user_id, collection_id, media_item_id, sub_item_id, position, added_at)
+		SELECT $1, $2, m.album_id, m.track_id, base.next + (row_number() OVER (ORDER BY m.ord))::int - 1, now()
+		FROM missing m, base
+		ON CONFLICT DO NOTHING`, userID, collectionID, tracks)
+	if err != nil {
+		return 0, fmt.Errorf("adding playlist tracks: %w", err)
 	}
 	return int(tag.RowsAffected()), nil
 }

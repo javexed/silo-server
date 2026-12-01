@@ -6,9 +6,11 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"os"
+	"slices"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Silo-Server/silo-server/internal/backup/userdata"
@@ -148,5 +150,187 @@ func TestCarriedCollectionsMapToTheImportingProfileDB(t *testing.T) {
 	}
 	if got, ok, err := MapCarried(ctx, tx, target, nil, private); err != nil || ok {
 		t.Fatalf("A's private collection maps to %q (%v, %v), want it dropped", got, ok, err)
+	}
+}
+
+// playlistFixture is one profile with a music album of three tracks (a, b,
+// c) and a film, for the playlist backup test.
+type playlistFixture struct {
+	t            *testing.T
+	pool         *pgxpool.Pool
+	owner        userdata.Owner
+	album, other string
+	sfx          string
+}
+
+func newPlaylistFixture(t *testing.T) *playlistFixture {
+	t.Helper()
+	dsn := os.Getenv("SILO_TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("SILO_TEST_DATABASE_URL is not set")
+	}
+	pool, err := pgxpool.New(t.Context(), dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	b := make([]byte, 4)
+	_, _ = rand.Read(b)
+	f := &playlistFixture{t: t, pool: pool, sfx: hex.EncodeToString(b)}
+	f.album, f.other = "album-"+f.sfx, "other-"+f.sfx
+	if err := pool.QueryRow(t.Context(), `INSERT INTO users (username, email, password_hash, role, permissions) VALUES ($1::text, $1::text || '@example.test', 'h', 'user', '{}') RETURNING id`, "ucpl-"+f.sfx).Scan(&f.owner.UserID); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), `DELETE FROM users WHERE id = $1`, f.owner.UserID)
+		_, _ = pool.Exec(context.Background(), `DELETE FROM media_items WHERE content_id = ANY($1)`, []string{f.album, f.other})
+	})
+	f.owner.ProfileID = "p-" + f.sfx
+	f.exec(`INSERT INTO user_profiles (id, user_id, name, is_primary) VALUES ($1, $2, 'Main', true)`, f.owner.ProfileID, f.owner.UserID)
+	f.exec(`INSERT INTO media_items (content_id, type, title, sort_title) VALUES ($1, 'music_album', 'Album', 'Album'), ($2, 'movie', 'Film', 'Film')`, f.album, f.other)
+	for i, n := range []string{"a", "b", "c"} {
+		f.exec(`INSERT INTO episodes (content_id, series_id, season_number, episode_number, title) VALUES ($1, $2, 1, $3, $1)`, f.track(n), f.album, i+1)
+	}
+	return f
+}
+
+func (f *playlistFixture) track(n string) string { return "track-" + n + "-" + f.sfx }
+
+func (f *playlistFixture) exec(query string, args ...any) {
+	f.t.Helper()
+	if _, err := f.pool.Exec(f.t.Context(), query, args...); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
+func (f *playlistFixture) addCollection(name, kind string) string {
+	f.t.Helper()
+	var id string
+	if err := f.pool.QueryRow(f.t.Context(), `INSERT INTO user_personal_collections (id, user_id, profile_id, creator_profile_id, name, collection_type, native)
+		VALUES (gen_random_uuid()::text, $1, $2, $2, $3, $4, true) RETURNING id`, f.owner.UserID, f.owner.ProfileID, name, kind).Scan(&id); err != nil {
+		f.t.Fatal(err)
+	}
+	return id
+}
+
+// tracksOf lists the track entries of the collection of that name in order,
+// as "track@album".
+func (f *playlistFixture) tracksOf(name string) []string {
+	f.t.Helper()
+	rows, err := f.pool.Query(f.t.Context(), `
+		SELECT i.sub_item_id || '@' || i.media_item_id FROM user_personal_collection_items i
+		JOIN user_personal_collections c ON c.user_id = i.user_id AND c.id = i.collection_id
+		WHERE c.user_id = $1 AND c.name = $2 AND i.sub_item_id <> '' ORDER BY i.position`, f.owner.UserID, name)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	got, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return got
+}
+
+// entries is what tracksOf returns for the named tracks under the album.
+func (f *playlistFixture) entries(names ...string) []string {
+	out := make([]string, 0, len(names))
+	for _, n := range names {
+		out = append(out, f.track(n)+"@"+f.album)
+	}
+	return out
+}
+
+func (f *playlistFixture) inTx(run func(tx pgx.Tx) error) {
+	f.t.Helper()
+	tx, err := f.pool.Begin(f.t.Context())
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(context.WithoutCancel(f.t.Context())) }()
+	if err := run(tx); err != nil {
+		f.t.Fatal(err)
+	}
+	if err := tx.Commit(f.t.Context()); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
+func (f *playlistFixture) importDoc(doc collectionsDocument) userdata.Result {
+	f.t.Helper()
+	data, err := json.Marshal(doc)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	var res userdata.Result
+	f.inTx(func(tx pgx.Tx) error {
+		var err error
+		res, err = BackupData{}.Import(f.t.Context(), tx, userdata.Target{Owner: f.owner, Items: sameItems{}, Now: time.Now()}, data)
+		return err
+	})
+	return res
+}
+
+// TestPlaylistTracksSurviveExportAndImportDB: a playlist's tracks are
+// exported in playlist order and restored in it, into a new playlist and as
+// the missing tracks of an existing one. Each is stored under the album the
+// track is on in this catalog, whatever album the document names, and a
+// collection that is not a playlist takes no tracks.
+func TestPlaylistTracksSurviveExportAndImportDB(t *testing.T) {
+	f := newPlaylistFixture(t)
+	userID := f.owner.UserID
+	playlist := f.addCollection("Road", "playlist")
+	for position, n := range []string{"c", "a", "b"} {
+		f.exec(`INSERT INTO user_personal_collection_items (user_id, collection_id, media_item_id, sub_item_id, position) VALUES ($1, $2, $3, $4, $5)`,
+			userID, playlist, f.album, f.track(n), position)
+	}
+
+	var exported userdata.Export
+	f.inTx(func(tx pgx.Tx) error {
+		var err error
+		exported, err = BackupData{}.Export(t.Context(), tx, f.owner, userdata.Keep{})
+		return err
+	})
+	var doc collectionsDocument
+	if err := userdata.DecodeStrict(exported.Data, &doc); err != nil {
+		t.Fatal(err)
+	}
+	if len(doc.Collections) != 1 || len(doc.Collections[0].Tracks) != 3 || doc.Collections[0].Tracks[0] != (collectionTrack{TrackID: f.track("c"), AlbumID: f.album}) {
+		t.Fatalf("exported %s, want the playlist with its three tracks, track c first", exported.Data)
+	}
+	if !slices.Contains(exported.Items, f.track("c")) || !slices.Contains(exported.Items, f.album) {
+		t.Fatalf("export names the items %v, want the tracks and their album among them", exported.Items)
+	}
+
+	// Restored as a new playlist, from a document that names a film as the
+	// first track's album.
+	f.exec(`DELETE FROM user_personal_collections WHERE user_id = $1 AND id = $2`, userID, playlist)
+	f.exec(`DELETE FROM user_personal_collection_items WHERE user_id = $1 AND collection_id = $2`, userID, playlist)
+	doc.Collections[0].Tracks[0].AlbumID = f.other
+	if res := f.importDoc(doc); res.Added != 1 {
+		t.Fatalf("import = %+v, want the playlist created", res)
+	}
+	if got, want := f.tracksOf("Road"), f.entries("c", "a", "b"); !slices.Equal(got, want) {
+		t.Fatalf("restored playlist holds %v, want %v", got, want)
+	}
+
+	// An existing playlist gains the track it lacks, after its own; a second
+	// import of the same document changes nothing.
+	f.exec(`DELETE FROM user_personal_collection_items WHERE user_id = $1 AND sub_item_id = $2`, userID, f.track("c"))
+	if res := f.importDoc(doc); res.Updated != 1 {
+		t.Fatalf("import into the playlist = %+v, want it updated", res)
+	}
+	if got, want := f.tracksOf("Road"), f.entries("a", "b", "c"); !slices.Equal(got, want) {
+		t.Fatalf("merged playlist holds %v, want %v", got, want)
+	}
+	if res := f.importDoc(doc); res.Unchanged != 1 {
+		t.Fatalf("second import = %+v, want the playlist unchanged", res)
+	}
+
+	// A collection of the playlist's name that is not a playlist takes none.
+	f.exec(`UPDATE user_personal_collections SET name = 'Kept' WHERE user_id = $1 AND name = 'Road'`, userID)
+	f.addCollection("Road", "manual")
+	f.importDoc(doc)
+	if got := f.tracksOf("Road"); len(got) != 0 {
+		t.Fatalf("a manual collection took the tracks %v", got)
 	}
 }

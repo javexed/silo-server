@@ -31,9 +31,11 @@ import (
 //
 // Version 2 carries a rating's score (1 to 10) in place of its whole stars,
 // so an older server refuses it as too new instead of failing on the field.
+// Version 3 carries a playlist's tracks in a personal collection, for the
+// same reason.
 const (
 	ProfileExportFormat  = "silo-profile-export"
-	ProfileExportVersion = 2
+	ProfileExportVersion = 3
 	// MaxProfileImportBytes bounds an import's document.
 	MaxProfileImportBytes = 64 << 20
 	// maxProfileItems bounds the items an export names, its items list and
