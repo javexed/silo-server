@@ -42,6 +42,9 @@ export default function MusicArtist() {
       source: "person",
       person_id: id,
       library_id: libraryId,
+      // Opened from a search there is no library to scope to, and the person
+      // may be credited on other kinds of title (an audiobook they narrate).
+      type_override: "music",
       query_definition: {
         ...createEmptyQueryDefinition(),
         sort: { field: "year" as const, order: "desc" as const },
