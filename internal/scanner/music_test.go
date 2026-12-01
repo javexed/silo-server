@@ -177,6 +177,41 @@ func TestNumberMusicTracks(t *testing.T) {
 
 // A disc folder's tracks belong to the album folder above it, and a scoped
 // scan of a track or of a disc folder must widen to that same album folder.
+func TestSplitMusicAlbumDisc(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		album     string
+		wantTitle string
+		wantDisc  int
+	}{
+		{"Jefferson Airplane Loves You (CD 1)", "Jefferson Airplane Loves You", 1},
+		{"Lilith Fair (Disc 2)", "Lilith Fair", 2},
+		{"Mojo Hand [disk 2]", "Mojo Hand", 2},
+		{"The Wall (disc 1 of 2)", "The Wall", 1},
+		{"The Wall (CD2/2) ", "The Wall", 2},
+		{"Anthology - CD 3", "Anthology", 3},
+		{"Live in Columbus, Ohio, Disc 2", "Live in Columbus, Ohio", 2},
+		// Not markers: no number, a marker that is not at the end, a word
+		// that only ends in one, disc 0, and a tag that is nothing else.
+		{"Greatest Hits (Bonus Disc)", "Greatest Hits (Bonus Disc)", 0},
+		{"Hits (CD 1) [Remastered]", "Hits (CD 1) [Remastered]", 0},
+		{"Compact Disc 2", "Compact Disc 2", 0},
+		{"Abcd 2", "Abcd 2", 0},
+		{"Zero (CD 0)", "Zero (CD 0)", 0},
+		{"(Disc 1)", "(Disc 1)", 0},
+		{"Rubber Soul", "Rubber Soul", 0},
+		{"", "", 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.album, func(t *testing.T) {
+			t.Parallel()
+			if title, disc := splitMusicAlbumDisc(tt.album); title != tt.wantTitle || disc != tt.wantDisc {
+				t.Fatalf("splitMusicAlbumDisc(%q) = %q, %d; want %q, %d", tt.album, title, disc, tt.wantTitle, tt.wantDisc)
+			}
+		})
+	}
+}
+
 func TestPlanMusicTrackMoves(t *testing.T) {
 	t.Parallel()
 	track := func(disc, number int, paths ...string) parsedMusicTrack {

@@ -9,8 +9,10 @@ import (
 	"io/fs"
 	"log/slog"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -334,6 +336,34 @@ func planMusicTrackMoves(tracks []parsedMusicTrack, rows []musicTrackRow, fileRo
 	return moves
 }
 
+// musicAlbumDiscMarker matches a disc marker that ends an album tag: a
+// bracketed one such as "(CD 1)", "[Disc 2]" or "(disc 1 of 2)", or one set
+// off by punctuation such as " - CD 2" or ", Disc 2".
+var musicAlbumDiscMarker = regexp.MustCompile(
+	`(?i)\s*(?:[(\[]\s*(?:cd|dis[ck])\s*(\d{1,3})(?:\s*(?:of|/)\s*\d{1,3})?\s*[)\]]|[-,:]\s*(?:cd|dis[ck])\s*(\d{1,3}))\s*$`)
+
+// splitMusicAlbumDisc takes a trailing disc marker off an album tag and
+// returns the album's title and the disc the marker names. Taggers that have
+// no disc tag write each disc of a set as an album of its own, "Album (CD 1)"
+// and "Album (CD 2)"; without the marker the discs group into one album. A tag
+// without a marker, or that is nothing but one, comes back whole with disc 0.
+func splitMusicAlbumDisc(album string) (title string, disc int) {
+	album = strings.TrimSpace(album)
+	match := musicAlbumDiscMarker.FindStringSubmatchIndex(album)
+	if match == nil || match[0] == 0 {
+		return album, 0
+	}
+	number := match[2:4]
+	if number[0] < 0 {
+		number = match[4:6]
+	}
+	disc, err := strconv.Atoi(album[number[0]:number[1]])
+	if err != nil || disc <= 0 {
+		return album, 0
+	}
+	return album[:match[0]], disc
+}
+
 // musicTagCompilation reports whether a compilation tag is set. Taggers write
 // "1"; "0" and an absent tag both mean it is not.
 func musicTagCompilation(raw string) bool {
@@ -350,14 +380,16 @@ func musicTrackFromProbe(file musicFolderFile, probed *ProbeData, info fs.FileIn
 	tags := probed.FormatTags
 	stem := filepath.Base(file.Path)
 	stem = stem[:len(stem)-len(filepath.Ext(stem))]
+	// The disc tag places a track before a disc marker in its album tag does.
+	album, albumDisc := splitMusicAlbumDisc(tags["album"])
 	return musicTrackFile{
 		Path:        file.Path,
 		Title:       firstNonEmpty(strings.TrimSpace(tags["title"]), stem),
 		Artist:      strings.TrimSpace(tags["artist"]),
 		AlbumArtist: strings.TrimSpace(firstNonEmpty(tags["album_artist"], tags["albumartist"])),
-		Album:       strings.TrimSpace(tags["album"]),
+		Album:       album,
 		Year:        parseTagYear(firstNonEmpty(tags["date"], tags["year"])),
-		Disc:        parseTagPosition(firstNonEmpty(tags["disc"], tags["discnumber"])),
+		Disc:        cmp.Or(parseTagPosition(firstNonEmpty(tags["disc"], tags["discnumber"])), albumDisc),
 		Track:       parseTagPosition(firstNonEmpty(tags["track"], tags["tracknumber"])),
 		Compilation: musicTagCompilation(tags["compilation"]),
 		DiscFolder:  file.DiscFolder,
