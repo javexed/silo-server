@@ -24,6 +24,10 @@ const (
 	// musicBaseType is media_files.base_type for a track file.
 	musicBaseType = "music"
 
+	// musicSharedAlbumRootPrefix starts the name that identifies an album
+	// sharing its folder with others; see musicAlbumRootPath.
+	musicSharedAlbumRootPrefix = "#album-"
+
 	musicVariousArtists = "Various Artists"
 	musicUnknownArtist  = "Unknown Artist"
 )
@@ -95,7 +99,20 @@ func musicAlbumRootPath(folderPath, albumKey string, shared bool) string {
 		return folderPath
 	}
 	sum := sha256.Sum256([]byte(albumKey))
-	return filepath.Join(folderPath, "#album-"+hex.EncodeToString(sum[:8]))
+	return filepath.Join(folderPath, musicSharedAlbumRootPrefix+hex.EncodeToString(sum[:8]))
+}
+
+// musicAlbumRootFolder returns the album folder an album's root path stands
+// for: the path itself, or its parent for an album that shares its folder.
+// Callers that got a root path from a file's canonical_root_path, such as an
+// item refresh, use it to reach a directory that exists.
+func musicAlbumRootFolder(rootPath string) string {
+	if strings.HasPrefix(filepath.Base(rootPath), musicSharedAlbumRootPrefix) {
+		if _, err := fspath.Lstat(rootPath); err != nil {
+			return filepath.Dir(rootPath)
+		}
+	}
+	return rootPath
 }
 
 // groupMusicAlbums splits the files of one album folder into albums by album

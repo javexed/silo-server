@@ -32,18 +32,25 @@ type podcastSubtreeFixture struct {
 
 func newPodcastSubtreeFixture(t *testing.T) *podcastSubtreeFixture {
 	t.Helper()
+	return newTrackLibraryFixture(t, "podcasts")
+}
+
+// newTrackLibraryFixture is the fixture for a library of the given type whose
+// scanner reads tags the way the podcast scanner does.
+func newTrackLibraryFixture(t *testing.T, libraryType string) *podcastSubtreeFixture {
+	t.Helper()
 	pool := newScannerTestPool(t)
 	ctx := context.Background()
 
 	base := t.TempDir()
-	root := filepath.Join(base, "podcasts")
+	root := filepath.Join(base, libraryType)
 	if err := os.Mkdir(root, 0o755); err != nil {
 		t.Fatalf("mkdir library root: %v", err)
 	}
 	ffprobePath := filepath.Join(base, "ffprobe")
 	writeFakeTool(t, ffprobePath, "#!/bin/sh\nfor last; do :; done\ncat \"$last\"\n")
 
-	folder := &models.MediaFolder{Type: "podcasts", Name: "Podcast subtree test", Enabled: true, Paths: []string{root}}
+	folder := &models.MediaFolder{Type: libraryType, Name: libraryType + " subtree test", Enabled: true, Paths: []string{root}}
 	if err := pool.QueryRow(ctx,
 		`INSERT INTO media_folders (type, name, enabled) VALUES ($1, $2, true) RETURNING id`,
 		folder.Type, folder.Name,

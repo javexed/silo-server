@@ -20,8 +20,8 @@ import (
 )
 
 // ErrLibraryScanInProgress reports that a library scan of the library is
-// already accepted or running, so a full refresh of an audiobook library does
-// not start a second one.
+// already accepted or running, so a full refresh of an audiobook or music
+// library does not start a second one.
 var ErrLibraryScanInProgress = errors.New("a scan of this library is already running; refresh its metadata when the scan finishes")
 
 // errLibraryScanRunLost reports a refresh whose scan run was canceled or
@@ -45,8 +45,10 @@ type scanRunProgressWriter interface {
 // tags again on the scanner's worker pool; it otherwise runs as any library
 // scan. Then each unmatched book is made due for the audiobook enricher's
 // next sweep. Matched books keep their match, ignored books stay ignored, and
-// no provider is asked. handled is false for a library that is not an
-// audiobook library, or when the executor cannot run a library scan.
+// no provider is asked. A music library is refreshed the same way: the scan
+// reads every album's tags again, and that is all, since no provider matches
+// music. handled is false for a library of another kind, or when the executor
+// cannot run a library scan.
 func (e *LibraryRefreshExecutor) refreshAudiobookLibrary(
 	ctx context.Context,
 	req LibraryRefreshRequest,
@@ -60,8 +62,13 @@ func (e *LibraryRefreshExecutor) refreshAudiobookLibrary(
 	if err != nil {
 		return nil, true, fmt.Errorf("load library %d: %w", req.LibraryID, err)
 	}
-	if !librarykind.IsAudiobook(folder.Type) {
+	music := librarykind.IsMusic(folder.Type)
+	if !music && !librarykind.IsAudiobook(folder.Type) {
 		return nil, false, nil
+	}
+	message := "Reading audiobook tags"
+	if music {
+		message = "Reading music tags"
 	}
 
 	run, created, err := e.scanRuns.Create(ctx, scanqueue.CreateInput{
@@ -97,14 +104,17 @@ func (e *LibraryRefreshExecutor) refreshAudiobookLibrary(
 	defer e.publishAudiobookLibraryRefreshed(ctx, req.LibraryID)
 
 	if progress != nil {
-		progress(0, 0, "Reading audiobook tags")
+		progress(0, 0, message)
 	}
 	// The scan ends when its run is canceled, here or on another server, or
 	// failed as abandoned: a canceled run must not keep reading the library.
 	runCtx, cancelRun := context.WithCancelCause(ctx)
 	defer cancelRun(nil)
 	scanCtx := scanner.WithAudiobookLibraryTagReread(runCtx)
-	scanCtx = libraryingest.WithProgressReporter(scanCtx, e.audiobookScanProgress(run, progress))
+	if music {
+		scanCtx = scanner.WithMusicLibraryTagReread(runCtx)
+	}
+	scanCtx = libraryingest.WithProgressReporter(scanCtx, e.audiobookScanProgress(run, progress, message))
 	heartbeatEvery := e.scanHeartbeatEvery
 	if heartbeatEvery <= 0 {
 		heartbeatEvery = directScanHeartbeatEvery
@@ -130,6 +140,12 @@ func (e *LibraryRefreshExecutor) refreshAudiobookLibrary(
 	}
 	if ingestResult != nil && ingestResult.ScanResult != nil {
 		result.PipelineFailed = ingestResult.ScanResult.Errors
+	}
+	if music {
+		result.PipelineOK = int(scanner.MusicTagRereadCount(scanCtx))
+		result.TotalItems = result.PipelineOK
+		result.ItemsWithoutIDs = result.TotalItems
+		return result, true, nil
 	}
 	if err := e.requeueUnmatchedAudiobooks(ctx, req, result); err != nil {
 		return nil, true, err
@@ -179,11 +195,11 @@ func (e *LibraryRefreshExecutor) requeueUnmatchedAudiobooks(ctx context.Context,
 
 // audiobookScanProgress forwards the library scan's own progress to the job
 // and to its scan run, as the scan queue does for a queued scan.
-func (e *LibraryRefreshExecutor) audiobookScanProgress(run *models.ScanRun, progress func(current, total int, message string)) func(libraryingest.ProgressUpdate) {
+func (e *LibraryRefreshExecutor) audiobookScanProgress(run *models.ScanRun, progress func(current, total int, message string), message string) func(libraryingest.ProgressUpdate) {
 	writer, _ := e.scanRuns.(scanRunProgressWriter)
 	return func(update libraryingest.ProgressUpdate) {
 		if progress != nil {
-			progress(update.FilesProcessed, update.TotalFiles, "Reading audiobook tags")
+			progress(update.FilesProcessed, update.TotalFiles, message)
 		}
 		if writer == nil || run == nil {
 			return

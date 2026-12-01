@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -20,6 +21,26 @@ import (
 )
 
 const musicMediaKind = "music"
+
+type musicTagRereadKey struct{}
+
+// WithMusicLibraryTagReread marks a library scan as an admin's explicit
+// Refresh Metadata of a music library: every album folder the scan reaches is
+// read from its files again, even when they match the stored size and
+// modification time. Albums and tracks keep their items. Only that admin
+// action sets it. MusicTagRereadCount reports how many albums were read.
+func WithMusicLibraryTagReread(ctx context.Context) context.Context {
+	return context.WithValue(ctx, musicTagRereadKey{}, new(atomic.Int64))
+}
+
+// MusicTagRereadCount reports how many albums a scan under ctx's mark read.
+func MusicTagRereadCount(ctx context.Context) int64 {
+	read, _ := ctx.Value(musicTagRereadKey{}).(*atomic.Int64)
+	if read == nil {
+		return 0
+	}
+	return read.Load()
+}
 
 // ScanMusicFolder walks a music library and writes one media_items row
 // (type 'music_album') per album, one episodes row per track (the disc is the
@@ -48,8 +69,9 @@ func (s *Scanner) ScanMusicFolder(ctx context.Context, folder *models.MediaFolde
 // may be a file, with the music pipeline. A library root scans the whole
 // library. A file or a disc folder stands for the album folder that holds
 // it, so an album's tracks are always grouped and numbered together; any
-// other directory is walked with the album folders below it. Missing-file
-// reconciliation is limited to what was walked.
+// other directory is walked with the album folders below it, and the root
+// path of an album that shares its folder stands for that folder.
+// Missing-file reconciliation is limited to what was walked.
 //
 // A scope that cannot be inspected is left to the next full library scan, as
 // the other subtree scans leave it.
@@ -57,7 +79,7 @@ func (s *Scanner) scanMusicSubtree(ctx context.Context, folder *models.MediaFold
 	if s == nil || folder == nil || s.fileRepo == nil {
 		return nil, errors.New("scanMusicSubtree: scanner, folder or file repository not configured")
 	}
-	clean := filepath.Clean(subtreePath)
+	clean := musicAlbumRootFolder(filepath.Clean(subtreePath))
 	if scopeLibraryRoot(clean, folder.Paths) == "" {
 		return nil, fmt.Errorf("music scan: %s is not inside a library root of folder_id=%d", subtreePath, folder.ID)
 	}
@@ -173,6 +195,7 @@ func (s *Scanner) scanMusicPaths(ctx context.Context, folder *models.MediaFolder
 	}
 	sort.Strings(folderPaths)
 
+	reread, _ := ctx.Value(musicTagRereadKey{}).(*atomic.Int64)
 	succeeded := 0
 	failed := walk.failed
 	for _, folderPath := range folderPaths {
@@ -181,11 +204,15 @@ func (s *Scanner) scanMusicPaths(ctx context.Context, folder *models.MediaFolder
 		}
 		attempted++
 		files := walk.folders[folderPath]
-		if len(files) == present[folderPath] && musicFolderUnchanged(files, before) {
+		if reread == nil && len(files) == present[folderPath] && musicFolderUnchanged(files, before) {
 			succeeded++
 			continue
 		}
-		if err := s.indexMusicAlbumFolder(ctx, folder, folderPath, files); err != nil {
+		albums, err := s.indexMusicAlbumFolder(ctx, folder, folderPath, files)
+		if reread != nil {
+			reread.Add(int64(albums))
+		}
+		if err != nil {
 			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 				return err
 			}
@@ -243,14 +270,14 @@ func musicFolderUnchanged(files []musicFolderFile, cataloged map[string]*models.
 }
 
 // indexMusicAlbumFolder reads the tags of one album folder's files, groups
-// them into albums and writes the albums.
-func (s *Scanner) indexMusicAlbumFolder(ctx context.Context, folder *models.MediaFolder, folderPath string, files []musicFolderFile) error {
+// them into albums and writes the albums. It returns how many it wrote.
+func (s *Scanner) indexMusicAlbumFolder(ctx context.Context, folder *models.MediaFolder, folderPath string, files []musicFolderFile) (int, error) {
 	tracks, err := probeMusicFiles(ctx, s.ffprobePath, files)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if len(tracks) == 0 {
-		return fmt.Errorf("no readable track in %s", folderPath)
+		return 0, fmt.Errorf("no readable track in %s", folderPath)
 	}
 	albums := groupMusicAlbums(folderPath, tracks)
 
@@ -262,7 +289,7 @@ func (s *Scanner) indexMusicAlbumFolder(ctx context.Context, folder *models.Medi
 		contentIDs, err = s.writeMusicAlbumFolder(ctx, folder, folderPath, albums)
 		return err
 	}); err != nil {
-		return err
+		return 0, err
 	}
 
 	for i, album := range albums {
@@ -280,7 +307,7 @@ func (s *Scanner) indexMusicAlbumFolder(ctx context.Context, folder *models.Medi
 			"tracks", len(album.Tracks),
 		)
 	}
-	return nil
+	return len(albums), nil
 }
 
 // writeMusicAlbumFolder finds or creates each album of one album folder and
