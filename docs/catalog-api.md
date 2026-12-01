@@ -736,6 +736,10 @@ an empty page.
 An artist's albums are the person's credits: `listCatalogItems` with
 `source=person`, the artist's `person_id`, and the library's `library_id`.
 
+A client finds out whether the server has music libraries from `music` on
+`getUserLibraryCapabilities`; an administrator client reads the same from
+`music` on `getLibraryCapabilities` before offering the `music` library type.
+
 ## Episode ratings
 
 Each episode in `listSeasonEpisodes` and `listCatalogItemEpisodes` carries

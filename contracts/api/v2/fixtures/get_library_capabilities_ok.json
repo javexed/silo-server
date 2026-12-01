@@ -1,5 +1,5 @@
 {
-  "revision": "b93cfec12436fabad75570e9dcc9d71f4618c24d986a436ac1d36db6f53acc52",
+  "revision": "d30167c29400c434775da7b98d273d38b4bacb0e1a9d5d39ebe102974f72475d",
   "state": "available",
   "allowed": true,
   "realtime_monitoring": true,
@@ -7,5 +7,6 @@
   "trickplay_supported": false,
   "ignore_unmatched": true,
   "box_sets": true,
-  "episode_ordering": true
+  "episode_ordering": true,
+  "music": true
 }

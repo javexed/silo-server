@@ -46636,6 +46636,13 @@
             ],
             "type": "boolean"
           },
+          "music": {
+            "description": "This build supports the music library type, which catalogs albums as music_album items with their tracks as episodes",
+            "examples": [
+              true
+            ],
+            "type": "boolean"
+          },
           "realtime_monitoring": {
             "description": "This build supports real-time library monitoring and its status read",
             "examples": [
@@ -46679,6 +46686,7 @@
           "ignore_unmatched",
           "box_sets",
           "episode_ordering",
+          "music",
           "revision",
           "state",
           "allowed"
@@ -65066,6 +65074,13 @@
           "available": {
             "type": "boolean"
           },
+          "music": {
+            "description": "Whether this build serves music libraries: listUserLibraries can list libraries of type music, whose albums are music_album items with their tracks as episodes (artist on the track, duration_seconds on its files), and listMusicArtists lists their album artists",
+            "examples": [
+              true
+            ],
+            "type": "boolean"
+          },
           "revision": {
             "description": "Opaque revision of this document",
             "type": "string"
@@ -65091,6 +65106,7 @@
         "required": [
           "available",
           "supports_include_hidden",
+          "music",
           "revision",
           "state",
           "allowed"

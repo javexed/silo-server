@@ -39,6 +39,7 @@ type UserLibraryCapabilitiesOutputBody struct {
 	Capability
 	Available             bool `json:"available"`
 	SupportsIncludeHidden bool `json:"supports_include_hidden" doc:"Whether listUserLibraries accepts include_hidden" example:"true"`
+	Music                 bool `json:"music" doc:"Whether this build serves music libraries: listUserLibraries can list libraries of type music, whose albums are music_album items with their tracks as episodes (artist on the track, duration_seconds on its files), and listMusicArtists lists their album artists" example:"true"`
 }
 
 func registerUserLibraries(reg *Registry) {
@@ -49,6 +50,7 @@ func registerUserLibraries(reg *Registry) {
 		out := new(UserLibraryCapabilitiesOutput)
 		out.Body.Available = reg.deps.UserLibraries != nil
 		out.Body.SupportsIncludeHidden = out.Body.Available
+		out.Body.Music = out.Body.Available
 		return out, nil
 	})
 	Register(reg, operation("/user/libraries", "listUserLibraries"), func(ctx context.Context, in *UserLibraryListInput) (*UserLibraryListOutput, error) {

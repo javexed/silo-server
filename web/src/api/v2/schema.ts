@@ -34467,6 +34467,11 @@ export interface components {
        */
       ignore_unmatched: boolean;
       /**
+       * @description This build supports the music library type, which catalogs albums as music_album items with their tracks as episodes
+       * @example true
+       */
+      music: boolean;
+      /**
        * @description This build supports real-time library monitoring and its status read
        * @example true
        */
@@ -42411,6 +42416,11 @@ export interface components {
       /** @description Whether the current principal may use the capability */
       allowed: boolean;
       available: boolean;
+      /**
+       * @description Whether this build serves music libraries: listUserLibraries can list libraries of type music, whose albums are music_album items with their tracks as episodes (artist on the track, duration_seconds on its files), and listMusicArtists lists their album artists
+       * @example true
+       */
+      music: boolean;
       /** @description Opaque revision of this document */
       revision: string;
       /**
