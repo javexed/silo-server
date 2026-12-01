@@ -723,6 +723,19 @@ artist (`AlbumArtist` in the item's `crew`), which for a compilation is
 title. `artist` is absent on a track whose file names none and on every
 episode that is not a music track.
 
+## Music artists
+
+`listMusicArtists` (`GET /api/v2/catalog/music-artists`) pages the album
+artists of a music library: each person an album of the library is credited to
+as album artist, with `album_count` and up to four album covers in
+`poster_urls`. `sort` is `name` (the default) or `count`, most albums first;
+`q` keeps the artists whose name starts with it. Counts and covers cover the
+albums the viewer may see, and a library that is not a music library answers
+an empty page.
+
+An artist's albums are the person's credits: `listCatalogItems` with
+`source=person`, the artist's `person_id`, and the library's `library_id`.
+
 ## Episode ratings
 
 Each episode in `listSeasonEpisodes` and `listCatalogItemEpisodes` carries

@@ -11568,6 +11568,47 @@
       "body_file": "list_metadata_match_queues_ok.json"
     },
     {
+      "name": "list_music_artists_ok",
+      "operation_id": "listMusicArtists",
+      "scenario": "The first album artist of a music library with its album count, a cover and a cursor to the next.",
+      "request": {
+        "method": "GET",
+        "path": "/api/v2/catalog/music-artists?library_id=3&limit=1",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        }
+      },
+      "expected_status": 200,
+      "response_headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/MusicArtistCollection",
+      "body_file": "list_music_artists_ok.json"
+    },
+    {
+      "name": "list_music_artists_profile_header_required",
+      "operation_id": "listMusicArtists",
+      "scenario": "A profile-scoped catalog read without X-Profile-Id.",
+      "request": {
+        "method": "GET",
+        "path": "/api/v2/catalog/music-artists?library_id=3",
+        "headers": {
+          "Authorization": "Bearer tok-member"
+        }
+      },
+      "expected_status": 422,
+      "response_headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/problem+json"
+      },
+      "response_media_type": "application/problem+json",
+      "schema": "#/components/schemas/Problem",
+      "body_file": "list_music_artists_profile_header_required.json"
+    },
+    {
       "name": "list_my_requests_ok",
       "operation_id": "listMyRequests",
       "scenario": "Account requests have stable creation order and string identifiers.",

@@ -116,6 +116,40 @@ func (f *fakeCatalog) AudiobookGroups(_ context.Context, v handlers.ItemViewer, 
 	return view, nil
 }
 
+func (f *fakeCatalog) MusicArtists(_ context.Context, _ handlers.ItemViewer, q catalogpkg.MusicArtistsQuery) (handlers.MusicArtistsView, error) {
+	if f.err != nil {
+		return handlers.MusicArtistsView{}, f.err
+	}
+	artists := []handlers.MusicArtistView{
+		{PersonID: 812, Name: "Tom Waits", AlbumCount: 4, PosterURLs: []string{"/api/v2/artwork/local/poster-1.webp"}},
+		{PersonID: 97, Name: "Various Artists", AlbumCount: 8},
+	}
+	view := handlers.MusicArtistsView{Total: len(artists), TotalExact: q.IncludeTotal}
+	if q.After != nil {
+		artists = artists[1:]
+	}
+	if q.Limit < len(artists) {
+		artists = artists[:q.Limit]
+		view.Next = &catalogpkg.MusicArtistCursor{AlbumCount: 4, NameKey: "tom waits", PersonID: 812}
+	}
+	view.Artists = artists
+	return view, nil
+}
+
+// musicArtistsFixtureCases pin the album artists page of a music library.
+func musicArtistsFixtureCases() []fixtureCase {
+	return []fixtureCase{
+		{name: "list_music_artists_ok", operationID: opListMusicArtists,
+			scenario: "The first album artist of a music library with its album count, a cover and a cursor to the next.",
+			method:   http.MethodGet, path: "/api/v2/catalog/music-artists?library_id=3&limit=1", headers: with(bearer(memberToken), "X-Profile-Id", "p-owner"),
+			status: http.StatusOK, assertHeaders: []string{"Content-Type", "Cache-Control"}, schema: "#/components/schemas/MusicArtistCollection"},
+		{name: "list_music_artists_profile_header_required", operationID: opListMusicArtists,
+			scenario: "A profile-scoped catalog read without X-Profile-Id.",
+			method:   http.MethodGet, path: "/api/v2/catalog/music-artists?library_id=3", headers: bearer(memberToken),
+			status: http.StatusUnprocessableEntity, assertHeaders: []string{"Content-Type", "Cache-Control"}, schema: "#/components/schemas/Problem"},
+	}
+}
+
 // fakeDeviceAudioOverride is the device whose device-scoped audio preference
 // is French; every other caller resolves the profile's English.
 const fakeDeviceAudioOverride = "phone-1"

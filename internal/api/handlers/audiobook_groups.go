@@ -27,7 +27,11 @@ type audiobookGroupsResponse struct {
 
 // audiobookGroupsView renders a page of groups with presigned cover stacks.
 func (h *CatalogHandler) audiobookGroupsView(ctx context.Context, result catalog.AudiobookGroupsResult, filter catalog.AccessFilter) audiobookGroupsResponse {
-	resolvedPosters := h.resolveAudiobookGroupPosterURLs(ctx, result.Groups, filter.ImageSizeFor(imagesize.SlotPoster))
+	stacks := make([][]string, 0, len(result.Groups))
+	for _, g := range result.Groups {
+		stacks = append(stacks, g.PosterPaths)
+	}
+	resolvedPosters := h.resolveCoverStackURLs(ctx, stacks, filter.ImageSizeFor(imagesize.SlotPoster))
 	resp := audiobookGroupsResponse{
 		Total:      result.Total,
 		Next:       result.Next,
@@ -54,19 +58,19 @@ func (h *CatalogHandler) audiobookGroupsView(ctx context.Context, result catalog
 	return resp
 }
 
-// resolveAudiobookGroupPosterURLs presigns the cover-stack posters for a page of
-// groups. size is the already-validated size off the request's access filter, so
+// resolveCoverStackURLs presigns the cover-stack posters for a page of groups,
+// given each group's poster paths. size is the already-validated size off the request's access filter, so
 // the ladder rung and the plugin hint match the rest of the response instead of
 // being re-derived per item.
-func (h *CatalogHandler) resolveAudiobookGroupPosterURLs(ctx context.Context, groups []catalog.AudiobookGroup, size imagesize.Size) map[string]catalog.ResolvedImageURL {
-	if h == nil || h.itemsH == nil || h.itemsH.detailSvc == nil || len(groups) == 0 {
+func (h *CatalogHandler) resolveCoverStackURLs(ctx context.Context, stacks [][]string, size imagesize.Size) map[string]catalog.ResolvedImageURL {
+	if h == nil || h.itemsH == nil || h.itemsH.detailSvc == nil || len(stacks) == 0 {
 		return map[string]catalog.ResolvedImageURL{}
 	}
 
-	paths := make([]string, 0, len(groups)*4)
-	seen := make(map[string]struct{}, len(groups)*4)
-	for _, group := range groups {
-		for _, path := range group.PosterPaths {
+	paths := make([]string, 0, len(stacks)*4)
+	seen := make(map[string]struct{}, len(stacks)*4)
+	for _, stack := range stacks {
+		for _, path := range stack {
 			normalized := sizedCardPath(path, artworkkey.ImagePoster, size)
 			if normalized == "" {
 				continue

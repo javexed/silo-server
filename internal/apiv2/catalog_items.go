@@ -92,6 +92,17 @@ type AudiobookGroupsInput struct {
 	Cursor string `query:"cursor" doc:"Opaque cursor from page.next_cursor"`
 }
 
+// MusicArtistsInput is the listMusicArtists query.
+type MusicArtistsInput struct {
+	LibraryID ID     `query:"library_id" required:"true" doc:"The music library" example:"3"`
+	Sort      string `query:"sort" enum:"name,count" doc:"name (default) orders by artist name; count by album count, most first"`
+	Q         string `query:"q" doc:"Case-insensitive prefix on the artist name"`
+	SkipTotal bool   `query:"skip_total" doc:"true skips the exact count; the total is then an estimate"`
+	ArtworkQuery
+	LimitParam
+	Cursor string `query:"cursor" doc:"Opaque cursor from page.next_cursor"`
+}
+
 // CatalogQueryInput is the queryCatalogItems request: the JSON form of a
 // filtered, sorted page.
 type CatalogQueryInput struct {
@@ -280,6 +291,26 @@ type AudiobookGroupCollection struct {
 // AudiobookGroupCollectionOutput is the listAudiobookGroups response.
 type AudiobookGroupCollectionOutput struct {
 	Body AudiobookGroupCollection
+}
+
+// MusicArtist is one album artist of a music library.
+type MusicArtist struct {
+	PersonID   ID       `json:"person_id" doc:"The artist as a person. listCatalogItems with source=person and this person_id lists the artist's albums" example:"812"`
+	Name       string   `json:"name" doc:"The album artist the albums are filed under; Various Artists for compilations" example:"Tom Waits"`
+	AlbumCount int      `json:"album_count" doc:"The artist's albums in the library that the viewer may see" example:"4"`
+	PosterURLs []string `json:"poster_urls" format:"uri-reference" doc:"Up to four presigned album covers for a stack, in album title order; empty, never null"`
+}
+
+// MusicArtistCollection is one page of album artists.
+type MusicArtistCollection struct {
+	Collection[MusicArtist]
+	Total      int  `json:"total" doc:"Artists matching the query; an estimate when total_exact is false" example:"40"`
+	TotalExact bool `json:"total_exact" example:"true"`
+}
+
+// MusicArtistCollectionOutput is the listMusicArtists response.
+type MusicArtistCollectionOutput struct {
+	Body MusicArtistCollection
 }
 
 // WatchRollup is the viewer's progress over an item or a group of episodes.
@@ -635,6 +666,7 @@ const (
 	opQueryCatalogItems   = "queryCatalogItems"
 	locationQueryGroups   = "query.groups"
 	opListAudiobookGroups = "listAudiobookGroups"
+	opListMusicArtists    = "listMusicArtists"
 )
 
 func registerCatalogItems(reg *Registry) {
@@ -660,6 +692,11 @@ func registerCatalogItems(reg *Registry) {
 	Register(reg, groups,
 		func(ctx context.Context, in *AudiobookGroupsInput) (*AudiobookGroupCollectionOutput, error) {
 			return reg.listAudiobookGroups(ctx, cursors, in)
+		})
+	Register(reg, viewerOperation(humaOp(http.MethodGet, Prefix+"/catalog/music-artists", opListMusicArtists, "catalog",
+		"Page the album artists of a music library with their album counts and cover stacks.")),
+		func(ctx context.Context, in *MusicArtistsInput) (*MusicArtistCollectionOutput, error) {
+			return reg.listMusicArtists(ctx, cursors, in)
 		})
 	Register(reg, viewerOperation(humaOp(http.MethodGet, Prefix+"/catalog/filters", "getCatalogFilters", "catalog",
 		"The facet values available in a scope, for filter menus.")), reg.getCatalogFilters)
@@ -1174,6 +1211,54 @@ func (reg *Registry) listAudiobookGroups(ctx context.Context, cursors *Cursors, 
 			InProgressCount: g.InProgressCount, FinishedCount: g.FinishedCount, PosterURLs: NonNil(g.PosterURLs)})
 	}
 	return &AudiobookGroupCollectionOutput{Body: AudiobookGroupCollection{Collection: Paginated(groups, next), Total: view.Total, TotalExact: view.TotalExact}}, nil
+}
+
+func (reg *Registry) listMusicArtists(ctx context.Context, cursors *Cursors, in *MusicArtistsInput) (*MusicArtistCollectionOutput, error) {
+	svc, p := reg.catalogBrowse()
+	if p != nil {
+		return nil, p
+	}
+	viewer, p := reg.itemViewer(ctx, in.Artwork(), "", "")
+	if p != nil {
+		return nil, p
+	}
+	libraryID, p := in.LibraryID.positive("query.library_id")
+	if p != nil {
+		return nil, p
+	}
+	claims := claimsFrom(ctx)
+	scope := CursorScope{
+		OperationID: opListMusicArtists,
+		Security:    strconv.Itoa(claims.UserID) + "/" + viewer.ProfileID + "/" + viewerScopeDigest(ctx),
+		Filter:      "library_id=" + strconv.Itoa(libraryID) + "&q=" + in.Q + "&image_size=" + in.ImageSize + in.widthsCursorFilter() + "&limit=" + strconv.Itoa(in.Limit),
+		Sort:        in.Sort,
+		Tiebreaker:  "person_id",
+	}
+	var after *catalogpkg.MusicArtistCursor
+	if in.Cursor != "" {
+		after = new(catalogpkg.MusicArtistCursor)
+		if p := cursors.Decode(scope, in.Cursor, after); p != nil {
+			return nil, p
+		}
+	}
+	view, err := svc.MusicArtists(ctx, viewer, catalogpkg.MusicArtistsQuery{
+		LibraryID: libraryID, SearchPrefix: strings.TrimSpace(in.Q), Sort: in.Sort,
+		Limit: in.Limit, IncludeTotal: !in.SkipTotal, After: after,
+	})
+	if err != nil {
+		return nil, catalogProblem(err, "query.library_id")
+	}
+	next := ""
+	if view.Next != nil {
+		if next, err = cursors.Encode(scope, view.Next); err != nil {
+			return nil, NewProblem(TypeInternalError, "An unexpected error occurred.")
+		}
+	}
+	artists := make([]MusicArtist, 0, len(view.Artists))
+	for _, a := range view.Artists {
+		artists = append(artists, MusicArtist{PersonID: IDFromInt(a.PersonID), Name: a.Name, AlbumCount: a.AlbumCount, PosterURLs: NonNil(a.PosterURLs)})
+	}
+	return &MusicArtistCollectionOutput{Body: MusicArtistCollection{Collection: Paginated(artists, next), Total: view.Total, TotalExact: view.TotalExact}}, nil
 }
 
 func (reg *Registry) getCatalogFilters(ctx context.Context, in *CatalogFiltersInput) (*CatalogFiltersOutput, error) {
