@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Pause, Play, Shuffle, Volume2 } from "lucide-react";
+import { Heart, Pause, Play, Shuffle, Volume2 } from "lucide-react";
 import type { EpisodeListItem, ItemDetail } from "@/api/types";
 import { loadErrorDescription } from "@/components/loadErrorDescription";
 import MediaCardArtwork from "@/components/MediaCardArtwork";
@@ -8,6 +8,7 @@ import PageUnavailable from "@/components/PageUnavailable";
 import ViewTransitionLink from "@/components/ViewTransitionLink";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useToggleFavorite } from "@/hooks/queries/favorites";
 import { useMusicAlbumDiscs } from "@/hooks/queries/music";
 import { useAmbientColor } from "@/hooks/useAmbientColor";
 import { numberText, useAppLanguage, useT } from "@/i18n";
@@ -105,6 +106,8 @@ export default function MusicAlbumContent({
     libraryId,
   );
   useAmbientColor(item.poster_thumbhash);
+  const isFavorite = item.user_state?.is_favorite ?? false;
+  const { mutate: toggleFavorite } = useToggleFavorite(item.content_id);
 
   const albumArtist = albumArtistOf(item);
   const queue = useMemo(
@@ -187,15 +190,34 @@ export default function MusicAlbumContent({
                 {albumIsPlaying ? t("web.music.album.pause") : t("web.music.album.play")}
               </span>
             </Button>
+            {/* Icons beside Play: the column is too narrow for three labels. */}
             <Button
               variant="secondary"
+              size="icon-lg"
               onClick={handleShuffle}
               disabled={queue.length === 0}
-              size="lg"
-              className="min-w-0 flex-1 gap-2 rounded-full"
+              title={t("web.music.album.shuffle")}
+              aria-label={t("web.music.album.shuffle")}
+              className="shrink-0 rounded-full"
             >
-              <Shuffle className="h-4 w-4 shrink-0" />
-              <span className="truncate">{t("web.music.album.shuffle")}</span>
+              <Shuffle className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="secondary"
+              size="icon-lg"
+              onClick={() => toggleFavorite(isFavorite)}
+              aria-pressed={isFavorite}
+              title={
+                isFavorite ? t("web.detail.actions.unfavorite") : t("web.detail.actions.favorite")
+              }
+              aria-label={
+                isFavorite
+                  ? t("web.detail.actions.removeFromFavorites")
+                  : t("web.detail.actions.addToFavorites")
+              }
+              className="shrink-0 rounded-full"
+            >
+              <Heart className={cn("h-4 w-4", isFavorite && "fill-current text-red-400")} />
             </Button>
           </div>
         </div>
