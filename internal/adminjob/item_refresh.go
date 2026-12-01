@@ -800,8 +800,9 @@ func (e *ItemRefreshExecutor) prepareCompleteRefresh(ctx context.Context, folder
 	// The podcast scanner finds a show by the files linked to it and rewrites
 	// the show and its episodes from their tags on every scan. Clearing those
 	// links would make it mint new show and episode IDs, detaching favorites,
-	// progress and history, so a podcast keeps its links (issue #3405).
-	if librarykind.IsPodcast(folder.Type) {
+	// progress and history, so a podcast keeps its links (issue #3405). The
+	// music scanner finds an album the same way.
+	if librarykind.IsPodcast(folder.Type) || librarykind.IsMusic(folder.Type) {
 		return nil
 	}
 	if _, err := e.fileRepo.ClearContentLinksByPathPrefix(ctx, req.ScanFolderID, req.ScanPath); err != nil {

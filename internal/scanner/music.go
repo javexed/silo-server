@@ -1,0 +1,478 @@
+package scanner
+
+import (
+	"cmp"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"io/fs"
+	"log/slog"
+	"path/filepath"
+	"slices"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/Silo-Server/silo-server/internal/fspath"
+)
+
+const (
+	// musicAlbumItemType is media_items.type for an album in a music library.
+	musicAlbumItemType = "music_album"
+	// musicBaseType is media_files.base_type for a track file.
+	musicBaseType = "music"
+
+	musicVariousArtists = "Various Artists"
+	musicUnknownArtist  = "Unknown Artist"
+)
+
+// musicFolderFile is one audio file of an album folder as the walk listed it.
+// DiscFolder is the number of the disc subfolder that holds it, or 0 for a
+// file directly in the album folder.
+type musicFolderFile struct {
+	Path       string
+	DiscFolder int
+}
+
+// musicTrackFile is one probed audio file with the tags that place it in an
+// album. Disc and Track are 0 when the tag is absent or not a positive number.
+type musicTrackFile struct {
+	Path        string
+	Title       string
+	Artist      string
+	AlbumArtist string
+	Album       string
+	Year        int
+	Disc        int
+	Track       int
+	Compilation bool
+	DiscFolder  int
+	Probe       *ProbeData
+	Size        int64
+	ModTime     time.Time
+}
+
+// parsedMusicAlbum is one album of an album folder. The scanner write path
+// turns it into a media_items row (type 'music_album'), one episodes row per
+// track and one media_files row per file.
+type parsedMusicAlbum struct {
+	// RootPath identifies the album across scans; it is stored as its files'
+	// canonical_root_path. It is the album folder when the folder holds one
+	// album, and a name below it that no directory has otherwise.
+	RootPath string
+	// Key is the folded album tag the album's files share, empty for the
+	// album of files without one.
+	Key    string
+	Title  string
+	Artist string
+	Year   int
+	Tracks []parsedMusicTrack
+}
+
+// parsedMusicTrack is one track of an album. Files holds more than one file
+// when the folder has the same track twice, such as a FLAC and an MP3 copy.
+type parsedMusicTrack struct {
+	Disc  int
+	Track int
+	Title string
+	Files []musicTrackFile
+}
+
+// musicAlbumKey folds an album tag so that case and spacing differences
+// between the tracks of one album do not split it.
+func musicAlbumKey(album string) string {
+	return strings.ToLower(strings.Join(strings.Fields(album), " "))
+}
+
+// musicAlbumRootPath is the identity of the album keyed albumKey in
+// folderPath. A folder's only album is identified by the folder, so
+// retagging it keeps the album. Albums that share a folder each get a name
+// below it derived from the album key; no such directory exists.
+func musicAlbumRootPath(folderPath, albumKey string, shared bool) string {
+	if !shared {
+		return folderPath
+	}
+	sum := sha256.Sum256([]byte(albumKey))
+	return filepath.Join(folderPath, "#album-"+hex.EncodeToString(sum[:8]))
+}
+
+// groupMusicAlbums splits the files of one album folder into albums by album
+// tag and numbers each album's tracks. Files without an album tag form one
+// album named after the folder. The result is ordered by album key, and
+// depends only on the files, not on their order.
+func groupMusicAlbums(folderPath string, files []musicTrackFile) []parsedMusicAlbum {
+	byKey := make(map[string][]musicTrackFile)
+	for _, file := range files {
+		key := musicAlbumKey(file.Album)
+		byKey[key] = append(byKey[key], file)
+	}
+	keys := make([]string, 0, len(byKey))
+	for key := range byKey {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+
+	albums := make([]parsedMusicAlbum, 0, len(keys))
+	for _, key := range keys {
+		group := byKey[key]
+		slices.SortFunc(group, func(a, b musicTrackFile) int { return cmp.Compare(a.Path, b.Path) })
+		title := strings.TrimSpace(group[0].Album)
+		if title == "" {
+			title = filepath.Base(folderPath)
+		}
+		albums = append(albums, parsedMusicAlbum{
+			RootPath: musicAlbumRootPath(folderPath, key, len(keys) > 1),
+			Key:      key,
+			Title:    title,
+			Artist:   musicAlbumArtist(group),
+			Year:     musicAlbumYear(group),
+			Tracks:   numberMusicTracks(group),
+		})
+	}
+	return albums
+}
+
+// musicAlbumArtist picks the artist an album is filed under: the album
+// artist tag when the tracks that have one agree, Various Artists for a
+// compilation or an album whose track artists differ, else the artist all
+// tracks share. It is never one track's artist on an album with several.
+func musicAlbumArtist(files []musicTrackFile) string {
+	if name, ok := commonMusicName(files, func(f musicTrackFile) string { return f.AlbumArtist }); ok && name != "" {
+		return name
+	}
+	compilation := false
+	for _, file := range files {
+		if file.Compilation {
+			compilation = true
+			break
+		}
+	}
+	name, ok := commonMusicName(files, func(f musicTrackFile) string { return f.Artist })
+	switch {
+	case compilation || !ok:
+		return musicVariousArtists
+	case name != "":
+		return name
+	default:
+		return musicUnknownArtist
+	}
+}
+
+// commonMusicName returns the one name the files carry in the tag get reads,
+// ignoring case, spacing and files without the tag. ok is false when two
+// files disagree; the name is empty when no file has the tag.
+func commonMusicName(files []musicTrackFile, get func(musicTrackFile) string) (name string, ok bool) {
+	for _, file := range files {
+		value := strings.Join(strings.Fields(get(file)), " ")
+		if value == "" {
+			continue
+		}
+		if name == "" {
+			name = value
+			continue
+		}
+		if !strings.EqualFold(name, value) {
+			return "", false
+		}
+	}
+	return name, true
+}
+
+// musicAlbumYear returns the year most of the album's tracks carry, the
+// earliest when several are equally common, and 0 when none has one.
+func musicAlbumYear(files []musicTrackFile) int {
+	counts := make(map[int]int)
+	for _, file := range files {
+		if file.Year > 0 {
+			counts[file.Year]++
+		}
+	}
+	best := 0
+	for year, count := range counts {
+		if count > counts[best] || (count == counts[best] && year < best) {
+			best = year
+		}
+	}
+	return best
+}
+
+// numberMusicTracks gives every track of one album a disc and track number
+// that no other track of the album has, since the two identify a track's
+// row. files must be sorted by path.
+//
+// The disc is the disc tag, else the disc folder's number, else 1. The track
+// is the track tag. Files that share a disc, a track number and a title are
+// one track in several copies. A file with no track number, or with a number
+// another title on its disc already has, takes the next free number on its
+// disc in path order.
+func numberMusicTracks(files []musicTrackFile) []parsedMusicTrack {
+	type place struct{ disc, track int }
+	placed := make(map[place]int)
+	highest := make(map[int]int)
+	var tracks []parsedMusicTrack
+	var unplaced []musicTrackFile
+
+	discOf := func(file musicTrackFile) int {
+		return max(cmp.Or(file.Disc, file.DiscFolder), 1)
+	}
+	add := func(at place, file musicTrackFile) {
+		placed[at] = len(tracks)
+		highest[at.disc] = max(highest[at.disc], at.track)
+		tracks = append(tracks, parsedMusicTrack{
+			Disc: at.disc, Track: at.track, Title: file.Title, Files: []musicTrackFile{file},
+		})
+	}
+	for _, file := range files {
+		at := place{discOf(file), file.Track}
+		if at.track <= 0 {
+			unplaced = append(unplaced, file)
+			continue
+		}
+		idx, taken := placed[at]
+		switch {
+		case !taken:
+			add(at, file)
+		case musicAlbumKey(tracks[idx].Title) == musicAlbumKey(file.Title):
+			tracks[idx].Files = append(tracks[idx].Files, file)
+		default:
+			unplaced = append(unplaced, file)
+		}
+	}
+	for _, file := range unplaced {
+		disc := discOf(file)
+		add(place{disc, highest[disc] + 1}, file)
+	}
+	slices.SortStableFunc(tracks, func(a, b parsedMusicTrack) int {
+		return cmp.Or(cmp.Compare(a.Disc, b.Disc), cmp.Compare(a.Track, b.Track))
+	})
+	return tracks
+}
+
+// musicTagCompilation reports whether a compilation tag is set. Taggers write
+// "1"; "0" and an absent tag both mean it is not.
+func musicTagCompilation(raw string) bool {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "", "0", "false", "no":
+		return false
+	default:
+		return true
+	}
+}
+
+// musicTrackFromProbe reads the tags that place a file in an album.
+func musicTrackFromProbe(file musicFolderFile, probed *ProbeData, info fs.FileInfo) musicTrackFile {
+	tags := probed.FormatTags
+	stem := filepath.Base(file.Path)
+	stem = stem[:len(stem)-len(filepath.Ext(stem))]
+	return musicTrackFile{
+		Path:        file.Path,
+		Title:       firstNonEmpty(strings.TrimSpace(tags["title"]), stem),
+		Artist:      strings.TrimSpace(tags["artist"]),
+		AlbumArtist: strings.TrimSpace(firstNonEmpty(tags["album_artist"], tags["albumartist"])),
+		Album:       strings.TrimSpace(tags["album"]),
+		Year:        parseTagYear(firstNonEmpty(tags["date"], tags["year"])),
+		Disc:        parseTagPosition(firstNonEmpty(tags["disc"], tags["discnumber"])),
+		Track:       parseTagPosition(firstNonEmpty(tags["track"], tags["tracknumber"])),
+		Compilation: musicTagCompilation(tags["compilation"]),
+		DiscFolder:  file.DiscFolder,
+		Probe:       probed,
+		Size:        info.Size(),
+		ModTime:     normalizeFileModifiedAt(info.ModTime()),
+	}
+}
+
+// probeMusicFiles probes the files of one album folder side by side. A file
+// that cannot be probed, or is still being written, is left out with a
+// warning: one bad track does not keep the rest of its album out of the
+// catalog, and the next scan reads it again.
+func probeMusicFiles(ctx context.Context, ffprobePath string, files []musicFolderFile) ([]musicTrackFile, error) {
+	probed := make([]*musicTrackFile, len(files))
+	work := make(chan int)
+	var wg sync.WaitGroup
+	for range min(audiobookScanWorkers(), len(files)) {
+		wg.Go(func() {
+			for i := range work {
+				data, info, err := probeStablePodcastFile(ctx, ffprobePath, files[i].Path)
+				if err != nil {
+					if ctx.Err() == nil {
+						slog.WarnContext(ctx, "music scan: track could not be read; skipping it until the next scan", "component", "scanner",
+							"path", files[i].Path, "error", err)
+					}
+					continue
+				}
+				track := musicTrackFromProbe(files[i], data, info)
+				probed[i] = &track
+			}
+		})
+	}
+	for i := range files {
+		work <- i
+	}
+	close(work)
+	wg.Wait()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	tracks := make([]musicTrackFile, 0, len(files))
+	for _, track := range probed {
+		if track != nil {
+			tracks = append(tracks, *track)
+		}
+	}
+	return tracks, nil
+}
+
+// musicWalk collects the album folders under the scanned paths.
+type musicWalk struct {
+	// folders maps each album folder to its audio files, sorted by path.
+	folders map[string][]musicFolderFile
+	// failed holds the directories that could not be read. Files cataloged
+	// under them may still exist.
+	failed   []string
+	failures scanFailures
+}
+
+// walkMusicTree lists the album folders at and below dir. An album folder is
+// a directory that holds audio files, either directly or in disc subfolders
+// (CD1, Disc 2). Other subdirectories are album folders of their own.
+//
+// isRoot reports whether a path is a configured library root; a root is never
+// read as another folder's disc. Symlinked directories are not followed.
+func (w *musicWalk) walkMusicTree(ctx context.Context, dir string, inherited []ignoreRules, isRoot func(string) bool) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if _, done := w.folders[dir]; done {
+		// A library root nested in another is reached twice.
+		return nil
+	}
+	entries, rules, skip, err := readMusicDir(dir, inherited)
+	if err != nil {
+		w.fail(ctx, dir, err)
+		return nil
+	}
+	if skip {
+		return nil
+	}
+	files := musicDirAudio(dir, entries, rules, 0)
+	for _, entry := range entries {
+		if !entry.IsDir() || SkippedDirName(entry.Name()) {
+			continue
+		}
+		sub := filepath.Join(dir, entry.Name())
+		if ignoreRulesMatch(rules, sub, true) {
+			continue
+		}
+		disc := audiobookDiscNumber(entry.Name())
+		if disc == 0 || isRoot(sub) {
+			if err := w.walkMusicTree(ctx, sub, rules, isRoot); err != nil {
+				return err
+			}
+			continue
+		}
+		discEntries, discRules, skip, err := readMusicDir(sub, rules)
+		if err != nil {
+			w.fail(ctx, sub, err)
+			continue
+		}
+		if skip {
+			continue
+		}
+		files = append(files, musicDirAudio(sub, discEntries, discRules, disc)...)
+		// Folders inside a disc folder are not part of the disc.
+		for _, inner := range discEntries {
+			if !inner.IsDir() || SkippedDirName(inner.Name()) {
+				continue
+			}
+			innerPath := filepath.Join(sub, inner.Name())
+			if ignoreRulesMatch(discRules, innerPath, true) {
+				continue
+			}
+			if err := w.walkMusicTree(ctx, innerPath, discRules, isRoot); err != nil {
+				return err
+			}
+		}
+	}
+	// Record the folder even when it holds no audio, so it is not read again.
+	slices.SortFunc(files, func(a, b musicFolderFile) int { return cmp.Compare(a.Path, b.Path) })
+	w.folders[dir] = files
+	return nil
+}
+
+func (w *musicWalk) fail(ctx context.Context, dir string, err error) {
+	if errors.Is(err, fs.ErrNotExist) {
+		// Removed since its parent was listed: nothing to protect.
+		return
+	}
+	slog.WarnContext(ctx, "music scan: read folder failed", "component", "scanner", "path", dir, "error", err)
+	w.failed = append(w.failed, dir)
+	w.failures.addf("read folder %s: %w", dir, err)
+}
+
+// readMusicDir lists dir and stacks its ignore file on the inherited rules.
+func readMusicDir(dir string, inherited []ignoreRules) (entries []fs.DirEntry, rules []ignoreRules, skip bool, err error) {
+	entries, err = fspath.ReadDir(dir)
+	if err != nil {
+		return nil, nil, false, err
+	}
+	rules, skip, err = dirIgnoreRules(inherited, dir, dir, entries)
+	if err != nil {
+		return nil, nil, false, err
+	}
+	return entries, rules, skip, nil
+}
+
+// musicDirAudio returns the audio files directly in dir that the ignore
+// rules keep.
+func musicDirAudio(dir string, entries []fs.DirEntry, rules []ignoreRules, discFolder int) []musicFolderFile {
+	var files []musicFolderFile
+	for _, entry := range entries {
+		if entry.IsDir() || !SupportsAudioFile(entry.Name()) {
+			continue
+		}
+		path := filepath.Join(dir, entry.Name())
+		if ignoreRulesMatch(rules, path, false) {
+			continue
+		}
+		files = append(files, musicFolderFile{Path: path, DiscFolder: discFolder})
+	}
+	return files
+}
+
+// musicAlbumFolderOf returns the album folder a cataloged or listed audio
+// file belongs to: its directory, or that directory's parent when the
+// directory is a disc folder. It matches what walkMusicTree decides.
+func musicAlbumFolderOf(filePath string, libraryRoots []string) string {
+	dir := filepath.Dir(filePath)
+	if audiobookDiscNumber(filepath.Base(dir)) == 0 || isMusicLibraryRoot(dir, libraryRoots) {
+		return dir
+	}
+	return filepath.Dir(dir)
+}
+
+func isMusicLibraryRoot(path string, libraryRoots []string) bool {
+	clean := filepath.Clean(path)
+	for _, root := range libraryRoots {
+		if filepath.Clean(root) == clean {
+			return true
+		}
+	}
+	return false
+}
+
+// musicScanScope widens a path inside a music library to the directory a
+// scoped scan walks: a file is scanned through its album folder, and a disc
+// folder through the album folder it belongs to, so the album's tracks are
+// grouped and numbered together. Any other directory is walked as it is.
+func musicScanScope(path string, isDir bool, libraryRoots []string) string {
+	clean := filepath.Clean(path)
+	if !isDir {
+		return musicAlbumFolderOf(clean, libraryRoots)
+	}
+	if audiobookDiscNumber(filepath.Base(clean)) == 0 || isMusicLibraryRoot(clean, libraryRoots) {
+		return clean
+	}
+	return filepath.Dir(clean)
+}

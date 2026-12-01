@@ -312,9 +312,9 @@ func (s *Scanner) SetEbookEnrichmentQueue(queue EbookEnrichmentQueue) {
 // probes them for technical data, and upserts them into the database.
 // Files previously in the DB that no longer exist on disk are marked as missing.
 //
-// Audiobook libraries are handled by ScanAudiobookFolder and podcast
-// libraries by ScanPodcastFolder; both bypass the per-file movie/TV
-// pipeline entirely.
+// Audiobook libraries are handled by ScanAudiobookFolder, podcast
+// libraries by ScanPodcastFolder and music libraries by ScanMusicFolder; all
+// three bypass the per-file movie/TV pipeline entirely.
 func (s *Scanner) ScanFolder(ctx context.Context, folder *models.MediaFolder) (*ScanResult, error) {
 	watchCtx, stopWatch := s.watchFolderContext(ctx, folder.ID)
 	defer stopWatch()
@@ -332,6 +332,17 @@ func (s *Scanner) ScanFolder(ctx context.Context, folder *models.MediaFolder) (*
 
 	if librarykind.IsPodcast(folder.Type) {
 		result, err := s.ScanPodcastFolder(watchCtx, folder)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.syncFolderScopedAudioLibraryState(watchCtx, folder.ID); err != nil {
+			return nil, err
+		}
+		return result, nil
+	}
+
+	if librarykind.IsMusic(folder.Type) {
+		result, err := s.ScanMusicFolder(watchCtx, folder)
 		if err != nil {
 			return nil, err
 		}
@@ -359,7 +370,8 @@ func (s *Scanner) ScanFolder(ctx context.Context, folder *models.MediaFolder) (*
 // ScanSubtree walks a single subtree within a media folder and reconciles only
 // files that live beneath that subtree. subtreePath must lie under one of
 // folder's roots. A podcast library scans the whole show folder that holds
-// the subtree (see scanPodcastSubtree).
+// the subtree (see scanPodcastSubtree), and a music library the album folder
+// that holds it (see scanMusicSubtree).
 func (s *Scanner) ScanSubtree(ctx context.Context, folder *models.MediaFolder, subtreePath string) (*ScanResult, error) {
 	cleanSubtree := filepath.Clean(subtreePath)
 	if err := requirePathInLibrary(cleanSubtree, folder); err != nil {
@@ -418,6 +430,9 @@ func (s *Scanner) ScanSubtree(ctx context.Context, folder *models.MediaFolder, s
 	if librarykind.IsPodcast(folder.Type) {
 		return s.scanPodcastSubtree(watchCtx, folder, cleanSubtree)
 	}
+	if librarykind.IsMusic(folder.Type) {
+		return s.scanMusicSubtree(watchCtx, folder, cleanSubtree)
+	}
 	if librarykind.IsManga(folder.Type) {
 		return s.scanMangaPaths(watchCtx, folder, []string{cleanSubtree}, false)
 	}
@@ -449,7 +464,7 @@ const (
 	walkModeVideo     walkMode = iota // bare video walk: video extensions, no movie skipping
 	walkModeMovie                     // movie library: video extensions + sample/extra skipping
 	walkModeAudiobook                 // audiobook library: audio extensions, no skipping
-	walkModePodcast                   // podcast library: audio extensions, no skipping
+	walkModePodcast                   // podcast or music library: audio extensions, no skipping
 	walkModeEbook                     // ebook library: ebook extensions, no skipping
 )
 
@@ -462,7 +477,7 @@ func walkModeFor(folderType string) walkMode {
 		return walkModeMovie
 	case librarykind.IsAudiobook(folderType):
 		return walkModeAudiobook
-	case librarykind.IsPodcast(folderType):
+	case librarykind.IsPodcast(folderType), librarykind.IsMusic(folderType):
 		return walkModePodcast
 	case librarykind.IsEbook(folderType):
 		return walkModeEbook
@@ -2717,6 +2732,15 @@ func (s *Scanner) ScanFile(ctx context.Context, filePath string, folder *models.
 			return err
 		}
 		return s.syncFolderScopedAudioLibraryState(ctx, folder.ID)
+	}
+	if librarykind.IsMusic(folder.Type) {
+		if !SupportsAudioFile(cleanFile) {
+			return fmt.Errorf("unrecognized audio extension: %s", strings.ToLower(filepath.Ext(cleanFile)))
+		}
+		// A track is scanned through its album folder, whether it is there
+		// or has just been removed.
+		_, err := s.scanMusicSubtree(ctx, folder, cleanFile)
+		return err
 	}
 	if librarykind.IsManga(folder.Type) {
 		if !SupportsEbookFile(cleanFile) {

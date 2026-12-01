@@ -153,7 +153,7 @@ func (s *Scanner) scanPodcastFolderInto(ctx context.Context, folder *models.Medi
 			countIndexedPodcastFiles(result, before, after, seenPaths, counted)
 		}
 	}
-	if err := s.reconcilePodcastMissingFiles(ctx, folder, reconcileRoots, cataloged, seenPaths, true, result, failed); err != nil {
+	if err := s.reconcileTrackFilesMissing(ctx, folder, podcastMediaKind, reconcileRoots, cataloged, seenPaths, true, result, failed); err != nil {
 		slog.WarnContext(ctx, "podcast scan: missing-file reconcile failed", "component", "scanner", "folder_id", folder.ID, "error", err)
 	}
 	return nil
@@ -240,7 +240,7 @@ func (s *Scanner) scanPodcastSubtree(ctx context.Context, folder *models.MediaFo
 		return nil, fmt.Errorf("podcast scan: listing cataloged files for %s: %w", showPath, err)
 	}
 	countIndexedPodcastFiles(result, beforeByPath, after, seenPaths, nil)
-	if err := s.reconcilePodcastMissingFiles(ctx, folder, []string{showPath}, map[string][]catalogedPodcastFile{showPath: catalogedPodcastFiles(before)}, seenPaths, false, result, nil); err != nil {
+	if err := s.reconcileTrackFilesMissing(ctx, folder, podcastMediaKind, []string{showPath}, map[string][]catalogedPodcastFile{showPath: catalogedPodcastFiles(before)}, seenPaths, false, result, nil); err != nil {
 		slog.WarnContext(ctx, "podcast scan: missing-file reconcile failed", "component", "scanner", "folder_id", folder.ID, "error", err)
 	}
 	if err := s.syncFolderScopedAudioLibraryState(ctx, folder.ID); err != nil {
@@ -487,21 +487,26 @@ func applyPodcastShowMetadata(item *models.MediaItem, show *parsedPodcastShow) b
 	return changed
 }
 
-// reconcilePodcastMissingFiles marks the cataloged files under roots that the
-// scan did not see as missing, then reconciles memberships. cataloged holds
+// podcastMediaKind names the podcast scan in reconcileTrackFilesMissing.
+const podcastMediaKind = "podcast"
+
+// reconcileTrackFilesMissing marks the cataloged files under roots that a
+// podcast or music scan did not see as missing, then reconciles memberships.
+// mediaKind names the scan in its log lines. cataloged holds
 // each root's rows as read before the scan listed it; a file that another scan
 // cataloged since is left alone. fullScan is false for a show-folder scan,
-// which never consumes the folder's empty-cleanup confirmation: a show folder
-// that walked empty keeps its rows until a full library scan decides. A
+// or a scoped music scan, which never consumes the folder's empty-cleanup
+// confirmation: a scope that walked empty keeps its rows until a full library
+// scan decides. A
 // non-nil result receives the files newly marked missing and the cleanup
 // counts. Files under a protected path are neither marked missing nor swept.
-func (s *Scanner) reconcilePodcastMissingFiles(ctx context.Context, folder *models.MediaFolder, roots []string, cataloged map[string][]catalogedPodcastFile, seenPaths map[string]bool, fullScan bool, result *ScanResult, protected []string) error {
+func (s *Scanner) reconcileTrackFilesMissing(ctx context.Context, folder *models.MediaFolder, mediaKind string, roots []string, cataloged map[string][]catalogedPodcastFile, seenPaths map[string]bool, fullScan bool, result *ScanResult, protected []string) error {
 	if s.fileRepo == nil || s.libraryRepo == nil || len(roots) == 0 {
 		return nil
 	}
 
 	confirmedCleanup, blockAll, err := s.emptyCleanupDecision(
-		ctx, folder, roots, seenPaths, fullScan, "podcast",
+		ctx, folder, roots, seenPaths, fullScan, mediaKind,
 	)
 	if err != nil {
 		return err
@@ -534,8 +539,8 @@ func (s *Scanner) reconcilePodcastMissingFiles(ctx context.Context, folder *mode
 						// it was read.
 						continue
 					}
-					slog.ErrorContext(ctx, "podcast scan: failed to mark file missing", "component", "scanner",
-						"folder_id", folder.ID, "path", mf.path, "error", err)
+					slog.ErrorContext(ctx, "scan: failed to mark file missing", "component", "scanner",
+						"media_kind", mediaKind, "folder_id", folder.ID, "path", mf.path, "error", err)
 					continue
 				}
 				newlyMissing++
@@ -552,14 +557,14 @@ func (s *Scanner) reconcilePodcastMissingFiles(ctx context.Context, folder *mode
 		result.ItemsDeleted += deletedItems
 	}
 	if trashed > 0 {
-		slog.InfoContext(ctx, "podcast scan: emptied trash", "component", "scanner", "folder_id", folder.ID, "deleted", trashed)
+		slog.InfoContext(ctx, "scan: emptied trash", "component", "scanner", "media_kind", mediaKind, "folder_id", folder.ID, "deleted", trashed)
 	}
 	if err != nil {
 		return err
 	}
 	if missing > 0 || removedMemberships > 0 || deletedItems > 0 {
-		slog.InfoContext(ctx, "podcast scan: reconciled missing files", "component", "scanner",
-			"folder_id", folder.ID, "missing", missing,
+		slog.InfoContext(ctx, "scan: reconciled missing files", "component", "scanner",
+			"media_kind", mediaKind, "folder_id", folder.ID, "missing", missing,
 			"memberships_removed", removedMemberships, "items_deleted", deletedItems)
 	}
 	return nil

@@ -1,0 +1,563 @@
+package scanner
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"path/filepath"
+	"slices"
+	"sort"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/Silo-Server/silo-server/internal/catalog"
+	"github.com/Silo-Server/silo-server/internal/fspath"
+	"github.com/Silo-Server/silo-server/internal/idgen"
+	"github.com/Silo-Server/silo-server/internal/models"
+	"github.com/Silo-Server/silo-server/internal/titleutil"
+)
+
+const musicMediaKind = "music"
+
+// ScanMusicFolder walks a music library and writes one media_items row
+// (type 'music_album') per album, one episodes row per track (the disc is the
+// season number, the track the episode number) and one media_files row per
+// audio file.
+//
+// Albums are grouped by tag, not by folder: see groupMusicAlbums. An album
+// folder whose files are all cataloged with the size and modification time
+// they have on disk is not read again.
+//
+// The returned ScanResult counts track files as the podcast scan counts
+// episode files; library ingest reads it to decide whether the scan changed
+// the catalog.
+func (s *Scanner) ScanMusicFolder(ctx context.Context, folder *models.MediaFolder) (*ScanResult, error) {
+	if s == nil || folder == nil {
+		return nil, errors.New("ScanMusicFolder: nil scanner or folder")
+	}
+	result := &ScanResult{}
+	if err := s.scanMusicPaths(ctx, folder, folder.Paths, true, result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+// scanMusicSubtree scans the part of a music library at subtreePath, which
+// may be a file, with the music pipeline. A library root scans the whole
+// library. A file or a disc folder stands for the album folder that holds
+// it, so an album's tracks are always grouped and numbered together; any
+// other directory is walked with the album folders below it. Missing-file
+// reconciliation is limited to what was walked.
+//
+// A scope that cannot be inspected is left to the next full library scan, as
+// the other subtree scans leave it.
+func (s *Scanner) scanMusicSubtree(ctx context.Context, folder *models.MediaFolder, subtreePath string) (*ScanResult, error) {
+	if s == nil || folder == nil || s.fileRepo == nil {
+		return nil, errors.New("scanMusicSubtree: scanner, folder or file repository not configured")
+	}
+	clean := filepath.Clean(subtreePath)
+	if scopeLibraryRoot(clean, folder.Paths) == "" {
+		return nil, fmt.Errorf("music scan: %s is not inside a library root of folder_id=%d", subtreePath, folder.ID)
+	}
+	result := &ScanResult{}
+	// A removed track is reported by its path: scan the album folder it was in.
+	isDir := !SupportsAudioFile(clean)
+	if info, err := fspath.Stat(clean); err == nil {
+		isDir = info.IsDir()
+	}
+	scope := musicScanScope(clean, isDir, folder.Paths)
+	if isMusicLibraryRoot(scope, folder.Paths) {
+		if err := s.scanMusicPaths(ctx, folder, folder.Paths, true, result); err != nil {
+			return nil, err
+		}
+	} else {
+		// Lstat, as the walk lists directories: a symlinked directory is not
+		// an album folder to a full scan either.
+		info, err := fspath.Lstat(scope)
+		if err != nil {
+			slog.WarnContext(ctx, "music scan: folder unavailable; leaving it to a full library scan", "component", "scanner",
+				"folder_id", folder.ID, "path", scope, "error", err)
+			return result, nil
+		}
+		if !info.IsDir() {
+			return result, nil
+		}
+		if err := s.scanMusicPaths(ctx, folder, []string{scope}, false, result); err != nil {
+			return nil, err
+		}
+	}
+	if err := s.syncFolderScopedAudioLibraryState(ctx, folder.ID); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+// scanMusicPaths indexes the album folders at and below scopes, adding its
+// counts to result, then marks the cataloged files under scopes that are gone
+// as missing. fullScan is true when scopes are the library's roots.
+func (s *Scanner) scanMusicPaths(ctx context.Context, folder *models.MediaFolder, scopes []string, fullScan bool, result *ScanResult) error {
+	if s.fileRepo == nil {
+		return errors.New("fileRepo not configured on Scanner")
+	}
+	// Read every scope's cataloged files before listing any of them, as the
+	// podcast scan does: missing-file reconciliation marks only these rows, so
+	// a track another scan catalogs meanwhile is never taken for a missing one.
+	cataloged := make(map[string][]catalogedPodcastFile, len(scopes))
+	before := make(map[string]*models.MediaFile)
+	for _, scope := range scopes {
+		rows, err := s.fileRepo.GetByFolderAndPathPrefix(ctx, folder.ID, scope)
+		if err != nil {
+			return fmt.Errorf("music scan: listing cataloged files for %s: %w", scope, err)
+		}
+		cataloged[scope] = catalogedPodcastFiles(rows)
+		for _, row := range rows {
+			if row != nil {
+				before[row.FilePath] = row
+			}
+		}
+	}
+	// present counts each album folder's cataloged tracks that are not missing.
+	present := make(map[string]int)
+	for _, row := range before {
+		if row.MissingSince == nil {
+			present[musicAlbumFolderOf(row.FilePath, folder.Paths)]++
+		}
+	}
+
+	walk := &musicWalk{folders: make(map[string][]musicFolderFile)}
+	isRoot := func(path string) bool { return isMusicLibraryRoot(path, folder.Paths) }
+	reconcileScopes := make([]string, 0, len(scopes))
+	attempted := 0
+	for _, scope := range scopes {
+		// Read the scope first, even when an outer root's rules exclude it,
+		// so an unreadable root is protected as a failed one.
+		if _, err := fspath.ReadDir(scope); err != nil {
+			slog.WarnContext(ctx, "music scan: read root failed", "component", "scanner", "root", scope, "error", err)
+			walk.failed = append(walk.failed, scope)
+			walk.failures.addf("read root %s: %w", scope, err)
+			attempted++
+			continue
+		}
+		inherited, skip, err := scanRootIgnoreRules(scope, folder.Paths)
+		if err != nil {
+			walk.failed = append(walk.failed, scope)
+			walk.failures.addf("read root %s: %w", scope, err)
+			attempted++
+			continue
+		}
+		// An ignored scope still takes part in missing-file reconciliation,
+		// so its catalog rows are retired instead of being kept forever.
+		reconcileScopes = append(reconcileScopes, scope)
+		if skip {
+			continue
+		}
+		if err := walk.walkMusicTree(ctx, scope, inherited, isRoot); err != nil {
+			return err
+		}
+	}
+
+	// Record every listed file before reading any, so a folder that fails
+	// keeps its catalog rows instead of having them marked missing.
+	seenPaths := make(map[string]bool)
+	folderPaths := make([]string, 0, len(walk.folders))
+	for folderPath, files := range walk.folders {
+		if len(files) == 0 {
+			continue
+		}
+		folderPaths = append(folderPaths, folderPath)
+		for _, file := range files {
+			seenPaths[file.Path] = true
+		}
+	}
+	sort.Strings(folderPaths)
+
+	succeeded := 0
+	failed := walk.failed
+	for _, folderPath := range folderPaths {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		attempted++
+		files := walk.folders[folderPath]
+		if len(files) == present[folderPath] && musicFolderUnchanged(files, before) {
+			succeeded++
+			continue
+		}
+		if err := s.indexMusicAlbumFolder(ctx, folder, folderPath, files); err != nil {
+			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+				return err
+			}
+			slog.WarnContext(ctx, "music scan: album folder failed", "component", "scanner",
+				"folder_id", folder.ID, "path", folderPath, "error", err)
+			walk.failures.addf("%s: %w", folderPath, err)
+			failed = append(failed, folderPath)
+			// One bad folder should not stop the scan.
+			continue
+		}
+		succeeded++
+	}
+	if attempted > 0 && succeeded == 0 && walk.failures.len() > 0 {
+		return fmt.Errorf("music scan failed for every attempted folder_id=%d: %w", folder.ID, walk.failures.join())
+	}
+
+	beforeFiles := make(map[string]catalogedPodcastFile, len(before))
+	for _, files := range cataloged {
+		for _, mf := range files {
+			beforeFiles[mf.path] = mf
+		}
+	}
+	counted := make(map[string]bool, len(seenPaths))
+	for _, scope := range scopes {
+		after, err := s.fileRepo.GetByFolderAndPathPrefix(ctx, folder.ID, scope)
+		if err != nil {
+			return fmt.Errorf("music scan: listing cataloged files for %s: %w", scope, err)
+		}
+		countIndexedPodcastFiles(result, beforeFiles, after, seenPaths, counted)
+	}
+	if err := s.reconcileTrackFilesMissing(ctx, folder, musicMediaKind, reconcileScopes, cataloged, seenPaths, fullScan, result, failed); err != nil {
+		slog.WarnContext(ctx, "music scan: missing-file reconcile failed", "component", "scanner", "folder_id", folder.ID, "error", err)
+	}
+	return nil
+}
+
+// musicFolderUnchanged reports whether every listed file of an album folder
+// is cataloged as a track with the size and modification time it has now.
+// The caller has checked that the folder has no other cataloged track, so the
+// folder's albums would be written exactly as they are.
+func musicFolderUnchanged(files []musicFolderFile, cataloged map[string]*models.MediaFile) bool {
+	for _, file := range files {
+		row := cataloged[file.Path]
+		if row == nil || row.MissingSince != nil || row.BaseType != musicBaseType ||
+			row.ContentID == "" || row.EpisodeID == "" || row.FileModifiedAt == nil {
+			return false
+		}
+		info, err := fspath.Stat(file.Path)
+		if err != nil || info.Size() != row.FileSize ||
+			!normalizeFileModifiedAt(info.ModTime()).Equal(*row.FileModifiedAt) {
+			return false
+		}
+	}
+	return true
+}
+
+// indexMusicAlbumFolder reads the tags of one album folder's files, groups
+// them into albums and writes the albums.
+func (s *Scanner) indexMusicAlbumFolder(ctx context.Context, folder *models.MediaFolder, folderPath string, files []musicFolderFile) error {
+	tracks, err := probeMusicFiles(ctx, s.ffprobePath, files)
+	if err != nil {
+		return err
+	}
+	if len(tracks) == 0 {
+		return fmt.Errorf("no readable track in %s", folderPath)
+	}
+	albums := groupMusicAlbums(folderPath, tracks)
+
+	// As for a podcast show: a deadlock with a writer that locks the same
+	// rows in another order fails one of the two, so start again.
+	var contentIDs []string
+	if err := catalog.RetryOnDeadlock(ctx, func() error {
+		var err error
+		contentIDs, err = s.writeMusicAlbumFolder(ctx, folder, folderPath, albums)
+		return err
+	}); err != nil {
+		return err
+	}
+
+	for i, album := range albums {
+		contentID := contentIDs[i]
+		if err := s.upsertMusicAlbumArtist(ctx, contentID, album.Artist); err != nil {
+			slog.WarnContext(ctx, "music scan: album artist not saved", "component", "scanner",
+				"folder_id", folder.ID, "content_id", contentID, "error", err)
+		}
+		s.applyMusicAlbumCover(ctx, folder.ID, contentID, folderPath, album)
+		slog.InfoContext(ctx, "music scan: indexed", "component", "scanner",
+			"folder_id", folder.ID,
+			"content_id", contentID,
+			"title", album.Title,
+			"artist", album.Artist,
+			"tracks", len(album.Tracks),
+		)
+	}
+	return nil
+}
+
+// writeMusicAlbumFolder finds or creates each album of one album folder and
+// writes its tracks, files and library membership, all in one transaction. It
+// returns the albums' content_ids in the order of albums.
+//
+// The transaction and the folder lock serve the purpose they serve for a
+// podcast show (writePodcastShow): two scans of one folder never both create
+// its albums, and a scan that stops early leaves no album without files.
+func (s *Scanner) writeMusicAlbumFolder(ctx context.Context, folder *models.MediaFolder, folderPath string, albums []parsedMusicAlbum) ([]string, error) {
+	if s.itemRepo == nil || s.episodeRepo == nil {
+		return nil, errors.New("itemRepo or episodeRepo not configured on Scanner")
+	}
+	tx, err := s.fileRepo.Pool().Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("begin music album transaction: %w", err)
+	}
+	cleanupCtx, cancelCleanup := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancelCleanup()
+	defer func() { _ = tx.Rollback(cleanupCtx) }()
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
+		fmt.Sprintf("music-folder:%d:%s", folder.ID, folderPath),
+	); err != nil {
+		return nil, fmt.Errorf("lock music folder %s: %w", folderPath, err)
+	}
+
+	// Lock the folder's files before writing any track, for the lock order
+	// upsertPodcastEpisodesAndFiles explains.
+	var paths []string
+	for _, album := range albums {
+		for _, track := range album.Tracks {
+			for _, file := range track.Files {
+				paths = append(paths, file.Path)
+			}
+		}
+	}
+	if err := s.fileRepo.LockByPathsTx(ctx, tx, paths); err != nil {
+		return nil, err
+	}
+
+	contentIDs := make([]string, 0, len(albums))
+	for _, album := range albums {
+		contentID, created, err := s.findOrCreateMusicAlbumTx(ctx, tx, folder.ID, folderPath, album, contentIDs)
+		if err != nil {
+			return nil, fmt.Errorf("upsert music album %q: %w", album.Title, err)
+		}
+		if err := s.upsertMusicTracksAndFiles(ctx, tx, folder, contentID, folderPath, album); err != nil {
+			return nil, fmt.Errorf("upsert tracks of %q: %w", album.Title, err)
+		}
+		// An existing album is updated after its tracks, never before, as an
+		// existing podcast show is.
+		if !created {
+			if err := s.updateMusicAlbumTx(ctx, tx, contentID, album); err != nil {
+				return nil, fmt.Errorf("upsert music album %q: %w", album.Title, err)
+			}
+		}
+		contentIDs = append(contentIDs, contentID)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("commit music album transaction: %w", err)
+	}
+	return contentIDs, nil
+}
+
+// findOrCreateMusicAlbumTx returns the content_id of the album already linked
+// to the album's root path, or creates a new row and reports that it did.
+//
+// A folder's only album is identified by the folder and albums that share a
+// folder by a name below it, so an album changes root path when a second
+// album joins its folder or the other albums leave. It is looked up under the
+// other form as well, and keeps its item, favorites and history. taken holds
+// the items this folder's other albums already use.
+func (s *Scanner) findOrCreateMusicAlbumTx(ctx context.Context, tx pgx.Tx, folderID int, folderPath string, album parsedMusicAlbum, taken []string) (string, bool, error) {
+	existingID, err := s.fileRepo.FindContentIDByRootPathTx(ctx, tx, folderID, album.RootPath, musicAlbumItemType)
+	if err != nil {
+		return "", false, fmt.Errorf("find album by root path: %w", err)
+	}
+	if existingID == "" {
+		shared := album.RootPath != folderPath
+		otherRoot := musicAlbumRootPath(folderPath, album.Key, !shared)
+		otherID, err := s.fileRepo.FindContentIDByRootPathTx(ctx, tx, folderID, otherRoot, musicAlbumItemType)
+		if err != nil {
+			return "", false, fmt.Errorf("find album by root path: %w", err)
+		}
+		// The folder path may belong to another album of the folder: take
+		// its item only when it has this album's title.
+		if otherID != "" && shared {
+			other, err := s.itemRepo.GetByIDTx(ctx, tx, otherID)
+			if err != nil {
+				return "", false, fmt.Errorf("load album %s: %w", otherID, err)
+			}
+			if musicAlbumKey(other.Title) != musicAlbumKey(album.Title) {
+				otherID = ""
+			}
+		}
+		existingID = otherID
+	}
+	if existingID != "" && !slices.Contains(taken, existingID) {
+		return existingID, false, nil
+	}
+
+	id, err := idgen.NextID()
+	if err != nil {
+		return "", false, fmt.Errorf("generate content_id: %w", err)
+	}
+	item := &models.MediaItem{
+		ContentID: id,
+		Type:      musicAlbumItemType,
+		Title:     album.Title,
+		SortTitle: titleutil.DeriveDefaultSortTitle(album.Title),
+		Year:      album.Year,
+	}
+	if err := s.itemRepo.UpsertTx(ctx, tx, item); err != nil {
+		return "", false, err
+	}
+	return id, true, nil
+}
+
+// updateMusicAlbumTx applies the album's tags to an existing item.
+func (s *Scanner) updateMusicAlbumTx(ctx context.Context, tx pgx.Tx, contentID string, album parsedMusicAlbum) error {
+	existing, err := s.itemRepo.GetByIDTx(ctx, tx, contentID)
+	if err != nil {
+		return fmt.Errorf("load existing album %s: %w", contentID, err)
+	}
+	sortTitle := titleutil.DeriveDefaultSortTitle(album.Title)
+	if existing.Type == musicAlbumItemType && existing.Title == album.Title &&
+		existing.SortTitle == sortTitle && existing.Year == album.Year {
+		return nil
+	}
+	existing.Type = musicAlbumItemType
+	existing.Title = album.Title
+	existing.SortTitle = sortTitle
+	existing.Year = album.Year
+	if err := s.itemRepo.UpsertTx(ctx, tx, existing); err != nil {
+		return fmt.Errorf("update album %s: %w", contentID, err)
+	}
+	return nil
+}
+
+// upsertMusicTracksAndFiles writes one episodes row per track of the album
+// and one media_files row per file, plus the album's library membership, in
+// the caller's transaction. The disc is stored as the season number and the
+// track as the episode number, on the episode and on its files.
+func (s *Scanner) upsertMusicTracksAndFiles(ctx context.Context, tx pgx.Tx, folder *models.MediaFolder, albumContentID, folderPath string, album parsedMusicAlbum) error {
+	var files []models.MediaFile
+	for _, track := range album.Tracks {
+		// A file removed since it was probed is left as the scan that saw it
+		// gone leaves it; see upsertPodcastEpisodesAndFiles.
+		present := make([]musicTrackFile, 0, len(track.Files))
+		for _, file := range track.Files {
+			if _, err := fspath.Stat(file.Path); err == nil {
+				present = append(present, file)
+			}
+		}
+		if len(present) == 0 {
+			continue
+		}
+		episodeID, err := idgen.NextID()
+		if err != nil {
+			return fmt.Errorf("generate track content_id: %w", err)
+		}
+		episode := &models.Episode{
+			ContentID:     episodeID,
+			SeriesID:      albumContentID,
+			SeasonNumber:  track.Disc,
+			EpisodeNumber: track.Track,
+			Title:         track.Title,
+		}
+		// The upsert writes back the stored content_id of an existing track.
+		if err := s.episodeRepo.UpsertTx(ctx, tx, episode); err != nil {
+			return fmt.Errorf("upsert track %q: %w", track.Title, err)
+		}
+		for _, file := range present {
+			mf := models.MediaFile{
+				ContentID:          albumContentID,
+				EpisodeID:          episode.ContentID,
+				SeasonNumber:       track.Disc,
+				EpisodeNumber:      track.Track,
+				MediaFolderID:      folder.ID,
+				CanonicalRootPath:  album.RootPath,
+				ObservedRootPath:   folderPath,
+				ContentGroupKey:    albumContentID,
+				GroupKeyVersion:    1,
+				BaseTitle:          album.Title,
+				BaseYear:           album.Year,
+				BaseType:           musicBaseType,
+				IdentityConfidence: musicIdentityConfidence(file),
+				FilePath:           file.Path,
+				ProbeSource:        "local",
+			}
+			applyProbeData(&mf, file.Probe, "local")
+			mf.FileSize = file.Size
+			modTime := file.ModTime
+			mf.FileModifiedAt = &modTime
+			files = append(files, mf)
+		}
+	}
+	if err := s.fileRepo.UpsertBatchTx(ctx, tx, files); err != nil {
+		return fmt.Errorf("upsert media files for %s: %w", folderPath, err)
+	}
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO media_item_libraries (content_id, media_folder_id, first_seen_at)
+		VALUES ($1, $2, NOW())
+		ON CONFLICT (content_id, media_folder_id) DO NOTHING
+	`, albumContentID, folder.ID); err != nil {
+		return fmt.Errorf("upsert album library membership: %w", err)
+	}
+	return nil
+}
+
+// musicIdentityConfidence grades how much of a file's place in its album
+// came from tags rather than from its folder and file name.
+func musicIdentityConfidence(file musicTrackFile) string {
+	switch {
+	case file.Album != "" && file.Track > 0:
+		return "high"
+	case file.Album != "" || file.Track > 0:
+		return "medium"
+	default:
+		return "low"
+	}
+}
+
+// upsertMusicAlbumArtist credits the album to artist, replacing an earlier
+// album artist. An admin's crew lock keeps the credit as it is.
+func (s *Scanner) upsertMusicAlbumArtist(ctx context.Context, contentID, artist string) error {
+	if s.personRepo == nil {
+		return errors.New("personRepo not configured on Scanner")
+	}
+	desired := []audiobookCredit{{Name: artist, Kind: models.PersonKindAlbumArtist}}
+	if existing, err := s.itemRepo.GetPeople(ctx, contentID); err == nil && audiobookPeopleCreditsEqual(existing, desired) {
+		return nil
+	}
+	personID, err := s.personRepo.FindOrCreate(ctx, models.Person{Name: artist})
+	if err != nil {
+		return fmt.Errorf("find-or-create person %q: %w", artist, err)
+	}
+	tx, err := s.fileRepo.Pool().Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin album artist: %w", err)
+	}
+	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
+	var locked []int
+	if err := tx.QueryRow(ctx,
+		`SELECT COALESCE(locked_fields, '{}'::integer[]) FROM media_items WHERE content_id = $1 FOR UPDATE`,
+		contentID).Scan(&locked); err != nil {
+		return fmt.Errorf("read album field locks: %w", err)
+	}
+	if slices.Contains(locked, lockedFieldCrew) {
+		return nil
+	}
+	if err := s.itemRepo.ReplacePeopleTx(ctx, tx, contentID, []models.ItemPerson{{
+		Person: models.Person{ID: personID},
+		Kind:   models.PersonKindAlbumArtist,
+	}}); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// applyMusicAlbumCover sets an album's poster from a sidecar image in its
+// folder or from the art embedded in its first track. Failures are logged.
+func (s *Scanner) applyMusicAlbumCover(ctx context.Context, folderID int, contentID, folderPath string, album parsedMusicAlbum) {
+	// Albums that share a folder share any cover image there; only a folder's
+	// only album takes it.
+	if album.RootPath == folderPath {
+		if err := applyAudiobookSidecarCover(ctx, s.itemRepo, s.imageCacher, contentID, folderPath); err != nil {
+			slog.WarnContext(ctx, "music scan: sidecar cover upload failed", "component", "scanner",
+				"folder_id", folderID, "content_id", contentID, "path", folderPath, "error", err)
+		}
+	}
+	if len(album.Tracks) == 0 {
+		return
+	}
+	first := album.Tracks[0].Files[0].Path
+	if _, err := applyAudiobookEmbeddedCover(ctx, s.itemRepo, s.fileRepo.Pool(), FFmpegPathFromFFprobe(s.ffprobePath), s.imageCacher, first, contentID); err != nil {
+		slog.WarnContext(ctx, "music scan: embedded cover failed", "component", "scanner",
+			"folder_id", folderID, "content_id", contentID, "path", first, "error", err)
+	}
+}

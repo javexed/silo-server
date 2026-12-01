@@ -1,0 +1,242 @@
+package scanner
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+)
+
+func TestMusicAlbumArtist(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name  string
+		files []musicTrackFile
+		want  string
+	}{
+		{
+			name:  "album artist tag wins over differing track artists",
+			files: []musicTrackFile{{AlbumArtist: "The Monkees", Artist: "The Monkees"}, {AlbumArtist: "the monkees", Artist: "Micky Dolenz"}},
+			want:  "The Monkees",
+		},
+		{
+			name:  "album artist on some tracks only",
+			files: []musicTrackFile{{Artist: "Jet"}, {AlbumArtist: "Jet", Artist: "Jet"}},
+			want:  "Jet",
+		},
+		{
+			name:  "compilation without album artist is not its first track's artist",
+			files: []musicTrackFile{{Artist: "Paula Cole", Compilation: true}, {Artist: "Indigo Girls", Compilation: true}},
+			want:  musicVariousArtists,
+		},
+		{
+			name:  "differing track artists without a compilation tag",
+			files: []musicTrackFile{{Artist: "David Francey"}, {Artist: "Mark Stuart"}},
+			want:  musicVariousArtists,
+		},
+		{
+			name:  "album artist tags that disagree fall back to the track artists",
+			files: []musicTrackFile{{AlbumArtist: "A", Artist: "Same"}, {AlbumArtist: "B", Artist: "Same"}},
+			want:  "Same",
+		},
+		{
+			name:  "common track artist",
+			files: []musicTrackFile{{Artist: "Tom Waits"}, {Artist: "Tom  Waits"}},
+			want:  "Tom Waits",
+		},
+		{
+			name:  "no artist tags",
+			files: []musicTrackFile{{}, {}},
+			want:  musicUnknownArtist,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := musicAlbumArtist(tt.files); got != tt.want {
+				t.Fatalf("musicAlbumArtist() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestGroupMusicAlbumsSplitsFolderByAlbumTag(t *testing.T) {
+	t.Parallel()
+	folder := "/music/Loose"
+	files := []musicTrackFile{
+		{Path: folder + "/b.mp3", Album: "Second  Album", Artist: "B", Year: 2001},
+		{Path: folder + "/a.mp3", Album: "First Album", Artist: "A", Track: 1},
+		{Path: folder + "/c.mp3", Album: "second album", Artist: "B", Year: 2001},
+		{Path: folder + "/d.mp3", Artist: "D"},
+		{Path: folder + "/e.mp3", Album: "Second Album", Artist: "B", Year: 1999},
+	}
+	albums := groupMusicAlbums(folder, files)
+	if len(albums) != 3 {
+		t.Fatalf("got %d albums, want 3: %+v", len(albums), albums)
+	}
+	untagged, first, second := albums[0], albums[1], albums[2]
+	if untagged.Title != "Loose" || len(untagged.Tracks) != 1 {
+		t.Errorf("untagged album = %q with %d tracks, want the folder name with 1", untagged.Title, len(untagged.Tracks))
+	}
+	if first.Title != "First Album" || first.Artist != "A" {
+		t.Errorf("first album = %q by %q", first.Title, first.Artist)
+	}
+	if len(second.Tracks) != 3 || second.Year != 2001 {
+		t.Errorf("second album has %d tracks, year %d; want 3 tracks, 2001", len(second.Tracks), second.Year)
+	}
+	roots := map[string]bool{}
+	for _, album := range albums {
+		if album.RootPath == folder || filepath.Dir(album.RootPath) != folder {
+			t.Errorf("album %q in a shared folder has root path %q", album.Title, album.RootPath)
+		}
+		roots[album.RootPath] = true
+	}
+	if len(roots) != 3 {
+		t.Errorf("root paths are not distinct: %v", roots)
+	}
+
+	// A rescan lists the same files in another order and must find the same
+	// albums and tracks.
+	reordered := slices.Clone(files)
+	slices.Reverse(reordered)
+	again := groupMusicAlbums(folder, reordered)
+	for i := range albums {
+		if again[i].RootPath != albums[i].RootPath || again[i].Title != albums[i].Title {
+			t.Errorf("album %d changed with file order: %q %q, was %q %q",
+				i, again[i].Title, again[i].RootPath, albums[i].Title, albums[i].RootPath)
+		}
+	}
+
+	alone := groupMusicAlbums(folder, files[1:2])
+	if len(alone) != 1 || alone[0].RootPath != folder {
+		t.Errorf("a folder's only album must be identified by the folder: %+v", alone)
+	}
+}
+
+func TestNumberMusicTracks(t *testing.T) {
+	t.Parallel()
+	type numbered struct {
+		disc, track, files int
+		title              string
+	}
+	tests := []struct {
+		name  string
+		files []musicTrackFile
+		want  []numbered
+	}{
+		{
+			name: "disc tag, then disc folder, then disc 1",
+			files: []musicTrackFile{
+				{Path: "a", Title: "A", Track: 1, Disc: 2, DiscFolder: 1},
+				{Path: "b", Title: "B", Track: 1, DiscFolder: 3},
+				{Path: "c", Title: "C", Track: 1},
+			},
+			want: []numbered{{1, 1, 1, "C"}, {2, 1, 1, "A"}, {3, 1, 1, "B"}},
+		},
+		{
+			name: "two copies of a track are one track",
+			files: []musicTrackFile{
+				{Path: "01 Frownland.flac", Title: "Frownland", Track: 1},
+				{Path: "01 Frownland.mp3", Title: "frownland", Track: 1},
+				{Path: "02 Dachau Blues.flac", Title: "Dachau Blues", Track: 2},
+			},
+			want: []numbered{{1, 1, 2, "Frownland"}, {1, 2, 1, "Dachau Blues"}},
+		},
+		{
+			name: "another title on a taken number moves behind the numbered tracks",
+			files: []musicTrackFile{
+				{Path: "a", Title: "One", Track: 1},
+				{Path: "b", Title: "Other One", Track: 1},
+				{Path: "c", Title: "Four", Track: 4},
+			},
+			want: []numbered{{1, 1, 1, "One"}, {1, 4, 1, "Four"}, {1, 5, 1, "Other One"}},
+		},
+		{
+			name: "tracks without a number follow in path order",
+			files: []musicTrackFile{
+				{Path: "a", Title: "A"},
+				{Path: "b", Title: "B", Track: 2},
+				{Path: "c", Title: "C"},
+			},
+			want: []numbered{{1, 2, 1, "B"}, {1, 3, 1, "A"}, {1, 4, 1, "C"}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			var got []numbered
+			for _, track := range numberMusicTracks(tt.files) {
+				got = append(got, numbered{track.Disc, track.Track, len(track.Files), track.Title})
+			}
+			if !slices.Equal(got, tt.want) {
+				t.Fatalf("numberMusicTracks() = %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}
+
+// A disc folder's tracks belong to the album folder above it, and a scoped
+// scan of a track or of a disc folder must widen to that same album folder.
+func TestMusicWalkAttachesDiscFoldersToTheirAlbumFolder(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	album := filepath.Join(root, "Artist", "Album")
+	for _, rel := range []string{
+		"Artist/Album/CD1/01.mp3",
+		"Artist/Album/CD2/01.mp3",
+		"Artist/Album/Bonus/01.mp3",
+		"Artist/Album/cover.jpg",
+		"Artist/Single/01.flac",
+	} {
+		path := filepath.Join(root, rel)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	roots := []string{root}
+	walk := &musicWalk{folders: make(map[string][]musicFolderFile)}
+	isRoot := func(path string) bool { return isMusicLibraryRoot(path, roots) }
+	if err := walk.walkMusicTree(t.Context(), root, nil, isRoot); err != nil {
+		t.Fatal(err)
+	}
+	want := []musicFolderFile{
+		{Path: filepath.Join(album, "CD1", "01.mp3"), DiscFolder: 1},
+		{Path: filepath.Join(album, "CD2", "01.mp3"), DiscFolder: 2},
+	}
+	if got := walk.folders[album]; !slices.Equal(got, want) {
+		t.Errorf("album folder files = %+v, want %+v", got, want)
+	}
+	if got := walk.folders[filepath.Join(album, "Bonus")]; len(got) != 1 {
+		t.Errorf("a folder that is not a disc must be an album folder of its own, got %+v", got)
+	}
+	if got := walk.folders[filepath.Join(root, "Artist", "Single")]; len(got) != 1 {
+		t.Errorf("single folder files = %+v, want 1", got)
+	}
+
+	track := filepath.Join(album, "CD2", "01.mp3")
+	if got := musicAlbumFolderOf(track, roots); got != album {
+		t.Errorf("musicAlbumFolderOf(%s) = %s, want %s", track, got, album)
+	}
+	scopes := []struct {
+		path  string
+		isDir bool
+		roots []string
+		want  string
+	}{
+		{track, false, roots, album},
+		{filepath.Join(album, "CD2"), true, roots, album},
+		{filepath.Join(root, "Artist"), true, roots, filepath.Join(root, "Artist")},
+		{filepath.Join(album, "Bonus"), true, roots, filepath.Join(album, "Bonus")},
+		{filepath.Join(root, "x.mp3"), false, roots, root},
+		// A library root named like a disc is not another folder's disc.
+		{filepath.Join(root, "cd1"), true, []string{root, filepath.Join(root, "cd1")}, filepath.Join(root, "cd1")},
+	}
+	for _, tt := range scopes {
+		if got := musicScanScope(tt.path, tt.isDir, tt.roots); got != tt.want {
+			t.Errorf("musicScanScope(%s) = %s, want %s", tt.path, got, tt.want)
+		}
+	}
+}

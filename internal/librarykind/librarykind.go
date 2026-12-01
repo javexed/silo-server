@@ -12,7 +12,7 @@ package librarykind
 import "strings"
 
 // Kinds reports every classification of one media_folders.type value.
-// Movie/TV/Mixed feed the video scan pipeline; Audiobook/Ebook/Podcast/Manga
+// Movie/TV/Mixed feed the video scan pipeline; Audiobook/Ebook/Podcast/Manga/Music
 // are single-purpose library types with dedicated scan pipelines and are
 // never part of a mixed library.
 type Kinds struct {
@@ -23,6 +23,7 @@ type Kinds struct {
 	Ebook     bool
 	Podcast   bool
 	Manga     bool
+	Music     bool
 }
 
 // Of resolves every predicate for one library type in a single call.
@@ -35,6 +36,7 @@ func Of(libraryType string) Kinds {
 		Ebook:     IsEbook(libraryType),
 		Podcast:   IsPodcast(libraryType),
 		Manga:     IsManga(libraryType),
+		Music:     IsMusic(libraryType),
 	}
 }
 
@@ -100,4 +102,9 @@ func IsPodcast(libraryType string) bool {
 // IsManga reports whether the library type is a manga library.
 func IsManga(libraryType string) bool {
 	return normalize(libraryType) == "manga"
+}
+
+// IsMusic reports whether the library type is a music library.
+func IsMusic(libraryType string) bool {
+	return normalize(libraryType) == "music"
 }

@@ -9,6 +9,7 @@ import (
 const (
 	mediaBaseTypeAudiobook = "audiobook"
 	mediaBaseTypePodcast   = "podcast"
+	mediaBaseTypeMusic     = "music"
 	mediaCodecMJPEG        = "mjpeg"
 	mediaCodecH264         = "h264"
 )
@@ -282,7 +283,7 @@ func IsImageVideoCodec(codec string) bool {
 
 // IsAudioBaseType reports whether baseType names a known audio media kind.
 func IsAudioBaseType(baseType string) bool {
-	return baseType == mediaBaseTypeAudiobook || baseType == mediaBaseTypePodcast
+	return baseType == mediaBaseTypeAudiobook || baseType == mediaBaseTypePodcast || baseType == mediaBaseTypeMusic
 }
 
 // HasLegacyAttachedPictureVideo reports the stale shape in which every video
@@ -304,7 +305,7 @@ func (f AudioOnlyProbeFacts) HasLegacyAttachedPictureVideo() bool {
 // IsAudioOnly reports whether these facts contain positive evidence for known
 // audio media with no playable video stream.
 func (f AudioOnlyProbeFacts) IsAudioOnly() bool {
-	knownAudioType := f.BaseType == mediaBaseTypeAudiobook || f.BaseType == mediaBaseTypePodcast
+	knownAudioType := f.BaseType == mediaBaseTypeAudiobook || f.BaseType == mediaBaseTypePodcast || f.BaseType == mediaBaseTypeMusic
 	hasAudio := f.HasAudioTracks || strings.TrimSpace(f.CodecAudio) != ""
 	return (knownAudioType && hasAudio && !f.HasVideoTracks && strings.TrimSpace(f.CodecVideo) == "") || f.HasLegacyAttachedPictureVideo()
 }
@@ -352,7 +353,7 @@ func (f *MediaFile) ProbeRejected() bool {
 }
 
 // IsAudioOnly reports whether a probed file carries no playable video stream —
-// audiobooks and podcasts, as opposed to a video file whose probe is incomplete.
+// audiobooks, podcasts and music, as opposed to a video file whose probe is incomplete.
 // It also normalizes legacy audiobook/podcast cover-art rows until a repair
 // probe removes their stale image-only video metadata.
 func (f *MediaFile) IsAudioOnly() bool {
@@ -565,6 +566,8 @@ const (
 	PersonKindNarrator  PersonKind = 8
 	// PersonKindCreator credits a series' creators, who are not its directors.
 	PersonKindCreator PersonKind = 9
+	// PersonKindAlbumArtist credits the artist a music album is filed under.
+	PersonKindAlbumArtist PersonKind = 10
 )
 
 // String returns the Jellyfin-compatible type string for this PersonKind.
@@ -588,6 +591,8 @@ func (k PersonKind) String() string {
 		return "Narrator"
 	case PersonKindCreator:
 		return "Creator"
+	case PersonKindAlbumArtist:
+		return "AlbumArtist"
 	default:
 		return "Unknown"
 	}

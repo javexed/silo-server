@@ -524,7 +524,8 @@ func scansVideoFiles(folderType string) bool {
 	return !librarykind.IsAudiobook(folderType) &&
 		!librarykind.IsEbook(folderType) &&
 		!librarykind.IsManga(folderType) &&
-		!librarykind.IsPodcast(folderType)
+		!librarykind.IsPodcast(folderType) &&
+		!librarykind.IsMusic(folderType)
 }
 
 func EnqueueAll(ctx context.Context, queue Queuer, targets []Target) error {
@@ -627,7 +628,7 @@ func ClassifyLibraryPath(targetPath, matchedRoot, folderType string) (string, er
 
 func supportsLibraryMediaFile(path, folderType string) bool {
 	switch {
-	case librarykind.IsAudiobook(folderType):
+	case librarykind.IsAudiobook(folderType), librarykind.IsMusic(folderType):
 		return scanner.SupportsAudioFile(path)
 	case librarykind.IsEbook(folderType), librarykind.IsManga(folderType):
 		return scanner.SupportsEbookFile(path)
