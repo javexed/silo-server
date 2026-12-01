@@ -29331,7 +29331,7 @@ export interface components {
        */
       tvdb_id?: string;
       /**
-       * @description movie, series, season, episode, audiobook, ebook, podcast, podcast_episode
+       * @description movie, series, season, episode, audiobook, ebook, podcast, podcast_episode, music_album
        * @example movie
        */
       type: string;
@@ -29644,7 +29644,7 @@ export interface components {
        */
       tvdb_id?: string;
       /**
-       * @description movie, series, season, episode, audiobook, ebook, podcast, podcast_episode
+       * @description movie, series, season, episode, audiobook, ebook, podcast, podcast_episode, music_album
        * @example movie
        */
       type: string;
@@ -33480,7 +33480,7 @@ export interface components {
        */
       tvdb_id?: string;
       /**
-       * @description movie, series, season, episode, audiobook, ebook, podcast, podcast_episode
+       * @description movie, series, season, episode, audiobook, ebook, podcast, podcast_episode, music_album
        * @example movie
        */
       type: string;
@@ -34415,7 +34415,7 @@ export interface components {
        */
       trickplay_supported: boolean;
       /**
-       * @description Library kind (movies, series, mixed, audiobooks, ebooks, podcasts, manga); free-form until the vocabulary is ratified (#135)
+       * @description Library kind (movies, series, mixed, audiobooks, ebooks, podcasts, manga, music); free-form until the vocabulary is ratified (#135)
        * @example movies
        */
       type: string;
@@ -34588,7 +34588,7 @@ export interface components {
        */
       trickplay_enabled?: boolean;
       /**
-       * @description Library kind (movies, series, mixed, audiobooks, ebooks, podcasts, manga)
+       * @description Library kind (movies, series, mixed, audiobooks, ebooks, podcasts, manga, music)
        * @example movies
        */
       type: string;
@@ -43613,7 +43613,7 @@ export interface components {
        */
       tvdb_id?: string;
       /**
-       * @description movie, series, season, episode, audiobook, ebook, podcast, podcast_episode
+       * @description movie, series, season, episode, audiobook, ebook, podcast, podcast_episode, music_album
        * @example movie
        */
       type: string;
@@ -43862,7 +43862,7 @@ export interface components {
        */
       tvdb_id?: string;
       /**
-       * @description movie, series, season, episode, audiobook, ebook, podcast, podcast_episode
+       * @description movie, series, season, episode, audiobook, ebook, podcast, podcast_episode, music_album
        * @example movie
        */
       type: string;

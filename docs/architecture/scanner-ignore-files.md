@@ -1,8 +1,8 @@
 # Scanner ignore files
 
 Media folders honor three file-based ignore mechanisms during scans. Series,
-movie, audiobook, podcast, ebook, and manga walkers apply these rules to the
-paths they discover. Existing library layouts still apply: podcast episodes
+movie, audiobook, podcast, music, ebook, and manga walkers apply these rules to
+the paths they discover. Existing library layouts still apply: podcast episodes
 must be directly inside a show folder, and audiobook discovery follows the
 [audiobook folder layout](audiobook-folder-layout.md). A configured library
 root inside another root is walked as its own root. A subtree or audiobook

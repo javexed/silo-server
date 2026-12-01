@@ -34140,7 +34140,7 @@
             "type": "string"
           },
           "type": {
-            "description": "movie, series, season, episode, audiobook, ebook, podcast, podcast_episode",
+            "description": "movie, series, season, episode, audiobook, ebook, podcast, podcast_episode, music_album",
             "examples": [
               "movie"
             ],
@@ -34757,7 +34757,7 @@
             "type": "string"
           },
           "type": {
-            "description": "movie, series, season, episode, audiobook, ebook, podcast, podcast_episode",
+            "description": "movie, series, season, episode, audiobook, ebook, podcast, podcast_episode, music_album",
             "examples": [
               "movie"
             ],
@@ -44465,7 +44465,7 @@
             "type": "string"
           },
           "type": {
-            "description": "movie, series, season, episode, audiobook, ebook, podcast, podcast_episode",
+            "description": "movie, series, season, episode, audiobook, ebook, podcast, podcast_episode, music_album",
             "examples": [
               "movie"
             ],
@@ -46563,7 +46563,7 @@
             "type": "boolean"
           },
           "type": {
-            "description": "Library kind (movies, series, mixed, audiobooks, ebooks, podcasts, manga); free-form until the vocabulary is ratified (#135)",
+            "description": "Library kind (movies, series, mixed, audiobooks, ebooks, podcasts, manga, music); free-form until the vocabulary is ratified (#135)",
             "examples": [
               "movies"
             ],
@@ -46951,7 +46951,7 @@
             "type": "boolean"
           },
           "type": {
-            "description": "Library kind (movies, series, mixed, audiobooks, ebooks, podcasts, manga)",
+            "description": "Library kind (movies, series, mixed, audiobooks, ebooks, podcasts, manga, music)",
             "examples": [
               "movies"
             ],
@@ -67870,7 +67870,7 @@
             "type": "string"
           },
           "type": {
-            "description": "movie, series, season, episode, audiobook, ebook, podcast, podcast_episode",
+            "description": "movie, series, season, episode, audiobook, ebook, podcast, podcast_episode, music_album",
             "examples": [
               "movie"
             ],
@@ -68317,7 +68317,7 @@
             "type": "string"
           },
           "type": {
-            "description": "movie, series, season, episode, audiobook, ebook, podcast, podcast_episode",
+            "description": "movie, series, season, episode, audiobook, ebook, podcast, podcast_episode, music_album",
             "examples": [
               "movie"
             ],
