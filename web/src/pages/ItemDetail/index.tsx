@@ -20,6 +20,7 @@ import AudiobookContent from "@/pages/ItemDetail/AudiobookContent";
 import "@/pages/audiobooks/audiobooks.css";
 import EbookContent from "@/pages/ItemDetail/EbookContent";
 import MangaContent from "@/pages/ItemDetail/MangaContent";
+import MusicAlbumContent from "@/pages/ItemDetail/MusicAlbumContent";
 import ItemDetailSkeleton from "./ItemDetailSkeleton";
 import AudiobookDetailSkeleton from "./AudiobookDetailSkeleton";
 import {
@@ -30,7 +31,11 @@ import { parseOptionalLibraryId } from "@/components/sidebarItemNavigation";
 import { useShowAdvisoryAge } from "@/hooks/useShowAdvisoryAge";
 import { markItemDetailShown } from "@/lib/itemNavigationTiming";
 import { useShowTitleArt } from "@/hooks/useTitleArt";
-import { isAudiobookLibraryType, isEbookLibraryType } from "@/pages/libraryPageSearchParams";
+import {
+  isAudiobookLibraryType,
+  isEbookLibraryType,
+  isMusicLibraryType,
+} from "@/pages/libraryPageSearchParams";
 import { useT } from "@/i18n";
 
 interface HomeItemTransitionShape {
@@ -187,12 +192,14 @@ export default function ItemDetail() {
     libraryId !== undefined
       ? availableLibraries?.find((library) => library.id === libraryId)?.type
       : undefined;
+  // A music album's page has the audiobook page's layout.
   const loadingBookKind: "audiobook" | "ebook" | undefined =
-    item?.type === "audiobook"
+    item?.type === "audiobook" || item?.type === "music_album"
       ? "audiobook"
       : item?.type === "ebook"
         ? "ebook"
-        : linkedLibraryType && isAudiobookLibraryType(linkedLibraryType)
+        : linkedLibraryType &&
+            (isAudiobookLibraryType(linkedLibraryType) || isMusicLibraryType(linkedLibraryType))
           ? "audiobook"
           : linkedLibraryType && isEbookLibraryType(linkedLibraryType)
             ? "ebook"
@@ -299,6 +306,13 @@ export default function ItemDetail() {
           item={item as ItemDetail & { type: "manga" }}
           libraryId={libraryId}
           showAdvisoryAge={showAdvisoryAge}
+        />
+      );
+    case "music_album":
+      return (
+        <MusicAlbumContent
+          item={item as ItemDetail & { type: "music_album" }}
+          libraryId={libraryId}
         />
       );
     case "podcast":
