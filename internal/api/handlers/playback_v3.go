@@ -2977,7 +2977,7 @@ func (h *PlaybackHandler) runPlaybackStartSideEffectsV3(task playbackStartSideEf
 
 	if !task.session.DisableProgressPersistence && h.WatchScrobbler != nil {
 		targetID := playbackProgressTarget(&task.file)
-		if targetID != "" {
+		if targetID != "" && !task.file.IsMusicTrack() {
 			event := h.scrobbleEventForSession(ctx, &task.session, targetID, float64(task.file.Duration), task.session.Position)
 			if err := h.WatchScrobbler.ScrobbleStart(ctx, event); err != nil {
 				slog.WarnContext(ctx, "failed to queue watch provider start scrobble", "component", "api", "session", task.session.ID, "error", err)

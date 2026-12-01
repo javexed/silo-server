@@ -245,6 +245,13 @@ persists its own item-global timeline (for example through `/sync/progress`). A
 client choosing that mode must send `start_position` explicitly, including
 explicit `0`; the server never substitutes saved resume state for it.
 
+A music track is played, not resumed. Under `server` its session's stop writes
+one watch-history row for the play, completed by the same watched threshold as
+any other item and skipped below the minimum-resume threshold, and neither its
+progress reports nor its stop write a resume position, so a track never
+appears in a Continue row. Its plays are not sent to watch providers. Under
+`client` the session records nothing for a track, as for any other file.
+
 Both are settled *before* planning, not after. This is not an implementation
 detail a client can ignore: the plan's timeline is cut at the start position
 (§5), and the audio track is part of the plan's identity (§9), so a route chosen

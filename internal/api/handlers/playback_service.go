@@ -494,7 +494,7 @@ func (h *PlaybackHandler) scrobblePauseTransitionV2(ctx context.Context, sess *p
 		return
 	}
 	targetID := playbackProgressTarget(file)
-	if targetID == "" {
+	if targetID == "" || file.IsMusicTrack() {
 		return
 	}
 	event := h.scrobbleEventForSession(ctx, sess, targetID, float64(file.Duration), sess.Position)

@@ -95,9 +95,9 @@ function offsetRanges(ranges: TimeRanges, offset: number): TimeRanges {
  * Plays the queue's current track on one audio element. Each play of a track
  * is its own playback session: started when the track becomes current, or a
  * few seconds before the track ahead of it ends so its stream is ready, and
- * stopped when the track ends or is skipped. Sessions keep no resume position
- * (`progress_persistence: "client"`, and nothing reports item progress), so a
- * track never appears in Continue Listening.
+ * stopped when the track ends or is skipped. The stop carries the last reported
+ * position, from which the server records the play; it keeps no resume
+ * position for a track, so none appears in Continue Listening.
  */
 export function useMusicPlayback({
   audioRef,
@@ -469,6 +469,10 @@ export function useMusicPlayback({
         stopSession(session.sessionId);
         return;
       }
+      // The stop that follows records the play from the last reported
+      // position, so report the end: a short track's last interval report can
+      // fall before the point the server counts as played.
+      reportSession(false);
       callbacksRef.current.onFinished();
     };
     const onError = () => {

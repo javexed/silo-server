@@ -55,9 +55,9 @@ function streamUrl(config: PlayerConfig, plan: PlanV3): string {
 }
 
 /**
- * Starts a playback session for one track's file. The session keeps no resume
- * position (`progress_persistence: "client"`): a track has none to keep, and
- * it must not appear in Continue Listening.
+ * Starts a playback session for one track's file. The server owns what the
+ * play leaves behind: for a music track that is a watch-history row when the
+ * session stops, which Recently Played reads, and never a resume position.
  */
 export async function startTrackSession(
   config: PlayerConfig,
@@ -80,7 +80,6 @@ export async function startTrackSession(
       qualityPreference: QUALITY_ORIGINAL_V3,
       position,
       forceStartPosition: true,
-      progressPersistence: "client",
       bandwidthEstimateKbps: estimate ?? null,
       bandwidthEstimateSource: estimate === undefined ? undefined : "probe",
       ...client,

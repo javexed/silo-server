@@ -1113,6 +1113,9 @@ func (h *PlaybackHandler) persistProgress(ctx context.Context, session *playback
 	if err != nil || targetID == "" {
 		return // file not found or not yet matched to a media item
 	}
+	if file.IsMusicTrack() {
+		return // a track keeps no resume position; its stop records the play
+	}
 
 	store, err := h.StoreProvider.ForUser(ctx, session.UserID)
 	if err != nil {
@@ -1195,6 +1198,13 @@ func (h *PlaybackHandler) persistStopAndHistory(ctx context.Context, session *pl
 		CodecVideo: file.CodecVideo,
 		EditionKey: file.EditionKey,
 	}
+	if file.IsMusicTrack() {
+		// A track is played, not resumed. Its stop goes to watch history, which
+		// Recently Played and the play counts read, and writes no
+		// user_watch_progress row, so a track never has a resume position or a
+		// place in a Continue row.
+		watchSvc = watchSvc.WithPlaysOnly()
+	}
 	var result watchstate.PlaybackStopResult
 	if session.IsJellyfinCompat {
 		result, err = watchSvc.RecordPlaybackStopOnce(ctx, session.UserID, session.ProfileID, targetID, duration, session.Position, stoppedAt, hints, thresholds, compatPlayHistoryID(session.ID))
@@ -1212,6 +1222,7 @@ func (h *PlaybackHandler) persistStopAndHistory(ctx context.Context, session *pl
 	} else {
 		result, err = watchSvc.RecordPlaybackStop(ctx, session.UserID, session.ProfileID, targetID, duration, session.Position, stoppedAt, hints, thresholds)
 	}
+	result.HistoryOnly = file.IsMusicTrack()
 	if err != nil {
 		slog.ErrorContext(ctx, "failed to persist playback stop", "component", "api", "session", session.ID, "error", err)
 		if historyID != "" && !session.IsJellyfinCompat {
@@ -1276,7 +1287,9 @@ func (h *PlaybackHandler) scrobbleEventForStoppedSession(
 	session *playback.Session,
 	stopResult watchstate.PlaybackStopResult,
 ) (watchsync.ScrobbleEvent, bool) {
-	if session == nil || session.DisableProgressPersistence {
+	// Watch providers track film and television; a music track's play stays
+	// in Silo's own history.
+	if session == nil || session.DisableProgressPersistence || stopResult.HistoryOnly {
 		return watchsync.ScrobbleEvent{}, false
 	}
 
@@ -1292,7 +1305,7 @@ func (h *PlaybackHandler) scrobbleEventForStoppedSession(
 			return watchsync.ScrobbleEvent{}, false
 		}
 		mediaItemID = playbackProgressTarget(file)
-		if mediaItemID == "" {
+		if mediaItemID == "" || file.IsMusicTrack() {
 			return watchsync.ScrobbleEvent{}, false
 		}
 		duration = float64(file.Duration)
@@ -1657,7 +1670,7 @@ func (h *PlaybackHandler) scrobbleAbortedSession(ctx context.Context, session *p
 		return
 	}
 	targetID := playbackProgressTarget(file)
-	if targetID == "" {
+	if targetID == "" || file.IsMusicTrack() {
 		return
 	}
 	event := h.scrobbleEventForSession(ctx, session, targetID, float64(file.Duration), session.Position)

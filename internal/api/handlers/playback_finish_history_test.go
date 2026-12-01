@@ -308,6 +308,31 @@ func TestNativeSessionKeepsHistoryRowPerStop(t *testing.T) {
 	}
 }
 
+// TestMusicTrackStopRecordsThePlayOnly covers the rule that keeps music out
+// of the Continue rows: a track's play goes to watch history, and neither its
+// progress reports nor its stop leave a resume position.
+func TestMusicTrackStopRecordsThePlayOnly(t *testing.T) {
+	file := &models.MediaFile{ID: 42, ContentID: "album-1", EpisodeID: "track-1", BaseType: "music", Duration: 200}
+	store := newPlaybackTestStore(t)
+	replica := newFinishHistoryReplica(store, &recordingPlaybackAdminStore{}, file)
+	session := &playback.Session{
+		ID: "native-1", UserID: 1, ProfileID: "profile-1", MediaFileID: file.ID,
+		Position: 100, StartedAt: time.Now().Add(-time.Minute),
+	}
+
+	replica.handler.persistProgress(context.Background(), session, playback.ProgressSampleV3{Sequence: 1, Position: 100})
+	session.Position = 195
+	replica.handler.finalizeSessionStopWithResult(context.Background(), session, false, "", PlaybackEndStopped)
+
+	history := listFinishHistory(t, store)
+	if len(history) != 1 || history[0].MediaItemID != "track-1" || !history[0].Completed {
+		t.Fatalf("watch history = %+v, want one completed play of track-1", history)
+	}
+	if progress, err := store.GetProgress(context.Background(), "profile-1", "track-1"); err != nil || progress != nil {
+		t.Fatalf("progress = %+v, %v, want none", progress, err)
+	}
+}
+
 // TestAdminPlaybackWatchTimeDB proves a resumed play counts what was watched,
 // not where it ended: the measured watch time survives a later finalization
 // of another copy that never saw progress, and the watch summary sums it with

@@ -232,6 +232,7 @@ func (h *PlaybackHandler) realtimeStopHistory(parent context.Context, session *p
 	if err == nil && file != nil {
 		result.MediaItemID = playbackProgressTarget(file)
 		result.DurationSeconds = float64(file.Duration)
+		result.HistoryOnly = file.IsMusicTrack()
 		result.Completed = result.HistoryID != "" && !session.DisableProgressPersistence &&
 			h.playbackThresholdsForFile(ctx, session, file, result.DurationSeconds).Watched(session.Position, result.DurationSeconds)
 	}

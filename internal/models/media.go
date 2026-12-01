@@ -360,6 +360,13 @@ func (f *MediaFile) IsAudioOnly() bool {
 	return f.AudioOnlyProbeFacts().IsAudioOnly()
 }
 
+// IsMusicTrack reports whether the file is a track of a music album. A track
+// is played, not resumed: its plays go to watch history and it keeps no
+// resume position.
+func (f *MediaFile) IsMusicTrack() bool {
+	return f != nil && f.BaseType == mediaBaseTypeMusic
+}
+
 // NormalizeVideoBitDepth returns an explicit probe value when available and
 // otherwise derives the bit depth from stable ffprobe fields. FFprobe commonly
 // omits bits_per_raw_sample for HEVC even though the pixel format and profile

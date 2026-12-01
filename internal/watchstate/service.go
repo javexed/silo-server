@@ -25,6 +25,7 @@ type Service struct {
 	storeProvider      userstore.UserStoreProvider
 	identity           *StableIdentityResolver
 	completionObserver CompletionObserver
+	playsOnly          bool
 }
 
 // CompletionObserver is notified after a watch is recorded as completed via a
@@ -48,6 +49,9 @@ type PlaybackStopResult struct {
 	// AlreadyRecorded reports a RecordPlaybackStopOnce call whose play was
 	// already in watch history, so it wrote nothing.
 	AlreadyRecorded bool
+	// HistoryOnly marks the stop of a play that keeps no resume position and
+	// is not reported to watch providers: a music track. The caller sets it.
+	HistoryOnly bool
 }
 
 type ManualMarkResult struct {
@@ -71,6 +75,18 @@ func (s *Service) WithCompletionObserver(observer CompletionObserver) *Service {
 		return nil
 	}
 	s.completionObserver = observer
+	return s
+}
+
+// WithPlaysOnly makes the service record playback stops for media that is
+// played, not resumed: a music track. Each stop it records goes to watch
+// history once, as RecordPlaybackStopOnce writes it, and no stop writes resume
+// progress or version hints, which live on the progress row.
+func (s *Service) WithPlaysOnly() *Service {
+	if s == nil {
+		return nil
+	}
+	s.playsOnly = true
 	return s
 }
 
@@ -130,6 +146,9 @@ func (s *Service) RecordPlaybackStop(
 	hints userstore.VersionHints,
 	thresholds userstore.ProgressThresholds,
 ) (PlaybackStopResult, error) {
+	if s.playsOnly {
+		return s.RecordPlaybackStopOnce(ctx, userID, profileID, targetID, duration, position, watchedAt, userstore.VersionHints{}, thresholds, uuid.NewString())
+	}
 	result := PlaybackStopResult{
 		MediaItemID:          targetID,
 		DurationSeconds:      duration,
@@ -192,6 +211,9 @@ func (s *Service) RecordFinalPlaybackStop(
 	historyID string,
 	spannedTargets []LeafWatchTarget,
 ) (PlaybackStopResult, error) {
+	if s.playsOnly {
+		return s.RecordPlaybackStopOnce(ctx, userID, profileID, targetID, duration, position, watchedAt, userstore.VersionHints{}, thresholds, historyID)
+	}
 	result := PlaybackStopResult{MediaItemID: targetID, DurationSeconds: duration, FinalPositionSeconds: position}
 	_, completed, skip := userstore.ResolveProgressState(position, duration, thresholds)
 	if skip {
@@ -240,8 +262,9 @@ func (s *Service) RecordFinalPlaybackStop(
 // completes a row stored incomplete. A stop below the minimum resume
 // threshold, or one whose write fails, leaves the row to the next stop.
 //
-// It writes no resume progress. The caller's client reports progress as the
-// play goes, and a stale copy's stop would only move that point back. The
+// It writes no resume progress. A Jellyfin client reports progress as the
+// play goes, and a stale copy's stop would only move that point back; a music
+// track has no resume position to write. The
 // version hints are written only by the stop that records the play, after the
 // row, so a stale copy cannot replace a newer play's hints; a failed hints
 // write is returned but does not undo the record.
@@ -294,7 +317,7 @@ func (s *Service) RecordPlaybackStopOnce(
 	if entry.Completed {
 		s.notifyWatchedCompleted(ctx, userID, profileID, []string{targetID})
 	}
-	if hints.FileID > 0 {
+	if hints.FileID > 0 && !s.playsOnly {
 		if err := store.UpdateProgressHints(ctx, profileID, targetID, hints); err != nil {
 			return result, err
 		}
