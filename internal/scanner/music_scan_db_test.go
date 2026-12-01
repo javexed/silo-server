@@ -144,3 +144,58 @@ func TestMusicScanKeepsAlbumAndTrackIDs(t *testing.T) {
 		t.Fatalf("a folder's only album is identified by the folder, track one has %q", got)
 	}
 }
+
+// A file retagged into another album of its folder takes its track row out of
+// the album it left: no row without a file stays behind for a later track to
+// be written to. The album it left sorts first, so it is written while the
+// file is still linked to it, and may lose its last file this way.
+func TestMusicScanDropsTrackRowOfFileRetaggedToAnotherAlbum(t *testing.T) {
+	f := newTrackLibraryFixture(t, "music")
+	folder := "Artist/Album"
+	tags := func(album, title, track string) map[string]string {
+		return map[string]string{"album": album, "artist": "Artist", "title": title, "track": track}
+	}
+	one := addMusicTrack(t, f, folder+"/01 One.mp3", tags("Album", "One", "1"))
+	two := addMusicTrack(t, f, folder+"/02 Two.mp3", tags("Album", "Two", "2"))
+	requireCounts(t, "first scan", f.scanFolder(t), 2, 0, 0, 0)
+	album := f.fileRow(t, one).contentID
+
+	// trackRows returns how many track rows the album has, and how many track
+	// rows of the library have no file.
+	trackRows := func(step string) (ofAlbum, fileless int) {
+		t.Helper()
+		if err := f.pool.QueryRow(context.Background(), `
+			SELECT count(*) FILTER (WHERE e.series_id = $2),
+			       count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM media_files mf WHERE mf.episode_id = e.content_id))
+			FROM episodes e
+			WHERE e.series_id = $2 OR e.series_id IN (
+				SELECT content_id FROM media_item_libraries WHERE media_folder_id = $1)`,
+			f.folder.ID, album).Scan(&ofAlbum, &fileless); err != nil {
+			t.Fatalf("%s: count track rows: %v", step, err)
+		}
+		return ofAlbum, fileless
+	}
+
+	addMusicTrack(t, f, folder+"/02 Two.mp3", tags("Album (Deluxe)", "Two", "2"))
+	f.scanFolder(t)
+	moved := f.fileRow(t, two)
+	if moved.contentID == album || moved.itemTitle != "Album (Deluxe)" || moved.episodeID == "" {
+		t.Fatalf("retagged track: album %q title %q track %q, want an album of its own titled Album (Deluxe)",
+			moved.contentID, moved.itemTitle, moved.episodeID)
+	}
+	if ofAlbum, fileless := trackRows("one track retagged"); ofAlbum != 1 || fileless != 0 {
+		t.Fatalf("one track retagged: the album has %d track rows and the library %d without a file, want 1 and 0", ofAlbum, fileless)
+	}
+	// The folder is unchanged now, and a scan that skips it must have nothing
+	// left to clean up.
+	requireCounts(t, "rescan", f.scanFolder(t), 0, 0, 2, 0)
+
+	addMusicTrack(t, f, folder+"/01 One.mp3", tags("Album (Deluxe)", "One", "1"))
+	f.scanFolder(t)
+	if got := f.fileRow(t, one).contentID; got != moved.contentID {
+		t.Fatalf("last track retagged: track one is in album %q, want %q", got, moved.contentID)
+	}
+	if ofAlbum, fileless := trackRows("last track retagged"); ofAlbum != 0 || fileless != 0 {
+		t.Fatalf("last track retagged: the album has %d track rows and the library %d without a file, want 0 and 0", ofAlbum, fileless)
+	}
+}

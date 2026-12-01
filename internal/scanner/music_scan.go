@@ -356,6 +356,21 @@ func (s *Scanner) writeMusicAlbumFolder(ctx context.Context, folder *models.Medi
 		return nil, err
 	}
 
+	// A file retagged into another album leaves its track row behind in the
+	// album it left, which may be written before the file moves or not be in
+	// the folder any more: remember every album the files are linked to now.
+	rows, err := tx.Query(ctx, `
+		SELECT DISTINCT content_id FROM media_files
+		WHERE file_path = ANY($1) AND content_id IS NOT NULL AND episode_id IS NOT NULL AND base_type = $2`,
+		paths, musicBaseType)
+	if err != nil {
+		return nil, fmt.Errorf("list albums of %s: %w", folderPath, err)
+	}
+	linked, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("list albums of %s: %w", folderPath, err)
+	}
+
 	contentIDs := make([]string, 0, len(albums))
 	for _, album := range albums {
 		contentID, created, err := s.findOrCreateMusicAlbumTx(ctx, tx, folder.ID, folderPath, album, contentIDs)
@@ -373,6 +388,15 @@ func (s *Scanner) writeMusicAlbumFolder(ctx context.Context, folder *models.Medi
 			}
 		}
 		contentIDs = append(contentIDs, contentID)
+	}
+	// Only now has every file of the folder its album and track.
+	for _, contentID := range contentIDs {
+		if !slices.Contains(linked, contentID) {
+			linked = append(linked, contentID)
+		}
+	}
+	if err := deleteFilelessMusicTracksTx(ctx, tx, linked); err != nil {
+		return nil, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("commit music album transaction: %w", err)
@@ -534,9 +558,6 @@ func (s *Scanner) upsertMusicTracksAndFiles(ctx context.Context, tx pgx.Tx, fold
 	if err := s.fileRepo.UpsertBatchTx(ctx, tx, files); err != nil {
 		return fmt.Errorf("upsert media files for %s: %w", folderPath, err)
 	}
-	if err := deleteFilelessMusicTracksTx(ctx, tx, albumContentID); err != nil {
-		return err
-	}
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO media_item_libraries (content_id, media_folder_id, first_seen_at)
 		VALUES ($1, $2, NOW())
@@ -606,25 +627,36 @@ func moveRetaggedMusicTracksTx(ctx context.Context, tx pgx.Tx, albumContentID st
 	return nil
 }
 
-// deleteFilelessMusicTracksTx removes the album's track rows that no file
+// deleteFilelessMusicTracksTx removes the albums' track rows that no file
 // row points at any more. A track is its files: a row is left without one
 // when a retagged track was written to another row because its own could not
-// move, or was left behind by a scan from before rows moved. A track whose
-// file is missing keeps its file row, and so its track row.
-func deleteFilelessMusicTracksTx(ctx context.Context, tx pgx.Tx, albumContentID string) error {
-	tag, err := tx.Exec(ctx, `
+// move, when its file was retagged into another album, or by a scan from
+// before rows moved. A track whose file is missing keeps its file row, and so
+// its track row.
+//
+// It runs once every album of a folder is written. Run per album, it would
+// miss the row of a file that an album written later takes over, and the
+// next scan skips the unchanged folder.
+func deleteFilelessMusicTracksTx(ctx context.Context, tx pgx.Tx, albumContentIDs []string) error {
+	rows, err := tx.Query(ctx, `
 		DELETE FROM episodes e
-		WHERE e.series_id = $1
-		  AND NOT EXISTS (SELECT 1 FROM media_files f WHERE f.episode_id = e.content_id)`, albumContentID)
+		WHERE e.series_id = ANY($1)
+		  AND NOT EXISTS (SELECT 1 FROM media_files f WHERE f.episode_id = e.content_id)
+		RETURNING e.series_id`, albumContentIDs)
 	if err != nil {
 		return fmt.Errorf("delete tracks without a file: %w", err)
 	}
-	if tag.RowsAffected() == 0 {
+	emptied, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return fmt.Errorf("delete tracks without a file: %w", err)
+	}
+	if len(emptied) == 0 {
 		return nil
 	}
+	slices.Sort(emptied)
 	// Every delete of episodes rows recomputes its series' air dates; see
 	// TestNoEpisodeDeletePath_ProtectsLastAirDateDenorm.
-	if err := catalog.RefreshSeriesAirDates(ctx, tx, []string{albumContentID}); err != nil {
+	if err := catalog.RefreshSeriesAirDates(ctx, tx, slices.Compact(emptied)); err != nil {
 		return fmt.Errorf("delete tracks without a file: %w", err)
 	}
 	return nil

@@ -370,6 +370,10 @@
 # track missing.
 ./internal/scanner TestMusicScanKeepsAlbumAndTrackIDs
 
+# A file retagged into another album of its folder leaves no track row without
+# a file in the album it left, whichever album the scan writes first.
+./internal/scanner TestMusicScanDropsTrackRowOfFileRetaggedToAnotherAlbum
+
 # A complete metadata refresh of a podcast show or episode keeps the show and
 # episode content IDs.
 ./internal/adminjob TestCompleteItemRefreshKeepsPodcastIDsDB
