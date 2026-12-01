@@ -3,10 +3,12 @@ package apiv2
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/Silo-Server/silo-server/internal/api/handlers"
+	"github.com/Silo-Server/silo-server/internal/auth"
 	catalogpkg "github.com/Silo-Server/silo-server/internal/catalog"
 )
 
@@ -19,7 +21,7 @@ import (
 // MusicTracksInput is the listMusicTracks query.
 type MusicTracksInput struct {
 	Q         string `query:"q" doc:"Keeps the tracks whose title has every word, the last one as a prefix; the closest titles come first"`
-	Favorite  bool   `query:"favorite" doc:"true lists the acting profile's favorite tracks, newest favorite first. Not combined with q"`
+	Favorite  bool   `query:"favorite" doc:"true lists the acting profile's favorite tracks, newest favorite first. Not combined with q. A key whose scopes lack watch:read receives 403"`
 	LibraryID ID     `query:"library_id" doc:"Keeps the tracks of albums in this music library" example:"3"`
 	ArtworkQuery
 	LimitParam
@@ -216,7 +218,19 @@ func (reg *Registry) musicTracksScope(ctx context.Context, operationID, profileI
 	}
 }
 
+// favoriteTracksAllowed reports whether the caller may list the acting
+// profile's favorite tracks. catalog:read admits listMusicTracks, but the
+// list of a profile's favorites is what listFavorites returns, which a scoped
+// key reads with watch:read.
+func favoriteTracksAllowed(ctx context.Context) bool {
+	claims := claimsFrom(ctx)
+	return claims != nil && (len(claims.APIKeyScopes) == 0 || slices.Contains(claims.APIKeyScopes, auth.ScopeWatchRead))
+}
+
 func (reg *Registry) listMusicTracks(ctx context.Context, cursors *Cursors, in *MusicTracksInput) (*MusicTrackCollectionOutput, error) {
+	if in.Favorite && !favoriteTracksAllowed(ctx) {
+		return nil, NewProblem(TypePermissionDenied, "This API key needs the watch:read scope to list favorite tracks.")
+	}
 	viewer, p := reg.itemViewer(ctx, in.Artwork(), "", "")
 	if p != nil {
 		return nil, p

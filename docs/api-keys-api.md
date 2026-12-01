@@ -218,6 +218,11 @@ The Jellyfin, Audiobookshelf and plugin surfaces refuse them, as they refuse eve
 | `requests` | Request discovery and search, and reading, creating, following, cancelling and removing requests as the profile's own session can: the account's requests, or only the profile's own when it is blocked from requests. Also adding and removing watchlist titles that are not in the library (`PUT` and `DELETE /watchlist/titles/{media_type}/{tmdb_id}`), which can create or withdraw a request |
 | `libraries:read` | See [Restricted discovery scopes](#restricted-discovery-scopes) |
 
+`GET /catalog/music-tracks?favorite=true` lists the profile's favorite tracks,
+as `GET /favorites` lists its favorite titles, so it answers
+`403 permission_denied` to a key that holds `catalog:read` without
+`watch:read`.
+
 `catalog:read`, `watch:read` and `notifications` also open the realtime events socket
 (`GET /events/capabilities`, `POST /events/ws-ticket`), each for its own
 channel; see [User keys](realtime-api.md#user-keys) in the realtime API.

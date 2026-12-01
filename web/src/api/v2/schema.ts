@@ -123768,7 +123768,7 @@ export interface operations {
         backdrop_width?: number;
         /** @description Opaque cursor from page.next_cursor */
         cursor?: string;
-        /** @description true lists the acting profile's favorite tracks, newest favorite first. Not combined with q */
+        /** @description true lists the acting profile's favorite tracks, newest favorite first. Not combined with q. A key whose scopes lack watch:read receives 403 */
         favorite?: boolean;
         /** @description Artwork size for every image in the response; absent picks each surface's default */
         image_size?: "small" | "medium" | "large" | "original";

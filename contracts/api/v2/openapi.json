@@ -189713,12 +189713,12 @@
             }
           },
           {
-            "description": "true lists the acting profile's favorite tracks, newest favorite first. Not combined with q",
+            "description": "true lists the acting profile's favorite tracks, newest favorite first. Not combined with q. A key whose scopes lack watch:read receives 403",
             "explode": false,
             "in": "query",
             "name": "favorite",
             "schema": {
-              "description": "true lists the acting profile's favorite tracks, newest favorite first. Not combined with q",
+              "description": "true lists the acting profile's favorite tracks, newest favorite first. Not combined with q. A key whose scopes lack watch:read receives 403",
               "type": "boolean"
             }
           },

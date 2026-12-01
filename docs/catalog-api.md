@@ -743,7 +743,9 @@ viewer has no playable file for is listed without those three. It lists:
   first. A track becomes a favorite with `addFavorite` and its `track_id`;
   `listFavorites` returns a favorite track as an episode card among the
   favorite titles; this operation returns the tracks alone, ready to queue.
-  `favorite` with `q` is a `422 validation_failed`.
+  `favorite` with `q` is a `422 validation_failed`. An API key with scopes
+  needs `watch:read` beside `catalog:read` for `favorite=true`, as it does for
+  `listFavorites`, and receives `403 permission_denied` without it.
 - with neither, every track by title.
 
 `library_id` keeps the tracks of albums in one library. A track is visible

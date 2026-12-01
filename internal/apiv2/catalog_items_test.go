@@ -21,6 +21,7 @@ type fakeCatalog struct {
 	lastViewer         handlers.ItemViewer
 	lastGroup          bool
 	lastGroups         catalogpkg.AudiobookGroupsQuery
+	lastTracks         catalogpkg.MusicTracksQuery
 }
 
 func (f *fakeCatalog) ContextAccessFilter(ctx context.Context, opts handlers.AccessFilterOptions) (catalogpkg.AccessFilter, error) {
