@@ -810,6 +810,11 @@ an audiobook or ebook card carries `authors`: up to three author names in credit
 order, the names the book's detail page lists under its authors. It is absent
 for other types, for a book with no author credit, and on every other listing.
 
+A music album card in the same results carries `artists`: the names the album
+is credited to as album artist, which for a compilation is `Various Artists`.
+It is absent for other types, for an album with no album artist credit, and
+on every other listing. A page that holds albums adds one query for them.
+
 The same results, and box set listings, carry `position_seconds` and
 `duration_seconds` on a card the profile has started and not finished, the pair a
 Continue Watching card carries. A card draws its progress bar and time left from

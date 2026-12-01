@@ -9,8 +9,8 @@ import (
 	"github.com/Silo-Server/silo-server/internal/models"
 )
 
-// bookAuthorsSQL lists up to $3 author names per content ID in $1, in credit
-// order. Like audiobookPeopleFromCrew on the detail page it keeps the author
+// bookAuthorsSQL lists up to $3 names credited with kind $2 per content ID in
+// $1, in credit order. Like audiobookPeopleFromCrew on the detail page it keeps the author
 // credits whose name is not blank by Go's strings.TrimSpace.
 var bookAuthorsSQL = `
 	SELECT target.content_id, author.name
@@ -46,20 +46,37 @@ func ListBookAuthors(ctx context.Context, pool *pgxpool.Pool, contentIDs []strin
 	if pool == nil || len(ids) == 0 || limit <= 0 {
 		return authors, nil
 	}
-	rows, err := pool.Query(ctx, bookAuthorsSQL, ids, int(models.PersonKindAuthor), limit)
+	return listCardCreditNames(ctx, pool, ids, models.PersonKindAuthor, limit, authors)
+}
+
+// ListAlbumArtists returns at most limit album artist names for each of
+// contentIDs, the credit a music album's page shows under its title. It reads
+// as ListBookAuthors does, for the album artist kind.
+func ListAlbumArtists(ctx context.Context, pool *pgxpool.Pool, contentIDs []string, limit int) (map[string][]string, error) {
+	artists := make(map[string][]string, len(contentIDs))
+	if pool == nil || len(contentIDs) == 0 || limit <= 0 {
+		return artists, nil
+	}
+	return listCardCreditNames(ctx, pool, contentIDs, models.PersonKindAlbumArtist, limit, artists)
+}
+
+// listCardCreditNames fills names with the credits of one kind that
+// bookAuthorsSQL lists for ids.
+func listCardCreditNames(ctx context.Context, pool *pgxpool.Pool, ids []string, kind models.PersonKind, limit int, names map[string][]string) (map[string][]string, error) {
+	rows, err := pool.Query(ctx, bookAuthorsSQL, ids, int(kind), limit)
 	if err != nil {
-		return nil, fmt.Errorf("listing book authors: %w", err)
+		return nil, fmt.Errorf("listing card credits: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var contentID, name string
 		if err := rows.Scan(&contentID, &name); err != nil {
-			return nil, fmt.Errorf("scanning book author: %w", err)
+			return nil, fmt.Errorf("scanning card credit: %w", err)
 		}
-		authors[contentID] = append(authors[contentID], name)
+		names[contentID] = append(names[contentID], name)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterating book authors: %w", err)
+		return nil, fmt.Errorf("iterating card credits: %w", err)
 	}
-	return authors, nil
+	return names, nil
 }

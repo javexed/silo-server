@@ -373,9 +373,11 @@ type itemListResponse struct {
 
 	// ParentArtwork reaches the v2 card only; v1 is frozen.
 	ParentArtwork EpisodeParentArtworkView `json:"-"`
-	// Authors, PositionSeconds and DurationSeconds reach the v2 card only;
-	// catalog browse fills them (listBookAuthors, listInProgressPositions).
+	// Authors, Artists, PositionSeconds and DurationSeconds reach the v2 card
+	// only; catalog browse fills them (listBookAuthors, listAlbumArtists,
+	// listInProgressPositions).
 	Authors         []string `json:"-"`
+	Artists         []string `json:"-"`
 	PositionSeconds *float64 `json:"-"`
 	DurationSeconds *float64 `json:"-"`
 }
@@ -965,6 +967,29 @@ func (h *ItemsHandler) listBookAuthors(ctx context.Context, items []*models.Medi
 		return nil
 	}
 	return authors
+}
+
+// listAlbumArtists returns the album artist names of the music albums in
+// items, with one query for the page; a page without albums costs nothing.
+func (h *ItemsHandler) listAlbumArtists(ctx context.Context, items []*models.MediaItem) map[string][]string {
+	if h == nil || h.browseRepo == nil || h.browseRepo.Pool() == nil {
+		return nil
+	}
+	ids := make([]string, 0, len(items))
+	for _, item := range items {
+		if item != nil && item.Type == catalog.MusicAlbumItemType {
+			ids = append(ids, item.ContentID)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	artists, err := catalog.ListAlbumArtists(ctx, h.browseRepo.Pool(), ids, maxCardAuthors)
+	if err != nil {
+		slog.Log(ctx, ctxerr.LogLevel(ctx, err, slog.LevelWarn), "listing browse card album artists", "component", "api", "error", err)
+		return nil
+	}
+	return artists
 }
 
 // listInProgressPositions returns the profile's visible progress on the items

@@ -33852,6 +33852,19 @@
             "format": "date",
             "type": "string"
           },
+          "artists": {
+            "description": "On a music album card in a catalog browse listing: the names the album is credited to as album artist, which for a compilation is Various Artists. Absent for other types, on other listings, and when the album credits no album artist",
+            "examples": [
+              [
+                "Tom Waits"
+              ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "type": "array"
+          },
           "authors": {
             "description": "On an audiobook or ebook card in a catalog browse listing: up to three author names in credit order, the names the book's detail page lists under authors. Absent for other types, on other listings, and when the book credits no author",
             "examples": [
@@ -34278,6 +34291,19 @@
           },
           "air_timezone": {
             "type": "string"
+          },
+          "artists": {
+            "description": "On a music album card in a catalog browse listing: the names the album is credited to as album artist, which for a compilation is Various Artists. Absent for other types, on other listings, and when the album credits no album artist",
+            "examples": [
+              [
+                "Tom Waits"
+              ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "type": "array"
           },
           "audiobook": {
             "$ref": "#/components/schemas/AudiobookDetailExtension"
@@ -44195,6 +44221,19 @@
             "description": "An episode's air date, YYYY-MM-DD. An episode card carries it when episode_labels is air_date",
             "format": "date",
             "type": "string"
+          },
+          "artists": {
+            "description": "On a music album card in a catalog browse listing: the names the album is credited to as album artist, which for a compilation is Various Artists. Absent for other types, on other listings, and when the album credits no album artist",
+            "examples": [
+              [
+                "Tom Waits"
+              ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "type": "array"
           },
           "authors": {
             "description": "On an audiobook or ebook card in a catalog browse listing: up to three author names in credit order, the names the book's detail page lists under authors. Absent for other types, on other listings, and when the book credits no author",
@@ -67689,6 +67728,19 @@
             "format": "date",
             "type": "string"
           },
+          "artists": {
+            "description": "On a music album card in a catalog browse listing: the names the album is credited to as album artist, which for a compilation is Various Artists. Absent for other types, on other listings, and when the album credits no album artist",
+            "examples": [
+              [
+                "Tom Waits"
+              ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "type": "array"
+          },
           "authors": {
             "description": "On an audiobook or ebook card in a catalog browse listing: up to three author names in credit order, the names the book's detail page lists under authors. Absent for other types, on other listings, and when the book credits no author",
             "examples": [
@@ -68142,6 +68194,19 @@
             "description": "An episode's air date, YYYY-MM-DD. An episode card carries it when episode_labels is air_date",
             "format": "date",
             "type": "string"
+          },
+          "artists": {
+            "description": "On a music album card in a catalog browse listing: the names the album is credited to as album artist, which for a compilation is Various Artists. Absent for other types, on other listings, and when the album credits no album artist",
+            "examples": [
+              [
+                "Tom Waits"
+              ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "type": "array"
           },
           "authors": {
             "description": "On an audiobook or ebook card in a catalog browse listing: up to three author names in credit order, the names the book's detail page lists under authors. Absent for other types, on other listings, and when the book credits no author",

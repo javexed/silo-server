@@ -29177,6 +29177,13 @@ export interface components {
        */
       air_date?: string;
       /**
+       * @description On a music album card in a catalog browse listing: the names the album is credited to as album artist, which for a compilation is Various Artists. Absent for other types, on other listings, and when the album credits no album artist
+       * @example [
+       *       "Tom Waits"
+       *     ]
+       */
+      artists?: string[];
+      /**
        * @description On an audiobook or ebook card in a catalog browse listing: up to three author names in credit order, the names the book's detail page lists under authors. Absent for other types, on other listings, and when the book credits no author
        * @example [
        *       "Frank Herbert"
@@ -29407,6 +29414,13 @@ export interface components {
       air_date?: string;
       air_time?: string;
       air_timezone?: string;
+      /**
+       * @description On a music album card in a catalog browse listing: the names the album is credited to as album artist, which for a compilation is Various Artists. Absent for other types, on other listings, and when the album credits no album artist
+       * @example [
+       *       "Tom Waits"
+       *     ]
+       */
+      artists?: string[];
       audiobook?: components["schemas"]["AudiobookDetailExtension"];
       /**
        * @description On an audiobook or ebook card in a catalog browse listing: up to three author names in credit order, the names the book's detail page lists under authors. Absent for other types, on other listings, and when the book credits no author
@@ -33338,6 +33352,13 @@ export interface components {
        * @description An episode's air date, YYYY-MM-DD. An episode card carries it when episode_labels is air_date
        */
       air_date?: string;
+      /**
+       * @description On a music album card in a catalog browse listing: the names the album is credited to as album artist, which for a compilation is Various Artists. Absent for other types, on other listings, and when the album credits no album artist
+       * @example [
+       *       "Tom Waits"
+       *     ]
+       */
+      artists?: string[];
       /**
        * @description On an audiobook or ebook card in a catalog browse listing: up to three author names in credit order, the names the book's detail page lists under authors. Absent for other types, on other listings, and when the book credits no author
        * @example [
@@ -43514,6 +43535,13 @@ export interface components {
        */
       air_date?: string;
       /**
+       * @description On a music album card in a catalog browse listing: the names the album is credited to as album artist, which for a compilation is Various Artists. Absent for other types, on other listings, and when the album credits no album artist
+       * @example [
+       *       "Tom Waits"
+       *     ]
+       */
+      artists?: string[];
+      /**
        * @description On an audiobook or ebook card in a catalog browse listing: up to three author names in credit order, the names the book's detail page lists under authors. Absent for other types, on other listings, and when the book credits no author
        * @example [
        *       "Frank Herbert"
@@ -43764,6 +43792,13 @@ export interface components {
        * @description An episode's air date, YYYY-MM-DD. An episode card carries it when episode_labels is air_date
        */
       air_date?: string;
+      /**
+       * @description On a music album card in a catalog browse listing: the names the album is credited to as album artist, which for a compilation is Various Artists. Absent for other types, on other listings, and when the album credits no album artist
+       * @example [
+       *       "Tom Waits"
+       *     ]
+       */
+      artists?: string[];
       /**
        * @description On an audiobook or ebook card in a catalog browse listing: up to three author names in credit order, the names the book's detail page lists under authors. Absent for other types, on other listings, and when the book credits no author
        * @example [

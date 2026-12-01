@@ -107,10 +107,12 @@ func (h *CatalogHandler) catalogItemResponses(ctx context.Context, v ItemViewer,
 		episodeMetadata  map[string]episodeBrowseMetadata
 		playTargets      map[string]string
 		authors          map[string][]string
+		artists          map[string][]string
 		positions        map[string]userstore.WatchProgress
 	)
 	var enrichWG sync.WaitGroup
 	enrichWG.Go(func() { authors = h.itemsH.listBookAuthors(ctx, resultItems) })
+	enrichWG.Go(func() { artists = h.itemsH.listAlbumArtists(ctx, resultItems) })
 	enrichWG.Go(func() { positions = h.itemsH.listInProgressPositions(ctx, v, resultItems) })
 	enrichWG.Add(5)
 	go func() {
@@ -191,6 +193,7 @@ func (h *CatalogHandler) catalogItemResponses(ctx context.Context, v ItemViewer,
 		resp.LogoURL = imageURLs[item.ContentID].logoURL
 		resp.SortMetrics = sortMetrics[item.ContentID]
 		resp.Authors = authors[item.ContentID]
+		resp.Artists = artists[item.ContentID]
 		// A card is finished or partway, never both: played wins, as on a
 		// book page's related rows.
 		if p, ok := positions[item.ContentID]; ok && (resp.UserState == nil || !resp.UserState.Played) {
