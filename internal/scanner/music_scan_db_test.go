@@ -199,3 +199,40 @@ func TestMusicScanDropsTrackRowOfFileRetaggedToAnotherAlbum(t *testing.T) {
 		t.Fatalf("last track retagged: the album has %d track rows and the library %d without a file, want 0 and 0", ofAlbum, fileless)
 	}
 }
+
+// A music scan adopts only music albums. A podcast show cataloged over the
+// same folder, as a library whose type was changed in the database would
+// have, is not rewritten as an album under the show's content ID, which the
+// show's favorites and history hang on. The show has lost its file to the
+// album, so the scan may remove it as it removes any item without files.
+func TestMusicScanLeavesItemsOfOtherTypesAlone(t *testing.T) {
+	f := newTrackLibraryFixture(t, "podcasts")
+	episode := f.addEpisode(t, "Show", "01 Pilot.mp3", "Show", "Pilot", "1")
+	requireCounts(t, "podcast scan", f.scanFolder(t), 1, 0, 0, 0)
+	show := f.fileRow(t, episode)
+	if show.itemType != "podcast" {
+		t.Fatalf("podcast scan: the file is in an item of type %q, want podcast", show.itemType)
+	}
+
+	f.folder.Type = "music"
+	if _, err := f.pool.Exec(context.Background(),
+		`UPDATE media_folders SET type = 'music' WHERE id = $1`, f.folder.ID); err != nil {
+		t.Fatalf("change library type: %v", err)
+	}
+	f.scanFolder(t)
+
+	track := f.fileRow(t, episode)
+	if track.itemType != "music_album" || track.contentID == show.contentID {
+		t.Fatalf("music scan: the file is in item %q of type %q, want a music album other than the show %q",
+			track.contentID, track.itemType, show.contentID)
+	}
+	var rewritten bool
+	if err := f.pool.QueryRow(context.Background(),
+		`SELECT EXISTS (SELECT 1 FROM media_items WHERE content_id = $1 AND type <> 'podcast')`,
+		show.contentID).Scan(&rewritten); err != nil {
+		t.Fatalf("load the show: %v", err)
+	}
+	if rewritten {
+		t.Fatal("music scan: the show's item is no longer a podcast")
+	}
+}

@@ -17,6 +17,7 @@ import (
 	"github.com/Silo-Server/silo-server/internal/adminjob"
 	"github.com/Silo-Server/silo-server/internal/catalog"
 	"github.com/Silo-Server/silo-server/internal/ctxerr"
+	"github.com/Silo-Server/silo-server/internal/librarykind"
 	"github.com/Silo-Server/silo-server/internal/metadata"
 	"github.com/Silo-Server/silo-server/internal/models"
 	"github.com/Silo-Server/silo-server/internal/notifications"
@@ -314,6 +315,11 @@ func (h *LibraryHandler) UpdateLibrary(ctx context.Context, id, userID int, req 
 	libraryType := oldFolder.Type
 	if req.Type != nil {
 		libraryType = *req.Type
+	}
+	// A music scan catalogs the same files as an audiobook or podcast scan
+	// into items of another shape, so neither can take over the other's.
+	if librarykind.IsMusic(libraryType) != librarykind.IsMusic(oldFolder.Type) {
+		return LibraryView{}, fieldError("type", "A library's type cannot be changed to or from music; create a new library instead")
 	}
 	if err := validateBoxSetUpdate(libraryType, oldFolder.BoxSetsEnabled, &req); err != nil {
 		return LibraryView{}, err

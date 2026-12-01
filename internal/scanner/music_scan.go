@@ -413,9 +413,9 @@ func (s *Scanner) writeMusicAlbumFolder(ctx context.Context, folder *models.Medi
 // other form as well, and keeps its item, favorites and history. taken holds
 // the items this folder's other albums already use.
 func (s *Scanner) findOrCreateMusicAlbumTx(ctx context.Context, tx pgx.Tx, folderID int, folderPath string, album parsedMusicAlbum, taken []string) (string, bool, error) {
-	existingID, err := s.fileRepo.FindContentIDByRootPathTx(ctx, tx, folderID, album.RootPath, musicAlbumItemType)
+	existingID, err := s.findMusicAlbumByRootPathTx(ctx, tx, folderID, album.RootPath)
 	if err != nil {
-		return "", false, fmt.Errorf("find album by root path: %w", err)
+		return "", false, err
 	}
 	if existingID == "" {
 		existingID, err = s.findMusicAlbumUnderOtherRootTx(ctx, tx, folderID, folderPath, album)
@@ -444,14 +444,38 @@ func (s *Scanner) findOrCreateMusicAlbumTx(ctx context.Context, tx pgx.Tx, folde
 	return id, true, nil
 }
 
+// findMusicAlbumByRootPathTx returns the content_id of the music album linked
+// to rootPath, or "" when there is none. The shared lookup prefers an item of
+// the type it is given and falls back to any other, and matches files below
+// rootPath that have no root path of their own: an audiobook or a podcast
+// show over the same files is never taken for an album, which would rewrite
+// it as one.
+func (s *Scanner) findMusicAlbumByRootPathTx(ctx context.Context, tx pgx.Tx, folderID int, rootPath string) (string, error) {
+	contentID, err := s.fileRepo.FindContentIDByRootPathTx(ctx, tx, folderID, rootPath, musicAlbumItemType)
+	if err != nil {
+		return "", fmt.Errorf("find album by root path: %w", err)
+	}
+	if contentID == "" {
+		return "", nil
+	}
+	item, err := s.itemRepo.GetByIDTx(ctx, tx, contentID)
+	if err != nil {
+		return "", fmt.Errorf("load album %s: %w", contentID, err)
+	}
+	if item.Type != musicAlbumItemType {
+		return "", nil
+	}
+	return contentID, nil
+}
+
 // findMusicAlbumUnderOtherRootTx looks the album up under the root path it
 // had while its folder held one album if it now holds several, and the other
 // way round. It returns "" when no item is there.
 func (s *Scanner) findMusicAlbumUnderOtherRootTx(ctx context.Context, tx pgx.Tx, folderID int, folderPath string, album parsedMusicAlbum) (string, error) {
 	shared := album.RootPath != folderPath
-	otherID, err := s.fileRepo.FindContentIDByRootPathTx(ctx, tx, folderID, musicAlbumRootPath(folderPath, album.Key, !shared), musicAlbumItemType)
+	otherID, err := s.findMusicAlbumByRootPathTx(ctx, tx, folderID, musicAlbumRootPath(folderPath, album.Key, !shared))
 	if err != nil {
-		return "", fmt.Errorf("find album by root path: %w", err)
+		return "", err
 	}
 	if otherID == "" || !shared {
 		return otherID, nil
@@ -475,11 +499,12 @@ func (s *Scanner) updateMusicAlbumTx(ctx context.Context, tx pgx.Tx, contentID s
 		return fmt.Errorf("load existing album %s: %w", contentID, err)
 	}
 	sortTitle := titleutil.DeriveDefaultSortTitle(album.Title)
-	if existing.Type == musicAlbumItemType && existing.Title == album.Title &&
-		existing.SortTitle == sortTitle && existing.Year == album.Year {
+	if existing.Type != musicAlbumItemType {
+		return fmt.Errorf("item %s is a %s, not a music album", contentID, existing.Type)
+	}
+	if existing.Title == album.Title && existing.SortTitle == sortTitle && existing.Year == album.Year {
 		return nil
 	}
-	existing.Type = musicAlbumItemType
 	existing.Title = album.Title
 	existing.SortTitle = sortTitle
 	existing.Year = album.Year

@@ -97,11 +97,15 @@ export function GeneralFields({
   posterSlot?: ReactNode;
 }) {
   const t = useT();
-  // The music type is offered once the server says it catalogs music; a
-  // library that already has the type keeps showing it.
+  // The music type is offered for a new library once the server says it
+  // catalogs music. The server refuses a change to or from music, so an
+  // existing library is offered only the types it can become.
   const { data: capabilities } = useLibraryCapabilities();
-  const libraryTypes = LIBRARY_TYPES.filter(
-    ({ value }) => value !== "music" || capabilities?.music === true || form.type === "music",
+  const existingType = form.library?.type;
+  const libraryTypes = LIBRARY_TYPES.filter(({ value }) =>
+    existingType === undefined
+      ? value !== "music" || capabilities?.music === true
+      : (value === "music") === (existingType === "music"),
   );
   return (
     <div className="space-y-5">

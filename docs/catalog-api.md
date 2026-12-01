@@ -768,6 +768,12 @@ A client finds out whether the server has music libraries from `music` on
 `getUserLibraryCapabilities`; an administrator client reads the same from
 `music` on `getLibraryCapabilities` before offering the `music` library type.
 
+A library is a music library from its creation: `updateLibrary` refuses a
+`type` that changes a library to or from `music` with a validation problem on
+`body.type`. A music scan and an audiobook or podcast scan catalog the same
+files into different items, so a change would leave the library's existing
+items without files.
+
 ## Episode ratings
 
 Each episode in `listSeasonEpisodes` and `listCatalogItemEpisodes` carries
