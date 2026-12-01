@@ -140009,6 +140009,24 @@
       "value": "\u200F\u202EAlbum\u202C"
     }
   ],
+  "web.music.liked.empty": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESongs you like show up here.\u202C"
+    }
+  ],
+  "web.music.liked.loadFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECouldn’t load your liked songs\u202C"
+    }
+  ],
+  "web.music.liked.title": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ELiked songs\u202C"
+    }
+  ],
   "web.music.player.backToPlayer": [
     {
       "type": 0,
@@ -140207,10 +140225,262 @@
       "value": "\u200F\u202EThis server is not accepting playback requests right now.\u202C"
     }
   ],
+  "web.music.playlist.addAlbumTo": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EAdd album to playlist\u202C"
+    }
+  ],
+  "web.music.playlist.addFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECouldn’t add to the playlist\u202C"
+    }
+  ],
+  "web.music.playlist.addTo": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EAdd to playlist\u202C"
+    }
+  ],
+  "web.music.playlist.addToDescription": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EChoose a playlist for \u202C"
+    },
+    {
+      "type": 1,
+      "value": "title"
+    },
+    {
+      "type": 0,
+      "value": "\u202E, or make a new one.\u202C"
+    }
+  ],
+  "web.music.playlist.added": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "\u200F\u202EAdded \u202C"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": "\u202E track to \u202C"
+            },
+            {
+              "type": 1,
+              "value": "name"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "\u200F\u202EAdded \u202C"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": "\u202E tracks to \u202C"
+            },
+            {
+              "type": 1,
+              "value": "name"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.music.playlist.alreadyIn": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EAlready in \u202C"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
+  "web.music.playlist.create": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECreate\u202C"
+    }
+  ],
+  "web.music.playlist.dragHandle": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EReorder \u202C"
+    },
+    {
+      "type": 1,
+      "value": "title"
+    }
+  ],
+  "web.music.playlist.empty": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThis playlist has no tracks yet. Add some from a track’s menu.\u202C"
+    }
+  ],
+  "web.music.playlist.kind": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPlaylist\u202C"
+    }
+  ],
+  "web.music.playlist.loadFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECouldn’t load your playlists\u202C"
+    }
+  ],
+  "web.music.playlist.loadFailedTitle": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECouldn’t load this playlist\u202C"
+    }
+  ],
+  "web.music.playlist.loading": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ELoading playlists…\u202C"
+    }
+  ],
+  "web.music.playlist.nameLabel": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EName\u202C"
+    }
+  ],
+  "web.music.playlist.newLabel": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENew playlist\u202C"
+    }
+  ],
+  "web.music.playlist.none": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EYou have no playlists yet.\u202C"
+    }
+  ],
+  "web.music.playlist.notFoundBody": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EIt may have been deleted, or it isn’t shared with this profile.\u202C"
+    }
+  ],
+  "web.music.playlist.notFoundTitle": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPlaylist not found\u202C"
+    }
+  ],
+  "web.music.playlist.remove": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERemove from playlist\u202C"
+    }
+  ],
+  "web.music.playlist.removeFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECouldn’t remove the track\u202C"
+    }
+  ],
+  "web.music.playlist.rename": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERename\u202C"
+    }
+  ],
+  "web.music.playlist.renameFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECouldn’t rename the playlist\u202C"
+    }
+  ],
+  "web.music.playlist.renameTitle": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERename playlist\u202C"
+    }
+  ],
+  "web.music.playlist.reorderFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECouldn’t save the new order\u202C"
+    }
+  ],
+  "web.music.playlist.tracksLoadFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECouldn’t load this playlist’s tracks\u202C"
+    }
+  ],
   "web.music.search.artists": [
     {
       "type": 0,
       "value": "\u200F\u202EArtists\u202C"
+    }
+  ],
+  "web.music.search.tracks": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ETracks\u202C"
+    }
+  ],
+  "web.music.track.goToAlbum": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EGo to album\u202C"
+    }
+  ],
+  "web.music.track.like": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ELike \u202C"
+    },
+    {
+      "type": 1,
+      "value": "title"
+    }
+  ],
+  "web.music.track.likeTitle": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ELike\u202C"
+    }
+  ],
+  "web.music.track.moreFor": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EMore for \u202C"
+    },
+    {
+      "type": 1,
+      "value": "title"
+    }
+  ],
+  "web.music.track.unlikeTitle": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERemove from Liked songs\u202C"
     }
   ],
   "web.notifications.inbox.dayOlder": [

@@ -23,6 +23,7 @@ export function CollectionPosterCard({
   menu,
   handle,
   pinnable = true,
+  href: hrefOverride,
 }: {
   collection: LibraryTabCollection;
   kind: "regular" | "user_collections";
@@ -40,6 +41,8 @@ export function CollectionPosterCard({
   handle?: ReactNode;
   /** A server collection's card offers to pin it to the sidebar. */
   pinnable?: boolean;
+  /** Where the card opens, when not the collection's catalog view: a playlist's page. */
+  href?: string;
 }) {
   const t = useT();
   const { loaded, onLoad, onError } = useImageLoaded(collection.poster_url);
@@ -49,7 +52,7 @@ export function CollectionPosterCard({
 
   const isUserCollection = kind === "user_collections";
   const showPin = pinnable && !isUserCollection && libraryId !== undefined;
-  const href = buildCollectionCatalogHref(collection, isUserCollection, libraryId);
+  const href = hrefOverride ?? buildCollectionCatalogHref(collection, isUserCollection, libraryId);
   // A card with its own meta line draws it below the link instead.
   let subline: ReactNode = null;
   if (ownerName) {

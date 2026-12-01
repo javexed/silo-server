@@ -1,5 +1,6 @@
 import { Maximize2, X } from "lucide-react";
 import DefaultArtwork from "@/components/DefaultArtwork";
+import { TrackLikeButton } from "@/components/music/TrackActions";
 import { useRootHeightProperty } from "@/hooks/useRootHeightProperty";
 import { useT } from "@/i18n";
 import type { MusicTrack } from "@/lib/music/tracks";
@@ -129,6 +130,7 @@ export function MusicMiniBar({
               onMutedChange={playback.setMuted}
             />
           </div>
+          <TrackLikeButton track={track} className="max-sm:hidden" />
           <button
             type="button"
             onClick={onClose}

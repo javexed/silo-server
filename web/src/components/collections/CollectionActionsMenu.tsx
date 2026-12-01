@@ -133,7 +133,8 @@ export function CollectionActionsMenu({
   placement = "poster",
 }: {
   name: string;
-  onEdit: () => void;
+  /** Opens the collection's editor; left out for a playlist, which has none. */
+  onEdit?: () => void;
   openIn?: OpenInLibraries;
   sync?: { onSync: () => void; syncing: boolean };
   addRow?: AddAsRow;
@@ -145,14 +146,15 @@ export function CollectionActionsMenu({
   placement?: "poster" | "row";
 }) {
   const t = useT();
-  const items: ActionMenuItem[] = [
-    {
+  const items: ActionMenuItem[] = [];
+  if (onEdit) {
+    items.push({
       key: "edit",
       label: t("web.collections.admin.editCollection"),
       icon: Pencil,
       onSelect: onEdit,
-    },
-  ];
+    });
+  }
   if (openIn && openIn.libraries.length > 0) items.push(openInItem(t, openIn));
   if (sync) {
     items.push({

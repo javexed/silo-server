@@ -43,6 +43,8 @@ function buildAllUserCollectionOptions(
   const collections: CollectionOption[] = [];
 
   for (const collection of userCollections ?? []) {
+    // A playlist holds tracks, not titles a row or a picker could show.
+    if (collection.collection_type === "playlist") continue;
     collections.push({
       id: collection.id,
       title: collection.name,

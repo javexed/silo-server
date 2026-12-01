@@ -80,6 +80,8 @@ export const catalogKeys = {
   musicArtists: (libraryId: number, sort: string, search: string) =>
     ["catalog", "musicArtists", libraryId, sort, search] as const,
   musicArtist: (personId: string) => ["catalog", "musicArtist", personId] as const,
+  /** The acting profile's favorite tracks, newest first. */
+  likedTracks: () => ["catalog", "musicTracks", "liked"] as const,
   itemEpisodes: (id: string, libraryId?: number) =>
     ["catalog", "items", id, "episodes", libraryId ?? "default"] as const,
   seriesSeasons: (seriesId: string, libraryId?: number) =>
@@ -141,6 +143,8 @@ export const collectionKeys = {
   list: () => ["collections", "list"] as const,
   server: () => ["collections", "server"] as const,
   items: (collectionId: string) => ["collections", "items", collectionId] as const,
+  /** A playlist's tracks in playlist order. */
+  tracks: (collectionId: string) => ["collections", "tracks", collectionId] as const,
   /** The list, each own manual collection marked with whether it holds the title. */
   containing: (contentId: string) => ["collections", "containing", contentId] as const,
   /** Every title page's collections row. */

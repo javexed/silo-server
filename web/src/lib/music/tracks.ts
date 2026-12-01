@@ -1,9 +1,11 @@
 import type { EpisodeListItem, ItemDetail } from "@/api/types";
+import type { components } from "@/api/v2/schema";
 
 /** One playable track of a music album, with what the player shows for it. */
 export interface MusicTrack {
   /** The track's own content id (an episode of the album). */
   contentId: string;
+  /** The file the track plays; 0 when the viewer can play none of its files. */
   fileId: number;
   title: string;
   /** The track's artist, or the album artist when the file names none. */
@@ -89,4 +91,32 @@ export function albumQueue(
 export function buildMusicArtistHref(personId: string, libraryId?: number): string {
   const base = `/music/artists/${encodeURIComponent(personId)}`;
   return libraryId ? `${base}?libraryId=${libraryId}` : base;
+}
+
+/** A track as listMusicTracks and listCollectionTracks answer it. */
+export function musicTrackFromV2(track: components["schemas"]["MusicTrack"]): MusicTrack {
+  return {
+    contentId: track.track_id,
+    fileId: Number(track.file_id ?? 0),
+    title: track.title,
+    artist: track.artist || undefined,
+    albumId: track.album_id,
+    albumTitle: track.album_title,
+    libraryId: track.library_id ? Number(track.library_id) : undefined,
+    disc: track.disc_number,
+    number: track.track_number,
+    durationSeconds: track.duration_seconds ?? 0,
+    posterUrl: track.poster_url || undefined,
+    posterThumbhash: track.poster_thumbhash || undefined,
+  };
+}
+
+/** The tracks of a list the player can queue: those with a file to play. */
+export function playableTracks(tracks: readonly MusicTrack[]): MusicTrack[] {
+  return tracks.filter((track) => track.fileId > 0);
+}
+
+/** A track of `queue` picked at random, for a shuffle to start on. */
+export function randomTrackIndex(queue: readonly MusicTrack[]): number {
+  return Math.floor(Math.random() * queue.length);
 }

@@ -108,6 +108,8 @@ const EbookReader = lazy(() => import("@/pages/EbookReader"));
 const PersonDetail = lazy(importPersonDetail);
 const BoxSetPage = lazy(() => import("@/pages/BoxSetPage"));
 const MusicArtist = lazy(() => import("@/pages/MusicArtist"));
+const MusicLikedSongs = lazy(() => import("@/pages/MusicLikedSongs"));
+const MusicPlaylist = lazy(() => import("@/pages/MusicPlaylist"));
 const Collections = lazy(importCollections);
 const CollectionEditorPage = lazy(() => import("@/pages/CollectionEditorPage"));
 const Notifications = lazy(() => import("@/pages/Notifications"));
@@ -760,6 +762,8 @@ function AppRoutes() {
                           <Route path="/person/:id" element={<PersonDetail />} />
                           <Route path="/box-sets/:id" element={<BoxSetPage />} />
                           <Route path="/music/artists/:id" element={<MusicArtist />} />
+                          <Route path="/music/playlists/:id" element={<MusicPlaylist />} />
+                          <Route path="/music/liked" element={<MusicLikedSongs />} />
                           <Route path="/rooms" element={<WatchPartyHub />} />
                           <Route path="/rooms/:roomId" element={<WatchTogetherRoomPage />} />
                           <Route

@@ -10,6 +10,7 @@ import {
   CollectionMetaLine,
   type SyncAttention,
 } from "@/components/collections/editor/CollectionMetaLine";
+import { buildPlaylistHref, isPlaylist } from "@/hooks/queries/musicTracks";
 import { collectionKindLabel, collectionKindOf } from "@/lib/collections/types";
 import { useT, type Translate } from "@/i18n";
 
@@ -25,10 +26,16 @@ export function SharedCards({
         collection={posterOf(collection)}
         kind="user_collections"
         ownerName={owner}
+        href={playlistHref(collection)}
         meta={<CardMeta collection={collection} />}
       />
     </li>
   ));
+}
+
+/** A playlist opens its own page; any other collection its catalog view. */
+function playlistHref(collection: Collection): string | undefined {
+  return isPlaylist(collection) ? buildPlaylistHref(collection.id) : undefined;
 }
 
 /** A personal collection in the shape the poster card draws. */
@@ -64,8 +71,16 @@ function CardMeta({ collection, syncing = false }: { collection: Collection; syn
   return (
     <CollectionMetaLine
       className="text-xs"
-      typeLabel={collectionKindLabel(collectionKindOf(collection.collection_type))}
-      itemCount={collection.item_count ?? 0}
+      {...(isPlaylist(collection)
+        ? {
+            // A playlist counts tracks, not titles.
+            typeLabel: t("web.music.playlist.kind"),
+            extra: t("web.music.album.trackCount", { count: collection.item_count ?? 0 }),
+          }
+        : {
+            typeLabel: collectionKindLabel(collectionKindOf(collection.collection_type)),
+            itemCount: collection.item_count ?? 0,
+          })}
       attention={syncAttention(t, collection, syncing)}
     />
   );
@@ -125,6 +140,7 @@ export function SortableCollectionCard({
       <CollectionPosterCard
         collection={posterOf(collection)}
         kind="user_collections"
+        href={playlistHref(collection)}
         meta={<CardMeta collection={collection} syncing={syncing} />}
         tag={
           collection.is_shared ? (

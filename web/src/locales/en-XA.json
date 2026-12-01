@@ -144965,6 +144965,24 @@
       "value": "⟦Åļƀûɱ~~⟧"
     }
   ],
+  "web.music.liked.empty": [
+    {
+      "type": 0,
+      "value": "⟦Šöñĝš ýöû ļîķé šĥöŵ ûþ ĥéŕé.~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.liked.loadFailed": [
+    {
+      "type": 0,
+      "value": "⟦Çöûļđñ’ţ ļöåđ ýöûŕ ļîķéđ šöñĝš~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.liked.title": [
+    {
+      "type": 0,
+      "value": "⟦Ļîķéđ šöñĝš~~~~~⟧"
+    }
+  ],
   "web.music.player.backToPlayer": [
     {
       "type": 0,
@@ -145167,10 +145185,286 @@
       "value": "⟦Ţĥîš šéŕṽéŕ îš ñöţ åççéþţîñĝ þļåýƀåçķ ŕéǫûéšţš ŕîĝĥţ ñöŵ.~~~~~~~~~~~~~~~~~~~~~~~⟧"
     }
   ],
+  "web.music.playlist.addAlbumTo": [
+    {
+      "type": 0,
+      "value": "⟦Åđđ åļƀûɱ ţö þļåýļîšţ~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.playlist.addFailed": [
+    {
+      "type": 0,
+      "value": "⟦Çöûļđñ’ţ åđđ ţö ţĥé þļåýļîšţ~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.playlist.addTo": [
+    {
+      "type": 0,
+      "value": "⟦Åđđ ţö þļåýļîšţ~~~~~~⟧"
+    }
+  ],
+  "web.music.playlist.addToDescription": [
+    {
+      "type": 0,
+      "value": "⟦Çĥööšé å þļåýļîšţ ƒöŕ "
+    },
+    {
+      "type": 1,
+      "value": "title"
+    },
+    {
+      "type": 0,
+      "value": ", öŕ ɱåķé å ñéŵ öñé.~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.playlist.added": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "⟦Åđđéđ "
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " ţŕåçķ ţö "
+            },
+            {
+              "type": 1,
+              "value": "name"
+            },
+            {
+              "type": 0,
+              "value": "~~~~~~~⟧"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "⟦Åđđéđ "
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " ţŕåçķš ţö "
+            },
+            {
+              "type": 1,
+              "value": "name"
+            },
+            {
+              "type": 0,
+              "value": "~~~~~~~⟧"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.music.playlist.alreadyIn": [
+    {
+      "type": 0,
+      "value": "⟦Åļŕéåđý îñ "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "~~~~~⟧"
+    }
+  ],
+  "web.music.playlist.create": [
+    {
+      "type": 0,
+      "value": "⟦Çŕéåţé~~~⟧"
+    }
+  ],
+  "web.music.playlist.dragHandle": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéöŕđéŕ "
+    },
+    {
+      "type": 1,
+      "value": "title"
+    },
+    {
+      "type": 0,
+      "value": "~~~~⟧"
+    }
+  ],
+  "web.music.playlist.empty": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥîš þļåýļîšţ ĥåš ñö ţŕåçķš ýéţ. Åđđ šöɱé ƒŕöɱ å ţŕåçķ’š ɱéñû.~~~~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.playlist.kind": [
+    {
+      "type": 0,
+      "value": "⟦Þļåýļîšţ~~~~⟧"
+    }
+  ],
+  "web.music.playlist.loadFailed": [
+    {
+      "type": 0,
+      "value": "⟦Çöûļđñ’ţ ļöåđ ýöûŕ þļåýļîšţš~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.playlist.loadFailedTitle": [
+    {
+      "type": 0,
+      "value": "⟦Çöûļđñ’ţ ļöåđ ţĥîš þļåýļîšţ~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.playlist.loading": [
+    {
+      "type": 0,
+      "value": "⟦Ļöåđîñĝ þļåýļîšţš…~~~~~~~~⟧"
+    }
+  ],
+  "web.music.playlist.nameLabel": [
+    {
+      "type": 0,
+      "value": "⟦Ñåɱé~~⟧"
+    }
+  ],
+  "web.music.playlist.newLabel": [
+    {
+      "type": 0,
+      "value": "⟦Ñéŵ þļåýļîšţ~~~~~⟧"
+    }
+  ],
+  "web.music.playlist.none": [
+    {
+      "type": 0,
+      "value": "⟦Ýöû ĥåṽé ñö þļåýļîšţš ýéţ.~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.playlist.notFoundBody": [
+    {
+      "type": 0,
+      "value": "⟦Îţ ɱåý ĥåṽé ƀééñ đéļéţéđ, öŕ îţ îšñ’ţ šĥåŕéđ ŵîţĥ ţĥîš þŕöƒîļé.~~~~~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.playlist.notFoundTitle": [
+    {
+      "type": 0,
+      "value": "⟦Þļåýļîšţ ñöţ ƒöûñđ~~~~~~~~⟧"
+    }
+  ],
+  "web.music.playlist.remove": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéɱöṽé ƒŕöɱ þļåýļîšţ~~~~~~~~⟧"
+    }
+  ],
+  "web.music.playlist.removeFailed": [
+    {
+      "type": 0,
+      "value": "⟦Çöûļđñ’ţ ŕéɱöṽé ţĥé ţŕåçķ~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.playlist.rename": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéñåɱé~~~⟧"
+    }
+  ],
+  "web.music.playlist.renameFailed": [
+    {
+      "type": 0,
+      "value": "⟦Çöûļđñ’ţ ŕéñåɱé ţĥé þļåýļîšţ~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.playlist.renameTitle": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéñåɱé þļåýļîšţ~~~~~~⟧"
+    }
+  ],
+  "web.music.playlist.reorderFailed": [
+    {
+      "type": 0,
+      "value": "⟦Çöûļđñ’ţ šåṽé ţĥé ñéŵ öŕđéŕ~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.playlist.tracksLoadFailed": [
+    {
+      "type": 0,
+      "value": "⟦Çöûļđñ’ţ ļöåđ ţĥîš þļåýļîšţ’š ţŕåçķš~~~~~~~~~~~~~~~⟧"
+    }
+  ],
   "web.music.search.artists": [
     {
       "type": 0,
       "value": "⟦Åŕţîšţš~~~⟧"
+    }
+  ],
+  "web.music.search.tracks": [
+    {
+      "type": 0,
+      "value": "⟦Ţŕåçķš~~~⟧"
+    }
+  ],
+  "web.music.track.goToAlbum": [
+    {
+      "type": 0,
+      "value": "⟦Ĝö ţö åļƀûɱ~~~~~⟧"
+    }
+  ],
+  "web.music.track.like": [
+    {
+      "type": 0,
+      "value": "⟦Ļîķé "
+    },
+    {
+      "type": 1,
+      "value": "title"
+    },
+    {
+      "type": 0,
+      "value": "~~⟧"
+    }
+  ],
+  "web.music.track.likeTitle": [
+    {
+      "type": 0,
+      "value": "⟦Ļîķé~~⟧"
+    }
+  ],
+  "web.music.track.moreFor": [
+    {
+      "type": 0,
+      "value": "⟦Ṁöŕé ƒöŕ "
+    },
+    {
+      "type": 1,
+      "value": "title"
+    },
+    {
+      "type": 0,
+      "value": "~~~~⟧"
+    }
+  ],
+  "web.music.track.unlikeTitle": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéɱöṽé ƒŕöɱ Ļîķéđ šöñĝš~~~~~~~~~~⟧"
     }
   ],
   "web.notifications.inbox.dayOlder": [

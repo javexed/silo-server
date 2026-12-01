@@ -1,6 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { ChevronDown, Volume2 } from "lucide-react";
 import DefaultArtwork from "@/components/DefaultArtwork";
+import { TrackLikeButton, TrackMenu } from "@/components/music/TrackActions";
 import ViewTransitionLink from "@/components/ViewTransitionLink";
 import { numberText, useT } from "@/i18n";
 import { buildItemHref } from "@/lib/mediaNavigation";
@@ -98,12 +99,16 @@ export function NowPlaying({ track, playback, queue, onCollapse }: NowPlayingPro
           </div>
 
           <div className="space-y-1">
-            <h1
-              dir="auto"
-              className="text-2xl leading-tight font-extrabold tracking-[-0.025em] text-balance sm:text-[1.75rem]"
-            >
-              {track.title}
-            </h1>
+            <div className="flex items-start gap-1">
+              <h1
+                dir="auto"
+                className="min-w-0 flex-1 text-2xl leading-tight font-extrabold tracking-[-0.025em] text-balance sm:text-[1.75rem]"
+              >
+                {track.title}
+              </h1>
+              <TrackLikeButton track={track} />
+              <TrackMenu track={track} onNavigate={onCollapse} />
+            </div>
             {track.artist && (
               <p dir="auto" className="text-foreground/80 text-base">
                 {track.artist}

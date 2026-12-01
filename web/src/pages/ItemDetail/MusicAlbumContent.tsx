@@ -1,8 +1,10 @@
-import { useMemo } from "react";
-import { Heart, Pause, Play, Shuffle, Volume2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Heart, ListPlus, Pause, Play, Shuffle, Volume2 } from "lucide-react";
 import type { EpisodeListItem, ItemDetail } from "@/api/types";
 import { loadErrorDescription } from "@/components/loadErrorDescription";
 import MediaCardArtwork from "@/components/MediaCardArtwork";
+import AddToPlaylistDialog from "@/components/music/AddToPlaylistDialog";
+import { TrackLikeButton, TrackMenu } from "@/components/music/TrackActions";
 import PageBack from "@/components/PageBack";
 import PageUnavailable from "@/components/PageUnavailable";
 import ViewTransitionLink from "@/components/ViewTransitionLink";
@@ -20,6 +22,7 @@ import {
   isPlayableTrack,
   trackDurationSeconds,
   type MusicDisc,
+  type MusicTrack,
 } from "@/lib/music/tracks";
 import { cn } from "@/lib/utils";
 import { useMusicPlaybackController } from "@/pages/music/player/musicPlaybackContext";
@@ -31,12 +34,15 @@ const SKELETON_ROWS = 8;
 
 function TrackRow({
   track,
+  queued,
   showArtist,
   current,
   playing,
   onPlay,
 }: {
   track: EpisodeListItem;
+  /** The track as the player queues it; absent when it has no file to play. */
+  queued?: MusicTrack;
   showArtist: boolean;
   current: boolean;
   playing: boolean;
@@ -46,17 +52,19 @@ function TrackRow({
   const playable = isPlayableTrack(track);
   const seconds = trackDurationSeconds(track);
   return (
-    <li>
+    <li
+      className={cn(
+        "flex items-center rounded-lg transition-colors",
+        current ? "bg-primary/15 hover:bg-primary/20" : playable && "hover:bg-muted/50",
+      )}
+    >
       <button
         type="button"
         onClick={onPlay}
         disabled={!playable}
         aria-current={current ? "true" : undefined}
         title={playable ? undefined : t("web.music.album.trackUnavailable")}
-        className={cn(
-          "grid w-full grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-3 py-2.5 text-start transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-          current ? "bg-primary/15 hover:bg-primary/20" : "enabled:hover:bg-muted/50",
-        )}
+        className="grid min-w-0 flex-1 grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-3 py-2.5 text-start disabled:cursor-not-allowed disabled:opacity-50"
       >
         <span
           className={cn(
@@ -86,6 +94,12 @@ function TrackRow({
           </span>
         )}
       </button>
+      {queued && (
+        <>
+          <TrackLikeButton track={queued} />
+          <TrackMenu track={queued} albumLink={false} />
+        </>
+      )}
     </li>
   );
 }
@@ -108,11 +122,16 @@ export default function MusicAlbumContent({
   useAmbientColor(item.poster_thumbhash);
   const isFavorite = item.user_state?.is_favorite ?? false;
   const { mutate: toggleFavorite } = useToggleFavorite(item.content_id);
+  const [addingToPlaylist, setAddingToPlaylist] = useState(false);
 
   const albumArtist = albumArtistOf(item);
   const queue = useMemo(
     () => (discs ? albumQueue(item, discs, libraryId) : []),
     [discs, item, libraryId],
+  );
+  const queuedById = useMemo(
+    () => new Map(queue.map((track) => [track.contentId, track])),
+    [queue],
   );
   const trackCount = discs?.reduce((count, disc) => count + disc.tracks.length, 0) ?? 0;
   const totalSeconds = queue.reduce((total, track) => total + track.durationSeconds, 0);
@@ -145,6 +164,7 @@ export default function MusicAlbumContent({
         <TrackRow
           key={track.content_id}
           track={track}
+          queued={queuedById.get(track.content_id)}
           // A track names its artist when it is not the album's, as on a compilation.
           showArtist={track.artist !== albumArtist?.name}
           current={track.content_id === currentTrackId}
@@ -219,6 +239,17 @@ export default function MusicAlbumContent({
             >
               <Heart className={cn("h-4 w-4", isFavorite && "fill-current text-red-400")} />
             </Button>
+            <Button
+              variant="secondary"
+              size="icon-lg"
+              onClick={() => setAddingToPlaylist(true)}
+              disabled={queue.length === 0}
+              title={t("web.music.playlist.addAlbumTo")}
+              aria-label={t("web.music.playlist.addAlbumTo")}
+              className="shrink-0 rounded-full"
+            >
+              <ListPlus className="h-4 w-4" />
+            </Button>
           </div>
         </div>
 
@@ -280,6 +311,14 @@ export default function MusicAlbumContent({
           )}
         </div>
       </div>
+      {addingToPlaylist && (
+        <AddToPlaylistDialog
+          open
+          onOpenChange={setAddingToPlaylist}
+          addition={{ albumId: item.content_id }}
+          subject={item.title}
+        />
+      )}
     </div>
   );
 }

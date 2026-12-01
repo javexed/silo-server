@@ -6,6 +6,7 @@ import { captureProfileRequestContext } from "@/api/client";
 import type { BrowseItem } from "@/api/types";
 import { isNotFoundProblem } from "@/api/v2/request";
 import ItemGrid from "@/components/ItemGrid";
+import LikedSongsLink from "@/components/music/LikedSongsLink";
 import { cn } from "@/lib/utils";
 import { formatLocale } from "@/lib/appLocale";
 import PageUnavailable from "@/components/PageUnavailable";
@@ -413,6 +414,7 @@ function CatalogResults({
         </WatchlistTabPanel>
       ) : (
         <WatchlistTabPanel idBase={watchlistTabsId} value="library" tabs={showWatchlistTabs}>
+          {state.source === "favorites" ? <LikedSongsLink /> : null}
           {state.source === "query" ? (
             <div className="flex flex-col items-center gap-3">
               <SearchBar prominent autoFocus buildSearchHref={buildSearchHref} />

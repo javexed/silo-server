@@ -1483,7 +1483,8 @@ export interface EpisodesResponse {
 }
 
 // Collections
-export type UserCollectionType = "manual" | "smart" | "mdblist" | "tmdb";
+/** `playlist` holds music tracks, read with the playlist operations; it has no catalog items. */
+export type UserCollectionType = "manual" | "smart" | "mdblist" | "tmdb" | "playlist";
 
 export type UserCollectionSyncStatus = "" | "running" | "success" | "failed" | "warning";
 // UI-only presets for the two display-filter dropdowns. They no longer map to

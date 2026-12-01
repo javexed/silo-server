@@ -133289,6 +133289,24 @@
       "value": "Album"
     }
   ],
+  "web.music.liked.empty": [
+    {
+      "type": 0,
+      "value": "Songs you like show up here."
+    }
+  ],
+  "web.music.liked.loadFailed": [
+    {
+      "type": 0,
+      "value": "Couldn’t load your liked songs"
+    }
+  ],
+  "web.music.liked.title": [
+    {
+      "type": 0,
+      "value": "Liked songs"
+    }
+  ],
   "web.music.player.backToPlayer": [
     {
       "type": 0,
@@ -133483,10 +133501,262 @@
       "value": "This server is not accepting playback requests right now."
     }
   ],
+  "web.music.playlist.addAlbumTo": [
+    {
+      "type": 0,
+      "value": "Add album to playlist"
+    }
+  ],
+  "web.music.playlist.addFailed": [
+    {
+      "type": 0,
+      "value": "Couldn’t add to the playlist"
+    }
+  ],
+  "web.music.playlist.addTo": [
+    {
+      "type": 0,
+      "value": "Add to playlist"
+    }
+  ],
+  "web.music.playlist.addToDescription": [
+    {
+      "type": 0,
+      "value": "Choose a playlist for "
+    },
+    {
+      "type": 1,
+      "value": "title"
+    },
+    {
+      "type": 0,
+      "value": ", or make a new one."
+    }
+  ],
+  "web.music.playlist.added": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Added "
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " track to "
+            },
+            {
+              "type": 1,
+              "value": "name"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Added "
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " tracks to "
+            },
+            {
+              "type": 1,
+              "value": "name"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.music.playlist.alreadyIn": [
+    {
+      "type": 0,
+      "value": "Already in "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
+  "web.music.playlist.create": [
+    {
+      "type": 0,
+      "value": "Create"
+    }
+  ],
+  "web.music.playlist.dragHandle": [
+    {
+      "type": 0,
+      "value": "Reorder "
+    },
+    {
+      "type": 1,
+      "value": "title"
+    }
+  ],
+  "web.music.playlist.empty": [
+    {
+      "type": 0,
+      "value": "This playlist has no tracks yet. Add some from a track’s menu."
+    }
+  ],
+  "web.music.playlist.kind": [
+    {
+      "type": 0,
+      "value": "Playlist"
+    }
+  ],
+  "web.music.playlist.loadFailed": [
+    {
+      "type": 0,
+      "value": "Couldn’t load your playlists"
+    }
+  ],
+  "web.music.playlist.loadFailedTitle": [
+    {
+      "type": 0,
+      "value": "Couldn’t load this playlist"
+    }
+  ],
+  "web.music.playlist.loading": [
+    {
+      "type": 0,
+      "value": "Loading playlists…"
+    }
+  ],
+  "web.music.playlist.nameLabel": [
+    {
+      "type": 0,
+      "value": "Name"
+    }
+  ],
+  "web.music.playlist.newLabel": [
+    {
+      "type": 0,
+      "value": "New playlist"
+    }
+  ],
+  "web.music.playlist.none": [
+    {
+      "type": 0,
+      "value": "You have no playlists yet."
+    }
+  ],
+  "web.music.playlist.notFoundBody": [
+    {
+      "type": 0,
+      "value": "It may have been deleted, or it isn’t shared with this profile."
+    }
+  ],
+  "web.music.playlist.notFoundTitle": [
+    {
+      "type": 0,
+      "value": "Playlist not found"
+    }
+  ],
+  "web.music.playlist.remove": [
+    {
+      "type": 0,
+      "value": "Remove from playlist"
+    }
+  ],
+  "web.music.playlist.removeFailed": [
+    {
+      "type": 0,
+      "value": "Couldn’t remove the track"
+    }
+  ],
+  "web.music.playlist.rename": [
+    {
+      "type": 0,
+      "value": "Rename"
+    }
+  ],
+  "web.music.playlist.renameFailed": [
+    {
+      "type": 0,
+      "value": "Couldn’t rename the playlist"
+    }
+  ],
+  "web.music.playlist.renameTitle": [
+    {
+      "type": 0,
+      "value": "Rename playlist"
+    }
+  ],
+  "web.music.playlist.reorderFailed": [
+    {
+      "type": 0,
+      "value": "Couldn’t save the new order"
+    }
+  ],
+  "web.music.playlist.tracksLoadFailed": [
+    {
+      "type": 0,
+      "value": "Couldn’t load this playlist’s tracks"
+    }
+  ],
   "web.music.search.artists": [
     {
       "type": 0,
       "value": "Artists"
+    }
+  ],
+  "web.music.search.tracks": [
+    {
+      "type": 0,
+      "value": "Tracks"
+    }
+  ],
+  "web.music.track.goToAlbum": [
+    {
+      "type": 0,
+      "value": "Go to album"
+    }
+  ],
+  "web.music.track.like": [
+    {
+      "type": 0,
+      "value": "Like "
+    },
+    {
+      "type": 1,
+      "value": "title"
+    }
+  ],
+  "web.music.track.likeTitle": [
+    {
+      "type": 0,
+      "value": "Like"
+    }
+  ],
+  "web.music.track.moreFor": [
+    {
+      "type": 0,
+      "value": "More for "
+    },
+    {
+      "type": 1,
+      "value": "title"
+    }
+  ],
+  "web.music.track.unlikeTitle": [
+    {
+      "type": 0,
+      "value": "Remove from Liked songs"
     }
   ],
   "web.notifications.inbox.dayOlder": [

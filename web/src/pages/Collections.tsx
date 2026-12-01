@@ -65,6 +65,7 @@ import { NEW_COLLECTION_DIALOG } from "@/lib/collections/dialogs";
 import { partitionPersonalCollections } from "@/lib/collections/personalOwnership";
 import { addToMyHomePath } from "@/lib/collections/rows";
 import { PERSONAL_SCOPE } from "@/lib/collections/scope";
+import { isPlaylist } from "@/hooks/queries/musicTracks";
 import { collectionKindOf } from "@/lib/collections/types";
 import { cardGridClasses } from "@/lib/uiCustomization";
 import { cn } from "@/lib/utils";
@@ -438,7 +439,9 @@ function YourCollections({
         >
           {collections.map((collection) => {
             const syncing = sync.isPending && sync.variables === collection.id;
-            const synced = collectionKindOf(collection.collection_type) === "synced";
+            // A playlist is edited on its own page, and holds no titles a row could show.
+            const playlist = isPlaylist(collection);
+            const synced = !playlist && collectionKindOf(collection.collection_type) === "synced";
             return (
               <SortableCollectionCard
                 key={collection.id}
@@ -452,18 +455,28 @@ function YourCollections({
                       if (node) menuTriggers.current.set(collection.id, node);
                       else menuTriggers.current.delete(collection.id);
                     }}
-                    onEdit={() => navigate(PERSONAL_SCOPE.paths.edit(collection.id))}
+                    onEdit={
+                      playlist
+                        ? undefined
+                        : () => navigate(PERSONAL_SCOPE.paths.edit(collection.id))
+                    }
                     sync={
                       canSync && synced
                         ? { syncing, onSync: () => sync.mutate(collection.id) }
                         : undefined
                     }
-                    addRow={{
-                      mine: true,
-                      libraries: [],
-                      onAdd: (page) =>
-                        navigate(addToMyHomePath({ source: "user", id: collection.id }, page)),
-                    }}
+                    addRow={
+                      playlist
+                        ? undefined
+                        : {
+                            mine: true,
+                            libraries: [],
+                            onAdd: (page) =>
+                              navigate(
+                                addToMyHomePath({ source: "user", id: collection.id }, page),
+                              ),
+                          }
+                    }
                     share={
                       otherProfileNames.length > 0
                         ? {
@@ -473,7 +486,11 @@ function YourCollections({
                           }
                         : undefined
                     }
-                    onAllowForProfiles={allowFor.openFor && (() => allowFor.openFor?.(collection))}
+                    onAllowForProfiles={
+                      playlist
+                        ? undefined
+                        : allowFor.openFor && (() => allowFor.openFor?.(collection))
+                    }
                     onDelete={() => {
                       confirmFor.current = collection.id;
                       void fetchCollectionEditSnapshot(collection.id)
