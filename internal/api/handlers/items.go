@@ -440,6 +440,8 @@ type episodeFileResponse struct {
 	// Unreadable feeds the v2 episode file; /api/v1 is frozen, so it stays off
 	// that wire.
 	Unreadable bool `json:"-"`
+	// DurationSeconds feeds the v2 episode file only, as Unreadable does.
+	DurationSeconds int `json:"-"`
 }
 
 // spannedEpisodeResponse is an episode listed as a part of the multi-episode
@@ -483,6 +485,8 @@ type episodeResponse struct {
 	// it. They reach the v2 episode row only; v1 is frozen.
 	EpisodeNumberEnd int                      `json:"-"`
 	SpannedEpisodes  []spannedEpisodeResponse `json:"-"`
+	// Artist, a music track's artist, reaches the v2 episode row only.
+	Artist string `json:"-"`
 }
 
 type episodeImageFallback struct {
@@ -1025,6 +1029,7 @@ func episodeResponseShell(ep *models.Episode, fallback episodeImageFallback, siz
 
 		MachineTranslatedFields:    ep.MachineTranslatedFields,
 		PendingTranslationLanguage: ep.PendingTranslationLanguage,
+		Artist:                     ep.Artist,
 	}
 
 	if ep.AirDate != nil {
@@ -1204,6 +1209,8 @@ func episodeFileResponses(files []*models.MediaFile, filter catalog.AccessFilter
 			Container:     f.Container,
 			FileSize:      f.FileSize,
 			Unreadable:    f.ProbeRejected(),
+
+			DurationSeconds: f.Duration,
 		})
 	}
 	return resp

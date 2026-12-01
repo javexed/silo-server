@@ -540,14 +540,15 @@ type MangaFilesOutput struct {
 
 // EpisodeFile is one file of an episode row.
 type EpisodeFile struct {
-	FileID        ID     `json:"file_id"`
-	Resolution    string `json:"resolution,omitempty"`
-	CodecVideo    string `json:"codec_video,omitempty"`
-	HDR           bool   `json:"hdr"`
-	AudioChannels int    `json:"audio_channels,omitempty"`
-	Container     string `json:"container,omitempty"`
-	FileSize      int64  `json:"file_size"`
-	Unreadable    bool   `json:"unreadable,omitempty" doc:"Present and true when the server could not read the file (empty, corrupt, or truncated). Playback of it falls back to another version of the episode the viewer may play; if no such version is available, playback returns the terminal reason source_unreadable until the file is replaced and a scan reads it successfully."`
+	FileID          ID     `json:"file_id"`
+	Resolution      string `json:"resolution,omitempty"`
+	CodecVideo      string `json:"codec_video,omitempty"`
+	HDR             bool   `json:"hdr"`
+	AudioChannels   int    `json:"audio_channels,omitempty"`
+	Container       string `json:"container,omitempty"`
+	FileSize        int64  `json:"file_size"`
+	DurationSeconds int    `json:"duration_seconds,omitempty" doc:"The file's length in whole seconds; absent when the server has not read it" example:"2580"`
+	Unreadable      bool   `json:"unreadable,omitempty" doc:"Present and true when the server could not read the file (empty, corrupt, or truncated). Playback of it falls back to another version of the episode the viewer may play; if no such version is available, playback returns the terminal reason source_unreadable until the file is replaced and a scan reads it successfully."`
 }
 
 // Episode is one episode row of a season listing.
@@ -556,6 +557,7 @@ type Episode struct {
 	SeasonNumber               int                 `json:"season_number"`
 	EpisodeNumber              int                 `json:"episode_number"`
 	Title                      string              `json:"title"`
+	Artist                     string              `json:"artist,omitempty" doc:"On a track of a music album, the track's artist as its file is tagged, which on a compilation differs from the album's artist. Absent when the file names none, and on every other episode" example:"Paula Cole"`
 	Overview                   string              `json:"overview,omitempty"`
 	AirDate                    *string             `json:"air_date,omitempty" format:"date" doc:"Calendar date, YYYY-MM-DD"`
 	Runtime                    int                 `json:"runtime" doc:"Minutes"`
@@ -1601,7 +1603,7 @@ func datePtr(s string) *string {
 func episodesOf(views []handlers.EpisodeView) []Episode {
 	out := make([]Episode, 0, len(views))
 	for _, e := range views {
-		ep := Episode{ContentID: e.ContentID, SeasonNumber: e.SeasonNumber, EpisodeNumber: e.EpisodeNumber, Title: e.Title, Overview: e.Overview,
+		ep := Episode{ContentID: e.ContentID, SeasonNumber: e.SeasonNumber, EpisodeNumber: e.EpisodeNumber, Title: e.Title, Artist: e.Artist, Overview: e.Overview,
 			AirDate: datePtr(e.AirDate), Runtime: e.Runtime, ImdbID: e.ImdbID, TmdbID: e.TmdbID, TvdbID: e.TvdbID, StillIsEpisodeStill: e.StillIsEpisodeStill, StillURL: e.StillURL, StillThumbhash: e.StillThumbhash,
 			Ratings:  builtRatingsOf(ratingsources.Item{IMDB: e.RatingIMDB, TMDB: e.RatingTMDB}, ratingsources.Selection{}),
 			UserData: watchRollupOf(e.UserData), OverlaySummary: catalogOverlayOf(e.OverlaySummary), MachineTranslatedFields: e.MachineTranslatedFields, PendingTranslationLanguage: e.PendingTranslationLanguage}
@@ -1612,7 +1614,7 @@ func episodesOf(views []handlers.EpisodeView) []Episode {
 		}
 		for _, f := range e.Files {
 			ep.Files = append(ep.Files, EpisodeFile{FileID: IDFromInt(int64(f.FileID)), Resolution: f.Resolution, CodecVideo: f.CodecVideo, HDR: f.HDR,
-				AudioChannels: f.AudioChannels, Container: f.Container, FileSize: f.FileSize, Unreadable: f.Unreadable})
+				AudioChannels: f.AudioChannels, Container: f.Container, FileSize: f.FileSize, DurationSeconds: f.DurationSeconds, Unreadable: f.Unreadable})
 		}
 		out = append(out, ep)
 	}

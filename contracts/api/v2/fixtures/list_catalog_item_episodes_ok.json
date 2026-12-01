@@ -32,7 +32,8 @@
           "file_id": "201",
           "resolution": "1080p",
           "hdr": false,
-          "file_size": 1
+          "file_size": 1,
+          "duration_seconds": 3420
         }
       ]
     },
@@ -54,7 +55,8 @@
           "file_id": "202",
           "resolution": "1080p",
           "hdr": false,
-          "file_size": 1
+          "file_size": 1,
+          "duration_seconds": 3420
         }
       ]
     }

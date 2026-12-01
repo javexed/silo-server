@@ -183,7 +183,7 @@ func (f *fakeCatalog) MangaFiles(_ context.Context, _ handlers.ItemViewer, id st
 
 func fakeEpisode(n int) handlers.EpisodeView {
 	ep := handlers.EpisodeView{ContentID: "episode:severance-s01e0" + string(rune('0'+n)), SeasonNumber: 1, EpisodeNumber: n, Title: "Good News About Hell", AirDate: "2022-02-18", Runtime: 57,
-		Files: []handlers.EpisodeFileView{{FileID: 200 + n, Resolution: "1080p", FileSize: 1}}, UserData: &catalogpkg.SeasonUserData{Played: n == 1, WatchedCount: 1}}
+		Files: []handlers.EpisodeFileView{{FileID: 200 + n, Resolution: "1080p", FileSize: 1, DurationSeconds: 3420}}, UserData: &catalogpkg.SeasonUserData{Played: n == 1, WatchedCount: 1}}
 	if n == 1 {
 		ep.RatingIMDB, ep.RatingTMDB = new(8.7), new(8.25)
 	}

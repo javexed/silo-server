@@ -679,6 +679,11 @@ replaced and a scan or playback attempt probes it successfully. The web client
 marks an episode only when every one of its files is unreadable, since any
 readable version still plays.
 
+`duration_seconds` is the file's length in whole seconds, and is absent until a
+scan has read it. An episode's `runtime` is its provider's figure in minutes,
+which a music track does not have; a track list shows `duration_seconds`.
+
+
 ## Multi-episode files
 
 A file that holds several consecutive episodes (named like `S01E04-E05`) links
@@ -706,6 +711,17 @@ folded episodes keep their own detail pages (`GET /api/v2/catalog/items/{id}`),
 which carry no range fields; a client finds the row that plays one by looking
 for its `content_id` in a row's `spanned_episodes`. jellycompat lists every
 episode separately.
+
+## Music tracks
+
+The tracks of a music album are read as episodes: `listSeriesSeasons` lists the
+album's discs as seasons, and `listSeasonEpisodes` a disc's tracks, with the
+disc as `season_number` and the track number as `episode_number`. A track
+carries `artist`, its file's artist tag. An album is credited to its album
+artist (`AlbumArtist` in the item's `crew`), which for a compilation is
+`Various Artists`, so the track's own artist is the one to show beside its
+title. `artist` is absent on a track whose file names none and on every
+episode that is not a music track.
 
 ## Episode ratings
 

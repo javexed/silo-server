@@ -32847,6 +32847,11 @@ export interface components {
        * @description Calendar date, YYYY-MM-DD
        */
       air_date?: string;
+      /**
+       * @description On a track of a music album, the track's artist as its file is tagged, which on a compilation differs from the album's artist. Absent when the file names none, and on every other episode
+       * @example Paula Cole
+       */
+      artist?: string;
       /** @example episode:severance-s01e01 */
       content_id: string;
       /** Format: int64 */
@@ -32899,6 +32904,12 @@ export interface components {
       audio_channels?: number;
       codec_video?: string;
       container?: string;
+      /**
+       * Format: int64
+       * @description The file's length in whole seconds; absent when the server has not read it
+       * @example 2580
+       */
+      duration_seconds?: number;
       /**
        * @description Opaque identifier
        * @example 1
