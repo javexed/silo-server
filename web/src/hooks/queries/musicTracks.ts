@@ -19,6 +19,8 @@ import {
 
 /** The server's largest page. */
 const TRACKS_PAGE_SIZE = 200;
+/** How many tracks a search lists. */
+const TRACK_SEARCH_LIMIT = 20;
 
 /** Reads a tracks listing to its end: a queue plays the whole list. */
 async function readAllTracks(
@@ -95,6 +97,21 @@ export function useToggleTrackLike() {
       toast.error(t("web.common.toast.favorites.updateFailed"));
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+  });
+}
+
+/** Tracks whose title matches `search`, closest first. */
+export function useMusicTrackSearch(search: string, { enabled = true } = {}) {
+  const q = search.trim();
+  return useQuery({
+    queryKey: catalogKeys.musicTrackSearch(q),
+    queryFn: ({ signal }) =>
+      v2("GET /api/v2/catalog/music-tracks", {
+        query: { q, limit: TRACK_SEARCH_LIMIT },
+        signal,
+      }).then((page) => page.items.map(musicTrackFromV2)),
+    enabled: enabled && q !== "",
+    staleTime: 60_000,
   });
 }
 

@@ -13,6 +13,8 @@ import BoxSetSearchResults from "@/components/boxsets/BoxSetSearchResults";
 import CatalogFiltersPanel from "@/components/catalog/CatalogFiltersPanel";
 import SearchScopeChips from "@/components/catalog/SearchScopeChips";
 import MusicArtistLinks from "@/components/music/MusicArtistLinks";
+import MusicTrackSearchResults from "@/components/music/MusicTrackSearchResults";
+import { useMusicTrackSearch } from "@/hooks/queries/musicTracks";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBoxSetSearch } from "@/hooks/queries/boxSets";
@@ -198,6 +200,9 @@ export default function SearchResults({
     libraryId: state.library_id ? String(state.library_id) : undefined,
   });
   const boxSets = boxSetsInScope ? (boxSetQuery.data ?? []) : [];
+  // A music search also matches track titles.
+  const trackQuery = useMusicTrackSearch(query, { enabled: mediaScope === "music" && inOverview });
+  const tracks = mediaScope === "music" ? (trackQuery.data ?? []) : [];
 
   const [gridRef, columns] = useRenderedColumns();
   const { cardPresentation } = useUICustomization();
@@ -271,6 +276,8 @@ export default function SearchResults({
     !hasRequestResults &&
     boxSets.length === 0 &&
     people.length === 0 &&
+    tracks.length === 0 &&
+    !trackQuery.isLoading &&
     !peopleQuery.isLoading &&
     !peopleQuery.isError;
 
@@ -467,6 +474,7 @@ export default function SearchResults({
         {boxSets.length > 0 ? <BoxSetSearchResults boxSets={boxSets} /> : null}
         {firstRows}
         {requestRow}
+        {tracks.length > 0 ? <MusicTrackSearchResults tracks={tracks} /> : null}
         {byRelevance ? peopleSection : null}
         {moreRows}
         {byRelevance ? null : peopleSection}
