@@ -45,9 +45,9 @@ func musicAlbumCount(t *testing.T, f *podcastSubtreeFixture) int {
 }
 
 // An album and its tracks keep their content IDs, which favorites, history
-// and playlists hang on, through a rescan, through another album joining and
-// leaving the album's folder. A track's artist is stored, and a removed track
-// is marked missing.
+// and playlists hang on, through a rescan, through a retag that swaps track
+// numbers, and through another album joining and leaving the album's folder.
+// A track's artist is stored, and a removed track is marked missing.
 func TestMusicScanKeepsAlbumAndTrackIDs(t *testing.T) {
 	f := newTrackLibraryFixture(t, "music")
 	folder := "Artist/Album"
@@ -91,6 +91,26 @@ func TestMusicScanKeepsAlbumAndTrackIDs(t *testing.T) {
 	requireSame("rescan")
 	if got := musicAlbumCount(t, f); got != 1 {
 		t.Fatalf("rescan: library holds %d albums, want 1", got)
+	}
+
+	// The tracks are retagged to swap numbers: each keeps its row, and no row
+	// is left behind under the old numbers.
+	addMusicTrack(t, f, folder+"/01 One.mp3", map[string]string{
+		"album": "Album", "artist": "Artist", "title": "One", "track": "2/2", "disc": "2/2"})
+	addMusicTrack(t, f, folder+"/02 Two.mp3", map[string]string{
+		"album": "Album", "artist": "Guest Singer", "title": "Two", "track": "1/2", "disc": "2/2"})
+	f.scanFolder(t)
+	requireSame("tracks retagged")
+	var rows int
+	if err := f.pool.QueryRow(context.Background(), `
+		SELECT (SELECT count(*) FROM episodes WHERE series_id = e.series_id), e.episode_number, e.artist
+		FROM episodes e WHERE e.content_id = $1`, second.episodeID,
+	).Scan(&rows, &track, &artist); err != nil {
+		t.Fatalf("load retagged track two: %v", err)
+	}
+	if got := f.fileRow(t, two).episodeID; got != second.episodeID || rows != 2 || track != 1 || artist != "Guest Singer" {
+		t.Fatalf("retagged track two: row %q (was %q) track %d artist %q in an album of %d rows; want the same row, track 1, Guest Singer, 2 rows",
+			got, second.episodeID, track, artist, rows)
 	}
 
 	// A track of another album lands in the folder: the first album is now

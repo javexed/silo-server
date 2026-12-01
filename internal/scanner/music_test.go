@@ -177,6 +177,57 @@ func TestNumberMusicTracks(t *testing.T) {
 
 // A disc folder's tracks belong to the album folder above it, and a scoped
 // scan of a track or of a disc folder must widen to that same album folder.
+func TestPlanMusicTrackMoves(t *testing.T) {
+	t.Parallel()
+	track := func(disc, number int, paths ...string) parsedMusicTrack {
+		parsed := parsedMusicTrack{Disc: disc, Track: number}
+		for _, path := range paths {
+			parsed.Files = append(parsed.Files, musicTrackFile{Path: path})
+		}
+		return parsed
+	}
+	rows := []musicTrackRow{{ID: "one", Disc: 1, Track: 1}, {ID: "two", Disc: 1, Track: 2}, {ID: "three", Disc: 1, Track: 3}}
+	fileRows := map[string]string{"a": "one", "b": "two", "c": "three"}
+	tests := []struct {
+		name   string
+		tracks []parsedMusicTrack
+		want   []musicTrackRow
+	}{
+		{
+			name:   "unchanged numbers move nothing",
+			tracks: []parsedMusicTrack{track(1, 1, "a"), track(1, 2, "b"), track(1, 3, "c")},
+		},
+		{
+			name:   "tracks swap numbers",
+			tracks: []parsedMusicTrack{track(1, 1, "b"), track(1, 2, "a"), track(1, 3, "c")},
+			want:   []musicTrackRow{{ID: "two", Disc: 1, Track: 1}, {ID: "one", Disc: 1, Track: 2}},
+		},
+		{
+			name:   "a track moves to a free place on another disc",
+			tracks: []parsedMusicTrack{track(1, 1, "a"), track(1, 2, "b"), track(2, 1, "c")},
+			want:   []musicTrackRow{{ID: "three", Disc: 2, Track: 1}},
+		},
+		{
+			// "three" stays: its file is gone, so nothing moves it. "one"
+			// wants its place and "two" wants the place of "one".
+			name:   "a row that stays blocks the moves that depend on its place",
+			tracks: []parsedMusicTrack{track(1, 3, "a"), track(1, 1, "b")},
+		},
+		{
+			name:   "a new file and a second copy of a track move no row",
+			tracks: []parsedMusicTrack{track(1, 1, "a", "b"), track(1, 3, "c"), track(1, 4, "new")},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := planMusicTrackMoves(tt.tracks, rows, fileRows); !slices.Equal(got, tt.want) {
+				t.Fatalf("planMusicTrackMoves() = %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestMusicWalkAttachesDiscFoldersToTheirAlbumFolder(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()

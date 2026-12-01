@@ -352,8 +352,9 @@
 ./internal/scanner TestStalePodcastScanLeavesNewerCatalogStateAlone
 
 # A music library scan keeps an album's and its tracks' content IDs through a
-# rescan and through another album joining and leaving the album's folder. It
-# stores a track's artist and marks a removed track missing.
+# rescan, a retag that swaps track numbers, and another album joining and
+# leaving the album's folder. It stores a track's artist and marks a removed
+# track missing.
 ./internal/scanner TestMusicScanKeepsAlbumAndTrackIDs
 
 # A complete metadata refresh of a podcast show or episode keeps the show and

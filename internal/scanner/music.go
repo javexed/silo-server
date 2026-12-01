@@ -270,6 +270,70 @@ func numberMusicTracks(files []musicTrackFile) []parsedMusicTrack {
 	return tracks
 }
 
+// musicTrackRow is a cataloged track of an album: its row's content ID and
+// the disc and track number the row is stored under.
+type musicTrackRow struct {
+	ID    string
+	Disc  int
+	Track int
+}
+
+// planMusicTrackMoves returns the cataloged tracks of an album whose disc or
+// track number changed since their files were read, each with its new place,
+// so the rows can move there and keep the content IDs that favorites, history
+// and playlists hang on. rows are the album's cataloged tracks and fileRows
+// maps a cataloged file's path to its track's content ID.
+//
+// A track is the row of its first file that has one. A row moves only to a
+// place that is free or that another move frees, so tracks may swap numbers.
+// A track whose new place is held by a row that stays is left out: it is
+// written to that row, as it was before rows could move.
+func planMusicTrackMoves(tracks []parsedMusicTrack, rows []musicTrackRow, fileRows map[string]string) []musicTrackRow {
+	type place struct{ disc, track int }
+	at := make(map[string]place, len(rows))
+	holder := make(map[place]string, len(rows))
+	for _, row := range rows {
+		at[row.ID] = place{row.Disc, row.Track}
+		holder[place{row.Disc, row.Track}] = row.ID
+	}
+	want := make(map[string]place)
+	taken := make(map[string]bool)
+	var order []string
+	for _, track := range tracks {
+		for _, file := range track.Files {
+			id := fileRows[file.Path]
+			if _, cataloged := at[id]; !cataloged || taken[id] {
+				continue
+			}
+			taken[id] = true
+			if to := (place{track.Disc, track.Track}); at[id] != to {
+				want[id] = to
+				order = append(order, id)
+			}
+			break
+		}
+	}
+	// Dropping a move keeps its row in place, which may block another.
+	for dropped := true; dropped; {
+		dropped = false
+		for id, to := range want {
+			if occupant, held := holder[to]; held {
+				if _, moves := want[occupant]; !moves {
+					delete(want, id)
+					dropped = true
+				}
+			}
+		}
+	}
+	moves := make([]musicTrackRow, 0, len(want))
+	for _, id := range order {
+		if to, ok := want[id]; ok {
+			moves = append(moves, musicTrackRow{ID: id, Disc: to.disc, Track: to.track})
+		}
+	}
+	return moves
+}
+
 // musicTagCompilation reports whether a compilation tag is set. Taggers write
 // "1"; "0" and an absent tag both mean it is not.
 func musicTagCompilation(raw string) bool {

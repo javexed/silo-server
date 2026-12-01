@@ -34,6 +34,10 @@ func TestNoEpisodeDeletePath_ProtectsLastAirDateDenorm(t *testing.T) {
 		// recomputes the series' air dates in the same transaction
 		// (applyEpisodeMerges).
 		"episode_renumber.go": true,
+		// A music scan removes a track row left without a file and recomputes
+		// the album's air dates in the same transaction
+		// (deleteFilelessMusicTracksTx).
+		"music_scan.go": true,
 	}
 
 	// Match `DELETE FROM episodes` (with optional schema qualifier and

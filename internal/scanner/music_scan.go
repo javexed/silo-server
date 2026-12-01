@@ -470,6 +470,9 @@ func (s *Scanner) updateMusicAlbumTx(ctx context.Context, tx pgx.Tx, contentID s
 // the caller's transaction. The disc is stored as the season number and the
 // track as the episode number, on the episode and on its files.
 func (s *Scanner) upsertMusicTracksAndFiles(ctx context.Context, tx pgx.Tx, folder *models.MediaFolder, albumContentID, folderPath string, album parsedMusicAlbum) error {
+	if err := moveRetaggedMusicTracksTx(ctx, tx, albumContentID, album); err != nil {
+		return err
+	}
 	var files []models.MediaFile
 	for _, track := range album.Tracks {
 		// A file removed since it was probed is left as the scan that saw it
@@ -531,12 +534,98 @@ func (s *Scanner) upsertMusicTracksAndFiles(ctx context.Context, tx pgx.Tx, fold
 	if err := s.fileRepo.UpsertBatchTx(ctx, tx, files); err != nil {
 		return fmt.Errorf("upsert media files for %s: %w", folderPath, err)
 	}
+	if err := deleteFilelessMusicTracksTx(ctx, tx, albumContentID); err != nil {
+		return err
+	}
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO media_item_libraries (content_id, media_folder_id, first_seen_at)
 		VALUES ($1, $2, NOW())
 		ON CONFLICT (content_id, media_folder_id) DO NOTHING
 	`, albumContentID, folder.ID); err != nil {
 		return fmt.Errorf("upsert album library membership: %w", err)
+	}
+	return nil
+}
+
+// moveRetaggedMusicTracksTx gives the album's cataloged tracks whose disc or
+// track number changed their new numbers before the tracks are written, so a
+// retagged track is found under its new numbers and keeps its content ID
+// instead of getting a second row. See planMusicTrackMoves.
+func moveRetaggedMusicTracksTx(ctx context.Context, tx pgx.Tx, albumContentID string, album parsedMusicAlbum) error {
+	rows, err := tx.Query(ctx,
+		`SELECT content_id, season_number, episode_number FROM episodes WHERE series_id = $1`, albumContentID)
+	if err != nil {
+		return fmt.Errorf("list cataloged tracks: %w", err)
+	}
+	cataloged, err := pgx.CollectRows(rows, pgx.RowToStructByPos[musicTrackRow])
+	if err != nil {
+		return fmt.Errorf("list cataloged tracks: %w", err)
+	}
+	if len(cataloged) == 0 {
+		return nil
+	}
+	var paths []string
+	for _, track := range album.Tracks {
+		for _, file := range track.Files {
+			paths = append(paths, file.Path)
+		}
+	}
+	rows, err = tx.Query(ctx, `
+		SELECT file_path, episode_id FROM media_files
+		WHERE content_id = $1 AND episode_id IS NOT NULL AND file_path = ANY($2)`, albumContentID, paths)
+	if err != nil {
+		return fmt.Errorf("list cataloged track files: %w", err)
+	}
+	type fileRow struct{ Path, EpisodeID string }
+	links, err := pgx.CollectRows(rows, pgx.RowToStructByPos[fileRow])
+	if err != nil {
+		return fmt.Errorf("list cataloged track files: %w", err)
+	}
+	fileRows := make(map[string]string, len(links))
+	for _, link := range links {
+		fileRows[link.Path] = link.EpisodeID
+	}
+
+	moves := planMusicTrackMoves(album.Tracks, cataloged, fileRows)
+	// Two tracks may swap numbers, and a row cannot take a number another
+	// still has: every moving row first goes to a place no track uses.
+	for i, move := range moves {
+		if _, err := tx.Exec(ctx,
+			`UPDATE episodes SET season_number = -1, episode_number = $3 WHERE content_id = $1 AND series_id = $2`,
+			move.ID, albumContentID, -(i + 1)); err != nil {
+			return fmt.Errorf("move retagged track %s: %w", move.ID, err)
+		}
+	}
+	for _, move := range moves {
+		if _, err := tx.Exec(ctx,
+			`UPDATE episodes SET season_number = $3, episode_number = $4, updated_at = NOW() WHERE content_id = $1 AND series_id = $2`,
+			move.ID, albumContentID, move.Disc, move.Track); err != nil {
+			return fmt.Errorf("move retagged track %s: %w", move.ID, err)
+		}
+	}
+	return nil
+}
+
+// deleteFilelessMusicTracksTx removes the album's track rows that no file
+// row points at any more. A track is its files: a row is left without one
+// when a retagged track was written to another row because its own could not
+// move, or was left behind by a scan from before rows moved. A track whose
+// file is missing keeps its file row, and so its track row.
+func deleteFilelessMusicTracksTx(ctx context.Context, tx pgx.Tx, albumContentID string) error {
+	tag, err := tx.Exec(ctx, `
+		DELETE FROM episodes e
+		WHERE e.series_id = $1
+		  AND NOT EXISTS (SELECT 1 FROM media_files f WHERE f.episode_id = e.content_id)`, albumContentID)
+	if err != nil {
+		return fmt.Errorf("delete tracks without a file: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return nil
+	}
+	// Every delete of episodes rows recomputes its series' air dates; see
+	// TestNoEpisodeDeletePath_ProtectsLastAirDateDenorm.
+	if err := catalog.RefreshSeriesAirDates(ctx, tx, []string{albumContentID}); err != nil {
+		return fmt.Errorf("delete tracks without a file: %w", err)
 	}
 	return nil
 }
