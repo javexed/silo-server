@@ -123567,6 +123567,12 @@
       "value": "⟦Ṁöṽîéš~~~⟧"
     }
   ],
+  "web.common.libraryType.music": [
+    {
+      "type": 0,
+      "value": "⟦Ṁûšîç~~⟧"
+    }
+  ],
   "web.common.libraryType.podcasts": [
     {
       "type": 0,
@@ -144555,6 +144561,554 @@
     {
       "type": 0,
       "value": "⟦Ṁéţåđåţå ɱåñåĝéŕ~~~~~~~⟧"
+    }
+  ],
+  "web.music.album.disc": [
+    {
+      "type": 0,
+      "value": "⟦Đîšç "
+    },
+    {
+      "type": 1,
+      "value": "number"
+    },
+    {
+      "type": 0,
+      "value": "~~⟧"
+    }
+  ],
+  "web.music.album.loadingTracks": [
+    {
+      "type": 0,
+      "value": "⟦Ļöåđîñĝ ţŕåçķš…~~~~~~⟧"
+    }
+  ],
+  "web.music.album.pause": [
+    {
+      "type": 0,
+      "value": "⟦Þåûšé~~⟧"
+    }
+  ],
+  "web.music.album.play": [
+    {
+      "type": 0,
+      "value": "⟦Þļåý~~⟧"
+    }
+  ],
+  "web.music.album.shuffle": [
+    {
+      "type": 0,
+      "value": "⟦Šĥûƒƒļé~~~⟧"
+    }
+  ],
+  "web.music.album.trackCount": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "⟦"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " ţŕåçķ~~~⟧"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "⟦"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " ţŕåçķš~~~⟧"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.music.album.trackUnavailable": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥîš ţŕåçķ’š ƒîļé çåñ’ţ ƀé þļåýéđ~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.album.tracksHeading": [
+    {
+      "type": 0,
+      "value": "⟦Ţŕåçķš~~~⟧"
+    }
+  ],
+  "web.music.album.tracksLoadFailed": [
+    {
+      "type": 0,
+      "value": "⟦Çöûļđñ’ţ ļöåđ ţĥîš åļƀûɱ’š ţŕåçķš~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.artist.albumsHeading": [
+    {
+      "type": 0,
+      "value": "⟦Åļƀûɱš~~~⟧"
+    }
+  ],
+  "web.music.artist.albumsLoadFailed": [
+    {
+      "type": 0,
+      "value": "⟦Çöûļđñ’ţ ļöåđ ţĥîš åŕţîšţ’š åļƀûɱš~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.artist.eyebrow": [
+    {
+      "type": 0,
+      "value": "⟦Åŕţîšţ~~~⟧"
+    }
+  ],
+  "web.music.artist.fallbackTitle": [
+    {
+      "type": 0,
+      "value": "⟦Åŕţîšţ~~~⟧"
+    }
+  ],
+  "web.music.artist.loadFailedTitle": [
+    {
+      "type": 0,
+      "value": "⟦Çöûļđñ’ţ ļöåđ ţĥîš åŕţîšţ~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.artist.loading": [
+    {
+      "type": 0,
+      "value": "⟦Ļöåđîñĝ åŕţîšţ…~~~~~~⟧"
+    }
+  ],
+  "web.music.artist.noAlbums": [
+    {
+      "type": 0,
+      "value": "⟦Ñö åļƀûɱš ƀý ţĥîš åŕţîšţ îñ ţĥîš ļîƀŕåŕý.~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.artist.notFoundTitle": [
+    {
+      "type": 0,
+      "value": "⟦Åŕţîšţ ñöţ ƒöûñđ~~~~~~~⟧"
+    }
+  ],
+  "web.music.artist.unavailableBody": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥéý ɱåý ĥåṽé ƀééñ ŕéɱöṽéđ, öŕ ñöñé öƒ ţĥéîŕ åļƀûɱš åŕé îñ å ļîƀŕåŕý ýöû çåñ öþéñ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.artist.unavailableTitle": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥîš åŕţîšţ îšñ’ţ åṽåîļåƀļé~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.artists.albumCount": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "⟦"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " åļƀûɱ~~~⟧"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "⟦"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " åļƀûɱš~~~⟧"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.music.artists.count": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "⟦"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " åŕţîšţ~~~⟧"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "⟦"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " åŕţîšţš~~~~⟧"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.music.artists.empty": [
+    {
+      "type": 0,
+      "value": "⟦Ñö åŕţîšţš ƒöûñđ îñ ţĥîš ļîƀŕåŕý.~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.artists.loadFailed": [
+    {
+      "type": 0,
+      "value": "⟦Çöûļđñ’ţ ļöåđ ţĥéšé åŕţîšţš~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.artists.noMatch": [
+    {
+      "type": 0,
+      "value": "⟦Ñö åŕţîšţš ɱåţçĥ “"
+    },
+    {
+      "type": 1,
+      "value": "filter"
+    },
+    {
+      "type": 0,
+      "value": "”.~~~~~~~~⟧"
+    }
+  ],
+  "web.music.artists.searchPlaceholder": [
+    {
+      "type": 0,
+      "value": "⟦Šéåŕçĥ åŕţîšţš…~~~~~~⟧"
+    }
+  ],
+  "web.music.artists.sortCount": [
+    {
+      "type": 0,
+      "value": "⟦Ṁöšţ åļƀûɱš~~~~~⟧"
+    }
+  ],
+  "web.music.artists.sortLabel": [
+    {
+      "type": 0,
+      "value": "⟦Šöŕţ åŕţîšţš~~~~~⟧"
+    }
+  ],
+  "web.music.artists.sortName": [
+    {
+      "type": 0,
+      "value": "⟦Ñåɱé~~⟧"
+    }
+  ],
+  "web.music.browse.albumsTab": [
+    {
+      "type": 0,
+      "value": "⟦Åļƀûɱš~~~⟧"
+    }
+  ],
+  "web.music.browse.artistsTab": [
+    {
+      "type": 0,
+      "value": "⟦Åŕţîšţš~~~⟧"
+    }
+  ],
+  "web.music.browse.countAlbums": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "⟦"
+            },
+            {
+              "type": 1,
+              "value": "shown"
+            },
+            {
+              "type": 0,
+              "value": " åļƀûɱ~~~⟧"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "⟦"
+            },
+            {
+              "type": 1,
+              "value": "shown"
+            },
+            {
+              "type": 0,
+              "value": " åļƀûɱš~~~⟧"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.music.itemType.album": [
+    {
+      "type": 0,
+      "value": "⟦Åļƀûɱ~~⟧"
+    }
+  ],
+  "web.music.player.backToPlayer": [
+    {
+      "type": 0,
+      "value": "⟦Ɓåçķ~~⟧"
+    }
+  ],
+  "web.music.player.close": [
+    {
+      "type": 0,
+      "value": "⟦Çļöšé þļåýéŕ~~~~~⟧"
+    }
+  ],
+  "web.music.player.next": [
+    {
+      "type": 0,
+      "value": "⟦Ñéẋţ ţŕåçķ~~~~⟧"
+    }
+  ],
+  "web.music.player.nextTitle": [
+    {
+      "type": 0,
+      "value": "⟦Ñéẋţ ţŕåçķ (Ñ)~~~~~~⟧"
+    }
+  ],
+  "web.music.player.noActiveProfile": [
+    {
+      "type": 0,
+      "value": "⟦Ṁîššîñĝ åçţîṽé þŕöƒîļé~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.player.nowPlaying": [
+    {
+      "type": 0,
+      "value": "⟦Ñöŵ þļåýîñĝ~~~~~⟧"
+    }
+  ],
+  "web.music.player.openNowPlaying": [
+    {
+      "type": 0,
+      "value": "⟦Öþéñ ñöŵ þļåýîñĝ~~~~~~~⟧"
+    }
+  ],
+  "web.music.player.openNowPlayingTitle": [
+    {
+      "type": 0,
+      "value": "⟦Ñöŵ þļåýîñĝ (É)~~~~~~⟧"
+    }
+  ],
+  "web.music.player.pause": [
+    {
+      "type": 0,
+      "value": "⟦Þåûšé~~⟧"
+    }
+  ],
+  "web.music.player.pauseTitle": [
+    {
+      "type": 0,
+      "value": "⟦Þåûšé (šþåçé)~~~~~~⟧"
+    }
+  ],
+  "web.music.player.play": [
+    {
+      "type": 0,
+      "value": "⟦Þļåý~~⟧"
+    }
+  ],
+  "web.music.player.playTitle": [
+    {
+      "type": 0,
+      "value": "⟦Þļåý (šþåçé)~~~~~⟧"
+    }
+  ],
+  "web.music.player.playbackFailed": [
+    {
+      "type": 0,
+      "value": "⟦Þļåýƀåçķ ƒåîļéđ~~~~~~⟧"
+    }
+  ],
+  "web.music.player.playbackFailedDetail": [
+    {
+      "type": 0,
+      "value": "⟦Ṁûšîç þļåýƀåçķ ƒåîļéđ åƒţéŕ ŕéþéåţéđ ŕéçöṽéŕý åţţéɱþţš.~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.player.playbackUnavailable": [
+    {
+      "type": 0,
+      "value": "⟦Þļåýƀåçķ ûñåṽåîļåƀļé~~~~~~~~⟧"
+    }
+  ],
+  "web.music.player.previous": [
+    {
+      "type": 0,
+      "value": "⟦Þŕéṽîöûš ţŕåçķ~~~~~~⟧"
+    }
+  ],
+  "web.music.player.previousTitle": [
+    {
+      "type": 0,
+      "value": "⟦Þŕéṽîöûš ţŕåçķ (Þ)~~~~~~~~⟧"
+    }
+  ],
+  "web.music.player.queue": [
+    {
+      "type": 0,
+      "value": "⟦Ǫûéûé~~⟧"
+    }
+  ],
+  "web.music.player.queuePosition": [
+    {
+      "type": 0,
+      "value": "⟦"
+    },
+    {
+      "type": 1,
+      "value": "position"
+    },
+    {
+      "type": 0,
+      "value": " öƒ "
+    },
+    {
+      "type": 1,
+      "value": "count"
+    },
+    {
+      "type": 0,
+      "value": "~~⟧"
+    }
+  ],
+  "web.music.player.recoveryFailed": [
+    {
+      "type": 0,
+      "value": "⟦Ƒåîļéđ ţö ŕéçöṽéŕ ɱûšîç þļåýƀåçķ~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.player.recoveryUnavailable": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥîš šéŕṽéŕ çöûļđ ñöţ ŕéçöṽéŕ ɱûšîç þļåýƀåçķ.~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.player.regionLabel": [
+    {
+      "type": 0,
+      "value": "⟦Ṁûšîç þļåýéŕ~~~~~⟧"
+    }
+  ],
+  "web.music.player.repeatAll": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéþéåţ åļļ~~~~⟧"
+    }
+  ],
+  "web.music.player.repeatOff": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéþéåţ~~~⟧"
+    }
+  ],
+  "web.music.player.repeatOne": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéþéåţ öñé~~~~⟧"
+    }
+  ],
+  "web.music.player.serverMessage": [
+    {
+      "type": 0,
+      "value": "⟦Å šéŕṽéŕ ɱéššåĝé ŵåš ŕéçéîṽéđ.~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.player.serverRestarting": [
+    {
+      "type": 0,
+      "value": "⟦Þļåýƀåçķ ɱåý éñđ šĥöŕţļý ŵĥîļé ţĥé šéŕṽéŕ ŕéšţåŕţš.~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.player.serverShuttingDown": [
+    {
+      "type": 0,
+      "value": "⟦Þļåýƀåçķ ɱåý éñđ šĥöŕţļý ŵĥîļé ţĥé šéŕṽéŕ šĥûţš đöŵñ.~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.player.shuffle": [
+    {
+      "type": 0,
+      "value": "⟦Šĥûƒƒļé~~~⟧"
+    }
+  ],
+  "web.music.player.startFailed": [
+    {
+      "type": 0,
+      "value": "⟦Ƒåîļéđ ţö šţåŕţ ɱûšîç þļåýƀåçķ~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.player.startUnavailable": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥîš šéŕṽéŕ îš ñöţ åççéþţîñĝ þļåýƀåçķ ŕéǫûéšţš ŕîĝĥţ ñöŵ.~~~~~~~~~~~~~~~~~~~~~~~⟧"
     }
   ],
   "web.notifications.inbox.dayOlder": [

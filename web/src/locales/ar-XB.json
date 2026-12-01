@@ -119451,6 +119451,12 @@
       "value": "\u200F\u202EMovies\u202C"
     }
   ],
+  "web.common.libraryType.music": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EMusic\u202C"
+    }
+  ],
   "web.common.libraryType.podcasts": [
     {
       "type": 0,
@@ -139607,6 +139613,546 @@
     {
       "type": 0,
       "value": "\u200F\u202EMetadata manager\u202C"
+    }
+  ],
+  "web.music.album.disc": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EDisc \u202C"
+    },
+    {
+      "type": 1,
+      "value": "number"
+    }
+  ],
+  "web.music.album.loadingTracks": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ELoading tracks…\u202C"
+    }
+  ],
+  "web.music.album.pause": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPause\u202C"
+    }
+  ],
+  "web.music.album.play": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPlay\u202C"
+    }
+  ],
+  "web.music.album.shuffle": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EShuffle\u202C"
+    }
+  ],
+  "web.music.album.trackCount": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "\u200F"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": "\u202E track\u202C"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "\u200F"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": "\u202E tracks\u202C"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.music.album.trackUnavailable": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThis track’s file can’t be played\u202C"
+    }
+  ],
+  "web.music.album.tracksHeading": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ETracks\u202C"
+    }
+  ],
+  "web.music.album.tracksLoadFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECouldn’t load this album’s tracks\u202C"
+    }
+  ],
+  "web.music.artist.albumsHeading": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EAlbums\u202C"
+    }
+  ],
+  "web.music.artist.albumsLoadFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECouldn’t load this artist’s albums\u202C"
+    }
+  ],
+  "web.music.artist.eyebrow": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EArtist\u202C"
+    }
+  ],
+  "web.music.artist.fallbackTitle": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EArtist\u202C"
+    }
+  ],
+  "web.music.artist.loadFailedTitle": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECouldn’t load this artist\u202C"
+    }
+  ],
+  "web.music.artist.loading": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ELoading artist…\u202C"
+    }
+  ],
+  "web.music.artist.noAlbums": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENo albums by this artist in this library.\u202C"
+    }
+  ],
+  "web.music.artist.notFoundTitle": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EArtist not found\u202C"
+    }
+  ],
+  "web.music.artist.unavailableBody": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThey may have been removed, or none of their albums are in a library you can open.\u202C"
+    }
+  ],
+  "web.music.artist.unavailableTitle": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThis artist isn’t available\u202C"
+    }
+  ],
+  "web.music.artists.albumCount": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "\u200F"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": "\u202E album\u202C"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "\u200F"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": "\u202E albums\u202C"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.music.artists.count": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "\u200F"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": "\u202E artist\u202C"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "\u200F"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": "\u202E artists\u202C"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.music.artists.empty": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENo artists found in this library.\u202C"
+    }
+  ],
+  "web.music.artists.loadFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECouldn’t load these artists\u202C"
+    }
+  ],
+  "web.music.artists.noMatch": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENo artists match “\u202C"
+    },
+    {
+      "type": 1,
+      "value": "filter"
+    },
+    {
+      "type": 0,
+      "value": "\u202E”.\u202C"
+    }
+  ],
+  "web.music.artists.searchPlaceholder": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESearch artists…\u202C"
+    }
+  ],
+  "web.music.artists.sortCount": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EMost albums\u202C"
+    }
+  ],
+  "web.music.artists.sortLabel": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESort artists\u202C"
+    }
+  ],
+  "web.music.artists.sortName": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EName\u202C"
+    }
+  ],
+  "web.music.browse.albumsTab": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EAlbums\u202C"
+    }
+  ],
+  "web.music.browse.artistsTab": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EArtists\u202C"
+    }
+  ],
+  "web.music.browse.countAlbums": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "\u200F"
+            },
+            {
+              "type": 1,
+              "value": "shown"
+            },
+            {
+              "type": 0,
+              "value": "\u202E album\u202C"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "\u200F"
+            },
+            {
+              "type": 1,
+              "value": "shown"
+            },
+            {
+              "type": 0,
+              "value": "\u202E albums\u202C"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.music.itemType.album": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EAlbum\u202C"
+    }
+  ],
+  "web.music.player.backToPlayer": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EBack\u202C"
+    }
+  ],
+  "web.music.player.close": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EClose player\u202C"
+    }
+  ],
+  "web.music.player.next": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENext track\u202C"
+    }
+  ],
+  "web.music.player.nextTitle": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENext track (N)\u202C"
+    }
+  ],
+  "web.music.player.noActiveProfile": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EMissing active profile\u202C"
+    }
+  ],
+  "web.music.player.nowPlaying": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENow playing\u202C"
+    }
+  ],
+  "web.music.player.openNowPlaying": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EOpen now playing\u202C"
+    }
+  ],
+  "web.music.player.openNowPlayingTitle": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENow playing (E)\u202C"
+    }
+  ],
+  "web.music.player.pause": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPause\u202C"
+    }
+  ],
+  "web.music.player.pauseTitle": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPause (space)\u202C"
+    }
+  ],
+  "web.music.player.play": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPlay\u202C"
+    }
+  ],
+  "web.music.player.playTitle": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPlay (space)\u202C"
+    }
+  ],
+  "web.music.player.playbackFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPlayback failed\u202C"
+    }
+  ],
+  "web.music.player.playbackFailedDetail": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EMusic playback failed after repeated recovery attempts.\u202C"
+    }
+  ],
+  "web.music.player.playbackUnavailable": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPlayback unavailable\u202C"
+    }
+  ],
+  "web.music.player.previous": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPrevious track\u202C"
+    }
+  ],
+  "web.music.player.previousTitle": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPrevious track (P)\u202C"
+    }
+  ],
+  "web.music.player.queue": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EQueue\u202C"
+    }
+  ],
+  "web.music.player.queuePosition": [
+    {
+      "type": 0,
+      "value": "\u200F"
+    },
+    {
+      "type": 1,
+      "value": "position"
+    },
+    {
+      "type": 0,
+      "value": "\u202E of \u202C"
+    },
+    {
+      "type": 1,
+      "value": "count"
+    }
+  ],
+  "web.music.player.recoveryFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFailed to recover music playback\u202C"
+    }
+  ],
+  "web.music.player.recoveryUnavailable": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThis server could not recover music playback.\u202C"
+    }
+  ],
+  "web.music.player.regionLabel": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EMusic player\u202C"
+    }
+  ],
+  "web.music.player.repeatAll": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERepeat all\u202C"
+    }
+  ],
+  "web.music.player.repeatOff": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERepeat\u202C"
+    }
+  ],
+  "web.music.player.repeatOne": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERepeat one\u202C"
+    }
+  ],
+  "web.music.player.serverMessage": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EA server message was received.\u202C"
+    }
+  ],
+  "web.music.player.serverRestarting": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPlayback may end shortly while the server restarts.\u202C"
+    }
+  ],
+  "web.music.player.serverShuttingDown": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPlayback may end shortly while the server shuts down.\u202C"
+    }
+  ],
+  "web.music.player.shuffle": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EShuffle\u202C"
+    }
+  ],
+  "web.music.player.startFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFailed to start music playback\u202C"
+    }
+  ],
+  "web.music.player.startUnavailable": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThis server is not accepting playback requests right now.\u202C"
     }
   ],
   "web.notifications.inbox.dayOlder": [

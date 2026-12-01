@@ -1,4 +1,13 @@
-import { BookHeadphones, BookMarked, BookOpen, Film, Layers, Podcast, Tv } from "lucide-react";
+import {
+  BookHeadphones,
+  BookMarked,
+  BookOpen,
+  Film,
+  Layers,
+  Music,
+  Podcast,
+  Tv,
+} from "lucide-react";
 
 import { t } from "@/i18n";
 
@@ -54,6 +63,13 @@ export const LIBRARY_TYPES = [
       return t("web.common.libraryType.podcasts");
     },
   },
+  {
+    value: "music",
+    icon: Music,
+    get label() {
+      return t("web.common.libraryType.music");
+    },
+  },
 ] as const;
 
 // Other spellings internal/librarykind accepts for each library type; the
@@ -97,6 +113,7 @@ export function librarySettingSupport(type: string) {
     "manga",
     "podcast",
     "podcasts",
+    "music",
   ].includes(kind);
   return {
     trailers: video,

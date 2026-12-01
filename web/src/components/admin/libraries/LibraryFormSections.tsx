@@ -26,7 +26,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { useLibraryRealtimeMonitoring } from "@/hooks/queries/admin/libraries";
+import {
+  useLibraryCapabilities,
+  useLibraryRealtimeMonitoring,
+} from "@/hooks/queries/admin/libraries";
 import { numberText, useAppLanguage, useT, type Translate } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { asProvider, otherProvider, providerLabel, PROVIDERS } from "@/lib/episodeOrder";
@@ -94,6 +97,12 @@ export function GeneralFields({
   posterSlot?: ReactNode;
 }) {
   const t = useT();
+  // The music type is offered once the server says it catalogs music; a
+  // library that already has the type keeps showing it.
+  const { data: capabilities } = useLibraryCapabilities();
+  const libraryTypes = LIBRARY_TYPES.filter(
+    ({ value }) => value !== "music" || capabilities?.music === true || form.type === "music",
+  );
   return (
     <div className="space-y-5">
       <div className="space-y-1.5">
@@ -115,7 +124,7 @@ export function GeneralFields({
           role="radiogroup"
           aria-label={t("web.admin.common.libraryEditor.general.typeGroup")}
         >
-          {LIBRARY_TYPES.map(({ value, label, icon: Icon }) => {
+          {libraryTypes.map(({ value, label, icon: Icon }) => {
             const selected = form.type === value;
             return (
               <button
