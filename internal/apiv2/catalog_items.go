@@ -40,7 +40,7 @@ type CatalogBrowseInput struct {
 	Q             string   `query:"q" doc:"Search text" example:"heat"`
 	NamePrefix    string   `query:"name_prefix" doc:"Alphabetical jump: only titles whose sort title (or title, when none is set) starts here"`
 	Match         string   `query:"match" enum:"all,any" doc:"How the filters combine; default all"`
-	Type          string   `query:"type" doc:"Media scope: movie, series, episode, audiobook, ebook, manga, or video (movies and series). video_with_episodes, for source=query only, searches movies, series, and episodes when q is set and lists movies and series without q; check getCatalogSearchCapabilities.video_with_episodes_scope first" example:"movie"`
+	Type          string   `query:"type" doc:"Media scope: movie, series, episode, audiobook, ebook, manga, video (movies and series), or music (the albums of music libraries; check getCatalogSearchCapabilities.music_scope first). video_with_episodes, for source=query only, searches movies, series, and episodes when q is set and lists movies and series without q; check getCatalogSearchCapabilities.video_with_episodes_scope first" example:"movie"`
 	Genre         string   `query:"genre" example:"Crime"`
 	Status        string   `query:"status" doc:"Metadata match state" example:"matched"`
 	YearMin       int      `query:"year_min" minimum:"0" example:"1990"`

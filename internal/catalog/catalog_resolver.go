@@ -1885,7 +1885,7 @@ func catalogQueryHasFilter(def QueryDefinition) bool {
 func validateCatalogOverlayQuery(req CatalogRequest, ruleFields, sortFields map[string]bool, allowRelevance bool) error {
 	def := req.Query
 	if !IsValidMediaScope(def.MediaScope) {
-		return fmt.Errorf("%w: media_scope must be 'movie', 'series', 'episode', 'audiobook', 'ebook', 'manga', or 'video'", ErrInvalidCatalogRequest)
+		return fmt.Errorf("%w: media_scope must be 'movie', 'series', 'episode', 'audiobook', 'ebook', 'manga', 'music', or 'video'", ErrInvalidCatalogRequest)
 	}
 	if def.Match != "" && def.Match != "all" && def.Match != "any" {
 		return fmt.Errorf("%w: match must be 'all' or 'any'", ErrInvalidCatalogRequest)

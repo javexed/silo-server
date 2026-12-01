@@ -253,12 +253,20 @@ const MediaScopeVideo = "video"
 // request to MediaScopeVideo.
 const MediaScopeVideoWithEpisodes = "video_with_episodes"
 
+// MediaScopeMusic is the scope of a music library's catalog: its albums.
+// Tracks are read through their album and artists through listMusicArtists,
+// so the scope covers one item type today; it is a group scope so that it can
+// grow without its name changing.
+const MediaScopeMusic = "music"
+
 // IsValidMediaScope reports whether scope (already normalized to lowercase)
 // is an accepted media_scope value. Empty means unscoped and is valid. The
 // search-only MediaScopeVideoWithEpisodes is not a definition scope.
 func IsValidMediaScope(scope string) bool {
 	switch scope {
 	case "", "movie", "series", "episode", "audiobook", "ebook", "manga", MediaScopeVideo:
+		return true
+	case MediaScopeMusic:
 		return true
 	default:
 		return false
@@ -277,6 +285,8 @@ func MediaScopeItemTypes(scope string) []string {
 		return []string{"movie", "series"}
 	case MediaScopeVideoWithEpisodes:
 		return []string{"movie", "series", "episode"}
+	case MediaScopeMusic:
+		return []string{MusicAlbumItemType}
 	default:
 		return []string{scope}
 	}
@@ -528,7 +538,7 @@ func (q QueryDefinition) ValidateWithOptions(allowPersonalizedSorts, allowPerson
 	}
 
 	if !IsValidMediaScope(normalized.MediaScope) {
-		return fmt.Errorf("media_scope must be 'movie', 'series', 'episode', 'audiobook', 'ebook', 'manga', or 'video'")
+		return errors.New("media_scope must be 'movie', 'series', 'episode', 'audiobook', 'ebook', 'manga', 'music', or 'video'")
 	}
 
 	if normalized.Match != "all" && normalized.Match != "any" {

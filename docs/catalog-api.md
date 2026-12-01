@@ -178,7 +178,8 @@ applying the limit.
 
 The optional `media_scope` parameter limits results to people credited on items
 in that scope. It accepts `video` (movies and series), `video_with_episodes` (movies,
-series, and episodes), `movie`, `series`, `episode`, `audiobook`, `ebook`, or `manga`.
+series, and episodes), `movie`, `series`, `episode`, `audiobook`, `ebook`, `manga`, or
+`music` (the album artists of music libraries).
 Omit it to search credits across all media scopes.
 Results require at least one credit visible to the viewer. Library restrictions, disabled libraries, rating
 limits, and excluded media types apply before the limit, including when the media
@@ -1162,8 +1163,17 @@ text query's ranking rather than a persistent collection order.
 
 The `type` parameter of `GET /api/v2/catalog` and `POST /api/v2/catalog/query`
 names one media scope: `movie`, `series`, `episode`, `audiobook`, `ebook`,
-`manga`, or `video` (movies and series). `video` means the same thing in
-search, browse, filters, and smart collections.
+`manga`, `video` (movies and series), or `music`. `video` means the same thing
+in search, browse, filters, and smart collections.
+
+`music` covers the albums of music libraries (`music_album` items). A text
+search in it matches album titles; with the Meilisearch provider it also
+matches an album's artist, which is indexed with the album's other credits.
+Tracks are not search results: they are read through their album
+([Music tracks](#music-tracks)). `listPeople` with `media_scope=music` finds
+album artists by name, and an artist's albums are read as
+[Music artists](#music-artists) describes. `music_scope` on
+`getCatalogSearchCapabilities` says the server accepts the scope.
 
 `video_with_episodes` is a search scope for clients that want everything
 watchable without books. With a nonempty `q` on the `query` source, it returns

@@ -29975,6 +29975,8 @@ export interface components {
        * @description Oldest ranking sessions expire when this retention bound is exceeded
        */
       max_sessions_per_account?: number;
+      /** @description listCatalogItems and queryCatalogItems accept type=music (the albums of music libraries), and listPeople accepts it as media_scope, where it finds album artists */
+      music_scope?: boolean;
       /** @description People search accepts media_scope and filters credits by viewer access */
       people_media_scope?: boolean;
       /** @description Person reads accept prefetch=true for speculative reads that do not queue a provider refresh */
@@ -120979,7 +120981,7 @@ export interface operations {
         status?: string;
         /** @description Width in device pixels the client draws an episode's or a local extra's still_url at. Overrides image_size for those stills */
         still_width?: number;
-        /** @description Media scope: movie, series, episode, audiobook, ebook, manga, or video (movies and series). video_with_episodes, for source=query only, searches movies, series, and episodes when q is set and lists movies and series without q; check getCatalogSearchCapabilities.video_with_episodes_scope first */
+        /** @description Media scope: movie, series, episode, audiobook, ebook, manga, video (movies and series), or music (the albums of music libraries; check getCatalogSearchCapabilities.music_scope first). video_with_episodes, for source=query only, searches movies, series, and episodes when q is set and lists movies and series without q; check getCatalogSearchCapabilities.video_with_episodes_scope first */
         type?: string;
         year_max?: number;
         year_min?: number;
@@ -123573,7 +123575,7 @@ export interface operations {
       query?: {
         /** @description Most people to answer */
         limit?: number;
-        /** @description Restrict people to accessible credits in this media scope; omitted searches all media scopes. video covers movies and series; video_with_episodes adds episodes (check getCatalogSearchCapabilities.video_with_episodes_scope first) */
+        /** @description Restrict people to accessible credits in this media scope; omitted searches all media scopes. video covers movies and series; video_with_episodes adds episodes (check getCatalogSearchCapabilities.video_with_episodes_scope first); music finds the album artists of music libraries (check getCatalogSearchCapabilities.music_scope first) */
         media_scope?:
           | "video"
           | "video_with_episodes"
@@ -123582,7 +123584,8 @@ export interface operations {
           | "episode"
           | "audiobook"
           | "ebook"
-          | "manga";
+          | "manga"
+          | "music";
         /** @description Name to match: each word must start a word of the name, case-insensitively, and only the first eight distinct words count; empty lists the first people */
         q?: string;
       };

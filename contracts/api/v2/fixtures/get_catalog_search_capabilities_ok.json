@@ -1,5 +1,5 @@
 {
-  "revision": "b46645c263efc9882f456387c554d55bf21f07ba734e4940d83fe6880ce3c1e2",
+  "revision": "d0f735a79a52d7e9621582e495c6b8686b33501d97b023ab9b1c68274998904f",
   "state": "available",
   "allowed": true,
   "people_media_scope": true,
@@ -9,6 +9,7 @@
   "extended_query_rules": true,
   "show_title_rules": true,
   "letter_index": true,
+  "music_scope": true,
   "item_collections": true,
   "provider": "meilisearch",
   "result_window_limit": 1000,

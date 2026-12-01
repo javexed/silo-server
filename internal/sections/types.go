@@ -261,7 +261,7 @@ func ParseConfigFilters(config json.RawMessage) SectionConfigFilters {
 	switch scope.MediaScope {
 	case mediaScopeMovie, mediaScopeSeries, mediaScopeAudiobook, mediaScopeEbook, mediaScopeManga:
 		f.FilterType = scope.MediaScope
-	case catalog.MediaScopeVideo, mediaScopeEpisode:
+	case catalog.MediaScopeVideo, catalog.MediaScopeMusic, mediaScopeEpisode:
 		// A legacy filter_type naming a group or the episode scope is no
 		// media_items type; MediaScope carries it.
 		f.FilterType = ""
@@ -290,9 +290,9 @@ func (s ResolvedSection) SingleLibraryID(viewer catalog.AccessFilter) *int {
 }
 
 // GroupItemTypes returns the media_items types of a group media scope such
-// as "video", or nil for every other scope. A single-type scope is FilterType.
+// as "video" or "music", or nil for every other scope. A single-type scope is FilterType.
 func (f SectionConfigFilters) GroupItemTypes() []string {
-	if f.MediaScope == catalog.MediaScopeVideo {
+	if f.MediaScope == catalog.MediaScopeVideo || f.MediaScope == catalog.MediaScopeMusic {
 		return catalog.MediaScopeItemTypes(f.MediaScope)
 	}
 	return nil

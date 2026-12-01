@@ -35446,6 +35446,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "music_scope": {
+            "description": "listCatalogItems and queryCatalogItems accept type=music (the albums of music libraries), and listPeople accepts it as media_scope, where it finds album artists",
+            "type": "boolean"
+          },
           "people_media_scope": {
             "description": "People search accepts media_scope and filters credits by viewer access",
             "type": "boolean"
@@ -184089,12 +184093,12 @@
             }
           },
           {
-            "description": "Media scope: movie, series, episode, audiobook, ebook, manga, or video (movies and series). video_with_episodes, for source=query only, searches movies, series, and episodes when q is set and lists movies and series without q; check getCatalogSearchCapabilities.video_with_episodes_scope first",
+            "description": "Media scope: movie, series, episode, audiobook, ebook, manga, video (movies and series), or music (the albums of music libraries; check getCatalogSearchCapabilities.music_scope first). video_with_episodes, for source=query only, searches movies, series, and episodes when q is set and lists movies and series without q; check getCatalogSearchCapabilities.video_with_episodes_scope first",
             "explode": false,
             "in": "query",
             "name": "type",
             "schema": {
-              "description": "Media scope: movie, series, episode, audiobook, ebook, manga, or video (movies and series). video_with_episodes, for source=query only, searches movies, series, and episodes when q is set and lists movies and series without q; check getCatalogSearchCapabilities.video_with_episodes_scope first",
+              "description": "Media scope: movie, series, episode, audiobook, ebook, manga, video (movies and series), or music (the albums of music libraries; check getCatalogSearchCapabilities.music_scope first). video_with_episodes, for source=query only, searches movies, series, and episodes when q is set and lists movies and series without q; check getCatalogSearchCapabilities.video_with_episodes_scope first",
               "examples": [
                 "movie"
               ],
@@ -189465,12 +189469,12 @@
             }
           },
           {
-            "description": "Restrict people to accessible credits in this media scope; omitted searches all media scopes. video covers movies and series; video_with_episodes adds episodes (check getCatalogSearchCapabilities.video_with_episodes_scope first)",
+            "description": "Restrict people to accessible credits in this media scope; omitted searches all media scopes. video covers movies and series; video_with_episodes adds episodes (check getCatalogSearchCapabilities.video_with_episodes_scope first); music finds the album artists of music libraries (check getCatalogSearchCapabilities.music_scope first)",
             "explode": false,
             "in": "query",
             "name": "media_scope",
             "schema": {
-              "description": "Restrict people to accessible credits in this media scope; omitted searches all media scopes. video covers movies and series; video_with_episodes adds episodes (check getCatalogSearchCapabilities.video_with_episodes_scope first)",
+              "description": "Restrict people to accessible credits in this media scope; omitted searches all media scopes. video covers movies and series; video_with_episodes adds episodes (check getCatalogSearchCapabilities.video_with_episodes_scope first); music finds the album artists of music libraries (check getCatalogSearchCapabilities.music_scope first)",
               "enum": [
                 "video",
                 "video_with_episodes",
@@ -189479,7 +189483,8 @@
                 "episode",
                 "audiobook",
                 "ebook",
-                "manga"
+                "manga",
+                "music"
               ],
               "type": "string"
             }
