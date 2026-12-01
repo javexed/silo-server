@@ -1,0 +1,158 @@
+import {
+  createContext,
+  lazy,
+  Suspense,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useState,
+  type ReactNode,
+} from "react";
+import { toast } from "sonner";
+import {
+  getAccessToken,
+  getAuthContextVersion,
+  getDeviceHeaders,
+  getProfileToken,
+  refreshAuthentication,
+} from "@/api/client";
+import { LocalErrorBoundary } from "@/components/LocalErrorBoundary";
+import { useCurrentProfile } from "@/hooks/useCurrentProfile";
+import { useT } from "@/i18n";
+import type { MusicTrack } from "@/lib/music/tracks";
+import { useAudiobookPlaybackController } from "@/pages/audiobooks/player/audiobookPlaybackContext";
+import { PlayerConfigProvider, type PlayerConfig } from "@/player/context/PlayerConfigContext";
+import { storage } from "@/utils/storage";
+import type { MusicPlayerControls } from "./MusicPlayer";
+import { currentTrack, EMPTY_MUSIC_QUEUE, musicQueueReducer } from "./musicQueue";
+
+const MusicPlayer = lazy(() => import("./MusicPlayer"));
+
+/** The root property the music bar publishes its height on, and the provider clears. */
+export const MUSIC_BAR_HEIGHT_PROPERTY = "--music-bar-height";
+
+export interface MusicPlaybackControllerValue {
+  /** The track loaded in the player, playing or paused; null when nothing is queued. */
+  currentTrack: MusicTrack | null;
+  playing: boolean;
+  isBackgroundBarVisible: boolean;
+  /** Replace the queue with `tracks` and play from `startIndex`. */
+  playTracks: (tracks: MusicTrack[], startIndex: number, options?: { shuffle?: boolean }) => void;
+  togglePlay: () => void;
+  stopPlayback: () => void;
+}
+
+const MusicPlaybackControllerContext = createContext<MusicPlaybackControllerValue | null>(null);
+
+export function useMusicPlaybackController() {
+  return useContext(MusicPlaybackControllerContext);
+}
+
+/**
+ * Holds the music queue and mounts the player over every page while the queue
+ * has tracks. Music and an audiobook never play together: starting one ends
+ * the other.
+ */
+export function MusicPlaybackProvider({ children }: { children: ReactNode }) {
+  const [queue, dispatch] = useReducer(musicQueueReducer, EMPTY_MUSIC_QUEUE);
+  const [playing, setPlaying] = useState(false);
+  const [controls, setControls] = useState<MusicPlayerControls | null>(null);
+  const audiobookPlayback = useAudiobookPlaybackController();
+  const { profile } = useCurrentProfile();
+  const t = useT();
+  const profileId = profile?.id ?? null;
+  const track = currentTrack(queue);
+  const active = track !== null;
+  const playerConfig = useMemo<PlayerConfig>(
+    () => ({
+      apiBaseUrl: "/api/v2",
+      getAccessToken: () => getAccessToken(),
+      getProfileId: () => storage.get(storage.KEYS.PROFILE_ID),
+      getProfileToken: () => getProfileToken(),
+      getDeviceHeaders,
+      refreshToken: refreshAuthentication,
+      getAuthContext: getAuthContextVersion,
+    }),
+    [],
+  );
+
+  // The queue belongs to the profile that started it, and an audiobook that
+  // starts takes over: either way the queue is dropped as soon as this
+  // renders, before the player can play under another profile or over a book.
+  const [queueProfileId, setQueueProfileId] = useState<string | null>(null);
+  const audiobookActive = Boolean(audiobookPlayback?.activeRequest);
+  if (queue.tracks.length > 0 && (queueProfileId !== profileId || audiobookActive)) {
+    dispatch({ type: "clear" });
+  }
+
+  const stopPlayback = useCallback(() => dispatch({ type: "clear" }), []);
+
+  const stopAudiobook = audiobookPlayback?.stopPlayback;
+  const playTracks = useCallback(
+    (tracks: MusicTrack[], startIndex: number, options?: { shuffle?: boolean }) => {
+      stopAudiobook?.();
+      setQueueProfileId(profileId);
+      dispatch({ type: "load", tracks, startIndex, shuffle: options?.shuffle ?? false });
+    },
+    [profileId, stopAudiobook],
+  );
+
+  // React.lazy keeps a failed chunk import failed, so the player can't start
+  // again until the page reloads; say so instead of dropping the tap.
+  const handlePlayerFailed = useCallback(() => {
+    stopPlayback();
+    toast.error(t("web.shell.errorBoundary.title"), {
+      description: t("web.shell.errorBoundary.description"),
+      action: {
+        label: t("web.shell.errorBoundary.refresh"),
+        onClick: () => window.location.reload(),
+      },
+    });
+  }, [stopPlayback, t]);
+
+  // The bar leaves its height on the root while the now-playing view covers
+  // it; drop it once nothing is queued.
+  useLayoutEffect(() => {
+    if (active) return;
+    document.documentElement.style.removeProperty(MUSIC_BAR_HEIGHT_PROPERTY);
+  }, [active]);
+
+  const togglePlay = useCallback(() => controls?.togglePlay(), [controls]);
+
+  const value = useMemo<MusicPlaybackControllerValue>(
+    () => ({
+      currentTrack: track,
+      playing: active && playing,
+      isBackgroundBarVisible: active,
+      playTracks,
+      togglePlay,
+      stopPlayback,
+    }),
+    [active, playTracks, playing, stopPlayback, togglePlay, track],
+  );
+
+  return (
+    <MusicPlaybackControllerContext.Provider value={value}>
+      {children}
+      {active && (
+        <PlayerConfigProvider config={playerConfig}>
+          {/* The player renders over every page: if its chunk fails to load,
+            end this playback and say so instead of taking the page down. */}
+          <LocalErrorBoundary onError={handlePlayerFailed}>
+            <Suspense fallback={null}>
+              <MusicPlayer
+                queue={queue}
+                dispatch={dispatch}
+                onClose={stopPlayback}
+                onPlayingChange={setPlaying}
+                onControlsChange={setControls}
+              />
+            </Suspense>
+          </LocalErrorBoundary>
+        </PlayerConfigProvider>
+      )}
+    </MusicPlaybackControllerContext.Provider>
+  );
+}

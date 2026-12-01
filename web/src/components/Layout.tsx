@@ -33,6 +33,7 @@ import { prefetchCatalog } from "@/pages/catalogRoute";
 import type { ReactNode, TransitionEvent as ReactTransitionEvent } from "react";
 import { useWatchPlaybackController } from "@/playback/watchPlaybackContext";
 import { useAudiobookPlaybackController } from "@/pages/audiobooks/player/audiobookPlaybackContext";
+import { useMusicPlaybackController } from "@/pages/music/player/musicPlaybackContext";
 import { useImmediateSidebarCollapse } from "@/hooks/useImmediateSidebarCollapse";
 import { prefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import SidebarItemNavigationProvider from "@/components/SidebarItemNavigationProvider";
@@ -116,7 +117,11 @@ export default function Layout({ children }: LayoutProps) {
   const showAdminActivity = useIsActingAdmin() && criticalContentLoaded;
   const { isBackgroundBarVisible } = useWatchPlaybackController();
   const audiobookPlayback = useAudiobookPlaybackController();
-  const hasBackgroundBar = isBackgroundBarVisible || audiobookPlayback?.isBackgroundBarVisible;
+  const musicPlayback = useMusicPlaybackController();
+  const hasBackgroundBar =
+    isBackgroundBarVisible ||
+    audiobookPlayback?.isBackgroundBarVisible ||
+    musicPlayback?.isBackgroundBarVisible;
 
   const isHomePath = location.pathname === "/";
   // Only Home marks its own first content; every other page releases the

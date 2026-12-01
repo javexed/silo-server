@@ -7,7 +7,11 @@
      independently instead of growing the hero and displacing the episode rail.
      Layout measures the shell header, including text-size customization. */
   .episode-detail-viewport {
-    --detail-player-height: max(var(--watch-bar-height, 0px), var(--audiobook-bar-height, 0px));
+    --detail-player-height: max(
+      var(--watch-bar-height, 0px),
+      var(--audiobook-bar-height, 0px),
+      var(--music-bar-height, 0px)
+    );
     height: calc(
       100dvh - var(--detail-header-height, calc(4.75rem + 2px)) - var(--detail-player-height)
     );

@@ -1,0 +1,168 @@
+import type { MusicTrack } from "@/lib/music/tracks";
+
+export type MusicRepeat = "off" | "all" | "one";
+
+/**
+ * The play queue. `tracks` stays in the order it was queued (album order);
+ * `order` is the order tracks play in, as indexes into `tracks`: the same
+ * order, or a shuffle of it. `position` indexes `order`.
+ */
+export interface MusicQueueState {
+  tracks: MusicTrack[];
+  order: number[];
+  position: number;
+  shuffle: boolean;
+  repeat: MusicRepeat;
+  /**
+   * Counts the times a track was started. Starting the track that is already
+   * current (repeat one, the only track of a queue on repeat all, Play after
+   * the queue ended) changes nothing else, so the player restarts on this.
+   */
+  startCount: number;
+}
+
+export type MusicQueueAction =
+  /** Replace the queue and start at `startIndex`, an index into `tracks`. */
+  | {
+      type: "load";
+      tracks: MusicTrack[];
+      startIndex: number;
+      shuffle: boolean;
+      random?: () => number;
+    }
+  /** The current track finished playing. */
+  | { type: "finished" }
+  | { type: "next" }
+  | { type: "previous" }
+  /** Play the track at `position` in the play order. */
+  | { type: "jump"; position: number }
+  /** Start the current track again. */
+  | { type: "restart" }
+  | { type: "toggleShuffle"; random?: () => number }
+  | { type: "cycleRepeat" }
+  | { type: "clear" };
+
+/** What the player's views need of the queue. */
+export interface MusicQueueControls {
+  state: MusicQueueState;
+  hasNext: boolean;
+  /** Play the track at `position` in the play order. */
+  jump: (position: number) => void;
+  toggleShuffle: () => void;
+  cycleRepeat: () => void;
+}
+
+export const EMPTY_MUSIC_QUEUE: MusicQueueState = {
+  tracks: [],
+  order: [],
+  position: 0,
+  shuffle: false,
+  repeat: "off",
+  startCount: 0,
+};
+
+const REPEAT_CYCLE: Record<MusicRepeat, MusicRepeat> = { off: "all", all: "one", one: "off" };
+
+/** A shuffle of every index but `first`, which leads: the track playing keeps playing. */
+function shuffledOrder(length: number, first: number, random: () => number): number[] {
+  const rest = Array.from({ length }, (_, index) => index).filter((index) => index !== first);
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [rest[i], rest[j]] = [rest[j]!, rest[i]!];
+  }
+  return [first, ...rest];
+}
+
+function identityOrder(length: number): number[] {
+  return Array.from({ length }, (_, index) => index);
+}
+
+export function currentTrack(state: MusicQueueState): MusicTrack | null {
+  const index = state.order[state.position];
+  return index === undefined ? null : (state.tracks[index] ?? null);
+}
+
+/**
+ * The position that plays once the current track finishes by itself, or null
+ * when playback stops there: the end of the queue with repeat off.
+ */
+export function positionAfterFinish(state: MusicQueueState): number | null {
+  if (state.order.length === 0) return null;
+  if (state.repeat === "one") return state.position;
+  if (state.position + 1 < state.order.length) return state.position + 1;
+  return state.repeat === "all" ? 0 : null;
+}
+
+/** The track that plays once the current one finishes by itself, if any. */
+export function trackAfterFinish(state: MusicQueueState): MusicTrack | null {
+  const position = positionAfterFinish(state);
+  const index = position === null ? undefined : state.order[position];
+  return index === undefined ? null : (state.tracks[index] ?? null);
+}
+
+/** Whether Next has somewhere to go: Next skips repeat one, and wraps only on repeat all. */
+export function hasNextTrack(state: MusicQueueState): boolean {
+  return (
+    state.position + 1 < state.order.length || (state.repeat === "all" && state.order.length > 0)
+  );
+}
+
+function startAt(state: MusicQueueState, position: number): MusicQueueState {
+  return { ...state, position, startCount: state.startCount + 1 };
+}
+
+export function musicQueueReducer(
+  state: MusicQueueState,
+  action: MusicQueueAction,
+): MusicQueueState {
+  switch (action.type) {
+    case "load": {
+      if (action.tracks.length === 0) return { ...EMPTY_MUSIC_QUEUE, repeat: state.repeat };
+      const start = Math.min(Math.max(0, action.startIndex), action.tracks.length - 1);
+      return {
+        tracks: action.tracks,
+        order: action.shuffle
+          ? shuffledOrder(action.tracks.length, start, action.random ?? Math.random)
+          : identityOrder(action.tracks.length),
+        position: action.shuffle ? 0 : start,
+        shuffle: action.shuffle,
+        repeat: state.repeat,
+        startCount: state.startCount + 1,
+      };
+    }
+    case "finished": {
+      const position = positionAfterFinish(state);
+      return position === null ? state : startAt(state, position);
+    }
+    case "next":
+      if (!hasNextTrack(state)) return state;
+      return startAt(state, (state.position + 1) % state.order.length);
+    case "previous":
+      if (state.order.length === 0) return state;
+      if (state.position > 0) return startAt(state, state.position - 1);
+      return startAt(state, state.repeat === "all" ? state.order.length - 1 : 0);
+    case "jump":
+      if (action.position < 0 || action.position >= state.order.length) return state;
+      return startAt(state, action.position);
+    case "restart":
+      return state.order.length === 0 ? state : startAt(state, state.position);
+    case "toggleShuffle": {
+      const playing = state.order[state.position];
+      if (playing === undefined) return { ...state, shuffle: !state.shuffle };
+      // The track playing keeps playing: it leads the shuffle, or keeps its
+      // place when the queue goes back to its own order.
+      return state.shuffle
+        ? { ...state, shuffle: false, order: identityOrder(state.tracks.length), position: playing }
+        : {
+            ...state,
+            shuffle: true,
+            order: shuffledOrder(state.tracks.length, playing, action.random ?? Math.random),
+            position: 0,
+          };
+    }
+    case "cycleRepeat":
+      return { ...state, repeat: REPEAT_CYCLE[state.repeat] };
+    case "clear":
+      return { ...EMPTY_MUSIC_QUEUE, repeat: state.repeat };
+  }
+}

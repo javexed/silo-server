@@ -58,6 +58,7 @@ import {
   WatchPlaybackProvider,
 } from "@/playback/WatchPlaybackChrome";
 import { AudiobookPlaybackProvider } from "@/pages/audiobooks/player/audiobookPlaybackContext";
+import { MusicPlaybackProvider } from "@/pages/music/player/musicPlaybackContext";
 import {
   buildLegacyBrowseCatalogHref,
   buildPersonalCatalogHref,
@@ -1043,25 +1044,27 @@ function AppShell() {
                 <DateTimeFormatProvider>
                   <WatchPlaybackProvider>
                     <AudiobookPlaybackProvider>
-                      <RealtimeEventsProvider>
-                        <PlaybackCapabilityPrewarmer />
-                        <RouteChunkPrewarmer />
-                        <BandwidthProbePrewarmer />
-                        <ArtworkCapabilityReader />
-                        <WebPushSubscriptionSync />
-                        <RealtimeEventChannels />
-                        <ScrollRestorationManager />
-                        <NavigationDirectionManager />
-                        <RouteAnnouncer />
-                        <QueryCacheManager />
-                        <AppChrome />
-                        <Suspense fallback={<RouteLoading />}>
-                          <Outlet />
-                        </Suspense>
-                        <WatchPlaybackHost />
-                        <WatchPlaybackBar />
-                        <Toaster />
-                      </RealtimeEventsProvider>
+                      <MusicPlaybackProvider>
+                        <RealtimeEventsProvider>
+                          <PlaybackCapabilityPrewarmer />
+                          <RouteChunkPrewarmer />
+                          <BandwidthProbePrewarmer />
+                          <ArtworkCapabilityReader />
+                          <WebPushSubscriptionSync />
+                          <RealtimeEventChannels />
+                          <ScrollRestorationManager />
+                          <NavigationDirectionManager />
+                          <RouteAnnouncer />
+                          <QueryCacheManager />
+                          <AppChrome />
+                          <Suspense fallback={<RouteLoading />}>
+                            <Outlet />
+                          </Suspense>
+                          <WatchPlaybackHost />
+                          <WatchPlaybackBar />
+                          <Toaster />
+                        </RealtimeEventsProvider>
+                      </MusicPlaybackProvider>
                     </AudiobookPlaybackProvider>
                   </WatchPlaybackProvider>
                 </DateTimeFormatProvider>
