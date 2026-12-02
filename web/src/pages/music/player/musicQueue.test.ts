@@ -108,4 +108,35 @@ describe("musicQueueReducer", () => {
     expect(musicQueueReducer(state, { type: "jump", position: 9 })).toBe(state);
     expect(playing(musicQueueReducer(state, { type: "jump", position: 3 }))).toBe("t4");
   });
+
+  it("adds tracks after the last one without moving the track playing", () => {
+    const source = { kind: "album" as const, title: "Album", href: "/item/album" };
+    let state = musicQueueReducer(EMPTY_MUSIC_QUEUE, {
+      type: "load",
+      tracks: TRACKS,
+      startIndex: 3,
+      shuffle: true,
+      source,
+      random: () => 0,
+    });
+    expect(state.source).toEqual(source);
+    const before = playing(state);
+    const startCount = state.startCount;
+
+    state = musicQueueReducer(state, { type: "append", tracks: [track(5), track(6)] });
+    expect(playing(state)).toBe(before);
+    expect(state.startCount).toBe(startCount);
+    expect(state.order.slice(-2).map((index) => state.tracks[index]?.contentId)).toEqual([
+      "t5",
+      "t6",
+    ]);
+    // The queue is no longer only what it was started from.
+    expect(state.source).toBeNull();
+  });
+
+  it("plays tracks added to an empty queue", () => {
+    const state = run({ type: "append", tracks: [track(7)] });
+    expect(playing(state)).toBe("t7");
+    expect(state.startCount).toBe(1);
+  });
 });

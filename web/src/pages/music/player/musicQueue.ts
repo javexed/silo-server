@@ -2,6 +2,14 @@ import type { MusicTrack } from "@/lib/music/tracks";
 
 export type MusicRepeat = "off" | "all" | "one";
 
+/** What a queue was started from: the album, playlist or artist the player names. */
+export interface MusicQueueSource {
+  kind: "album" | "playlist" | "artist" | "liked";
+  title: string;
+  /** The page of the album, playlist or artist. */
+  href: string;
+}
+
 /**
  * The play queue. `tracks` stays in the order it was queued (album order);
  * `order` is the order tracks play in, as indexes into `tracks`: the same
@@ -13,6 +21,8 @@ export interface MusicQueueState {
   position: number;
   shuffle: boolean;
   repeat: MusicRepeat;
+  /** Where the queue was started from; null for a lone track, as from a search. */
+  source: MusicQueueSource | null;
   /**
    * Counts the times a track was started. Starting the track that is already
    * current (repeat one, the only track of a queue on repeat all, Play after
@@ -28,8 +38,11 @@ export type MusicQueueAction =
       tracks: MusicTrack[];
       startIndex: number;
       shuffle: boolean;
+      source?: MusicQueueSource;
       random?: () => number;
     }
+  /** Add `tracks` after the last track of the play order; the track playing keeps playing. */
+  | { type: "append"; tracks: MusicTrack[] }
   /** The current track finished playing. */
   | { type: "finished" }
   | { type: "next" }
@@ -58,6 +71,7 @@ export const EMPTY_MUSIC_QUEUE: MusicQueueState = {
   position: 0,
   shuffle: false,
   repeat: "off",
+  source: null,
   startCount: 0,
 };
 
@@ -127,7 +141,20 @@ export function musicQueueReducer(
         position: action.shuffle ? 0 : start,
         shuffle: action.shuffle,
         repeat: state.repeat,
+        source: action.source ?? null,
         startCount: state.startCount + 1,
+      };
+    }
+    case "append": {
+      if (action.tracks.length === 0) return state;
+      // Tracks from elsewhere join the queue, so it no longer is its source.
+      const added = action.tracks.map((_, index) => state.tracks.length + index);
+      return {
+        ...state,
+        tracks: [...state.tracks, ...action.tracks],
+        order: [...state.order, ...added],
+        source: null,
+        startCount: state.tracks.length === 0 ? state.startCount + 1 : state.startCount,
       };
     }
     case "finished": {

@@ -26,7 +26,12 @@ import { useAudiobookPlaybackController } from "@/pages/audiobooks/player/audiob
 import { PlayerConfigProvider, type PlayerConfig } from "@/player/context/PlayerConfigContext";
 import { storage } from "@/utils/storage";
 import type { MusicPlayerControls } from "./MusicPlayer";
-import { currentTrack, EMPTY_MUSIC_QUEUE, musicQueueReducer } from "./musicQueue";
+import {
+  currentTrack,
+  EMPTY_MUSIC_QUEUE,
+  musicQueueReducer,
+  type MusicQueueSource,
+} from "./musicQueue";
 
 const MusicPlayer = lazy(() => import("./MusicPlayer"));
 
@@ -39,7 +44,13 @@ export interface MusicPlaybackControllerValue {
   playing: boolean;
   isBackgroundBarVisible: boolean;
   /** Replace the queue with `tracks` and play from `startIndex`. */
-  playTracks: (tracks: MusicTrack[], startIndex: number, options?: { shuffle?: boolean }) => void;
+  playTracks: (
+    tracks: MusicTrack[],
+    startIndex: number,
+    options?: { shuffle?: boolean; source?: MusicQueueSource },
+  ) => void;
+  /** Add `tracks` to the end of the queue, or play them when nothing is queued. */
+  addToQueue: (tracks: MusicTrack[]) => void;
   togglePlay: () => void;
   stopPlayback: () => void;
 }
@@ -91,10 +102,28 @@ export function MusicPlaybackProvider({ children }: { children: ReactNode }) {
 
   const stopAudiobook = audiobookPlayback?.stopPlayback;
   const playTracks = useCallback(
-    (tracks: MusicTrack[], startIndex: number, options?: { shuffle?: boolean }) => {
+    (
+      tracks: MusicTrack[],
+      startIndex: number,
+      options?: { shuffle?: boolean; source?: MusicQueueSource },
+    ) => {
       stopAudiobook?.();
       setQueueProfileId(profileId);
-      dispatch({ type: "load", tracks, startIndex, shuffle: options?.shuffle ?? false });
+      dispatch({
+        type: "load",
+        tracks,
+        startIndex,
+        shuffle: options?.shuffle ?? false,
+        source: options?.source,
+      });
+    },
+    [profileId, stopAudiobook],
+  );
+  const addToQueue = useCallback(
+    (tracks: MusicTrack[]) => {
+      stopAudiobook?.();
+      setQueueProfileId(profileId);
+      dispatch({ type: "append", tracks });
     },
     [profileId, stopAudiobook],
   );
@@ -127,10 +156,11 @@ export function MusicPlaybackProvider({ children }: { children: ReactNode }) {
       playing: active && playing,
       isBackgroundBarVisible: active,
       playTracks,
+      addToQueue,
       togglePlay,
       stopPlayback,
     }),
-    [active, playTracks, playing, stopPlayback, togglePlay, track],
+    [active, addToQueue, playTracks, playing, stopPlayback, togglePlay, track],
   );
 
   return (
