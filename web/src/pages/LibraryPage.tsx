@@ -203,6 +203,31 @@ export default function LibraryPage() {
     setSearchParams,
     shouldApplySavedLibrarySearch,
   ]);
+
+  // The saved search is for arriving at the library. Once the page has
+  // arrived with nothing to apply (the URL names its own tab, or already is
+  // the saved one), the URL is the user's: a click on the first tab clears
+  // it, and must not be taken for a new arrival and sent back to the saved tab.
+  useEffect(() => {
+    if (
+      !libraryType ||
+      !Number.isFinite(id) ||
+      id <= 0 ||
+      libraryPageStateLoading ||
+      savedStateHydratedKey === libraryPageStateKey ||
+      shouldApplySavedLibrarySearch
+    ) {
+      return;
+    }
+    setSavedStateHydratedKey(libraryPageStateKey);
+  }, [
+    id,
+    libraryPageStateKey,
+    libraryPageStateLoading,
+    libraryType,
+    savedStateHydratedKey,
+    shouldApplySavedLibrarySearch,
+  ]);
   /* eslint-enable react-hooks/set-state-in-effect -- ends the hydration exception */
 
   useEffect(() => {
