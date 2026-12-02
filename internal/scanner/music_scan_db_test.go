@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // addMusicTrack writes a track file whose content is the ffprobe output for
@@ -267,10 +268,14 @@ func TestMusicScanListsTracksWithTheirAlbum(t *testing.T) {
 }
 
 // sizeNamingCoverCacher stores no image: the path it returns names the size
-// of the image it was given, which tells one cover from another.
-type sizeNamingCoverCacher struct{}
+// of the image it was given, which tells one cover from another. It counts
+// the covers it was given.
+type sizeNamingCoverCacher struct{ cached *int }
 
-func (sizeNamingCoverCacher) CacheAudiobookCover(_ context.Context, data []byte, contentID string) (string, string, error) {
+func (c sizeNamingCoverCacher) CacheAudiobookCover(_ context.Context, data []byte, contentID string) (string, string, error) {
+	if c.cached != nil {
+		*c.cached++
+	}
 	return fmt.Sprintf("local/audiobooks/%s/poster/original.%d.webp", contentID, len(data)), "thumbhash", nil
 }
 
@@ -339,4 +344,80 @@ func TestMusicScanFollowsTheFolderCover(t *testing.T) {
 	writeCover("folder.png", 512)
 	f.scanFolder(t)
 	requireCover("images locked", len("embedded"), false)
+}
+
+// An album cataloged before scans recorded where a cover came from has a
+// poster and no source. The first scan after the upgrade must not read and
+// store every such cover of a library again: it records the folder image as
+// the source and leaves the poster. An image changed since the album was
+// cataloged, or one over the audiobook limit that the old scan refused, is
+// read.
+func TestMusicScanAdoptsCoversFromBeforeSources(t *testing.T) {
+	f := newTrackLibraryFixture(t, "music")
+	cached := 0
+	f.scanner.SetImageCacher(sizeNamingCoverCacher{cached: &cached})
+	folder := filepath.Join(f.root, "Artist", "Album")
+	one := addMusicTrack(t, f, "Artist/Album/01 One.mp3", map[string]string{"album": "Album", "artist": "Artist", "title": "One", "track": "1"})
+	cover := filepath.Join(folder, "cover.jpg")
+	writeCover := func(size int) {
+		t.Helper()
+		if err := os.WriteFile(cover, bytes.Repeat([]byte{1}, size), 0o644); err != nil {
+			t.Fatalf("write cover: %v", err)
+		}
+	}
+	writeCover(1024)
+	f.scanFolder(t)
+	album := f.fileRow(t, one).contentID
+	state := func(step string) (poster, source string) {
+		t.Helper()
+		if err := f.pool.QueryRow(context.Background(),
+			`SELECT COALESCE(poster_path, ''), COALESCE(poster_source_path, '') FROM media_items WHERE content_id = $1`,
+			album).Scan(&poster, &source); err != nil {
+			t.Fatalf("%s: load cover: %v", step, err)
+		}
+		return poster, source
+	}
+	forgetSource := func() {
+		t.Helper()
+		if _, err := f.pool.Exec(context.Background(),
+			`UPDATE media_items SET poster_source_path = '' WHERE content_id = $1`, album); err != nil {
+			t.Fatalf("clear source: %v", err)
+		}
+	}
+	original, _ := state("first scan")
+	if cached != 1 || original == "" {
+		t.Fatalf("first scan: stored %d covers, poster %q; want 1 and a poster", cached, original)
+	}
+
+	// As the old scan left it: the poster, and no source.
+	forgetSource()
+	requireCounts(t, "first scan after the upgrade", f.scanFolder(t), 0, 0, 1, 0)
+	if poster, source := state("first scan after the upgrade"); cached != 1 || poster != original || !strings.HasPrefix(source, "file://"+cover) {
+		t.Fatalf("first scan after the upgrade: stored %d covers, poster %q from %q; want the cover kept (1, %q) and its source recorded", cached, poster, source, original)
+	}
+	f.scanFolder(t)
+	if cached != 1 {
+		t.Fatalf("second scan after the upgrade: stored %d covers, want 1", cached)
+	}
+
+	// The image was replaced after the album was cataloged.
+	forgetSource()
+	writeCover(2048)
+	f.scanFolder(t)
+	if poster, _ := state("image replaced"); cached != 2 || poster == original {
+		t.Fatalf("image replaced: stored %d covers, poster %q; want 2 and the new cover", cached, poster)
+	}
+
+	// An image the old scan refused for its size, older than the album: the
+	// poster the album has is not that image.
+	forgetSource()
+	writeCover(maxAudiobookSidecarCoverSize + 1)
+	old := time.Now().Add(-48 * time.Hour)
+	if err := os.Chtimes(cover, old, old); err != nil {
+		t.Fatalf("age cover: %v", err)
+	}
+	f.scanFolder(t)
+	if cached != 3 {
+		t.Fatalf("image over the old limit: stored %d covers, want 3", cached)
+	}
 }

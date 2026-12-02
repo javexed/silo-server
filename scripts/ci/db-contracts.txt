@@ -389,6 +389,11 @@
 # audiobook size limit is accepted, and an images lock keeps the cover.
 ./internal/scanner TestMusicScanFollowsTheFolderCover
 
+# An album whose cover was stored before scans recorded its source keeps the
+# stored cover on the first scan after the upgrade; only a changed image or
+# one over the old size limit is read.
+./internal/scanner TestMusicScanAdoptsCoversFromBeforeSources
+
 # A music scan never takes an item of another type for an album, and a
 # library's type cannot be changed to or from music.
 ./internal/scanner TestMusicScanLeavesItemsOfOtherTypesAlone

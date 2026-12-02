@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/Silo-Server/silo-server/internal/catalog"
 	"github.com/Silo-Server/silo-server/internal/fspath"
@@ -29,6 +30,21 @@ type musicAlbumCoverState struct {
 	Source string
 	// Locked is true while an admin's images lock holds the cover.
 	Locked bool
+	// HasPoster is true when the album has a cover of any origin.
+	HasPoster bool
+	// CreatedAt is when the album was first cataloged.
+	CreatedAt time.Time
+}
+
+// musicSidecarCover is the cover image of an album folder. The zero value
+// stands for a folder without one.
+type musicSidecarCover struct {
+	Path string
+	// Source names the file with its size and modification time; see
+	// musicSidecarCoverSource.
+	Source  string
+	Size    int64
+	ModTime time.Time
 }
 
 // musicSidecarCoverSource names a cover image in an album folder with its
@@ -39,14 +55,19 @@ func musicSidecarCoverSource(path string, info fs.FileInfo) string {
 	return "file://" + path + "?v=" + strconv.FormatInt(info.Size(), 10) + "-" + strconv.FormatInt(info.ModTime().Unix(), 10)
 }
 
-// findMusicSidecarCover returns the cover image of an album folder and its
-// source, or "" when the folder has none. It prefers names and formats in the
-// order the audiobook scan does.
-func findMusicSidecarCover(dir string) (path, source string, err error) {
+// findMusicSidecarCover returns the cover image of an album folder, or the
+// zero value when the folder has none.
+func findMusicSidecarCover(dir string) (musicSidecarCover, error) {
 	entries, err := fspath.ReadDir(dir)
 	if err != nil {
-		return "", "", err
+		return musicSidecarCover{}, err
 	}
+	return pickMusicSidecarCover(dir, entries)
+}
+
+// pickMusicSidecarCover picks an album folder's cover image from the folder's
+// listing. It prefers names and formats in the order the audiobook scan does.
+func pickMusicSidecarCover(dir string, entries []fs.DirEntry) (musicSidecarCover, error) {
 	byName := make(map[string]fs.DirEntry, len(entries))
 	for _, entry := range entries {
 		if isRegularDirEntry(entry) {
@@ -61,13 +82,28 @@ func findMusicSidecarCover(dir string) (path, source string, err error) {
 			}
 			info, err := entry.Info()
 			if err != nil {
-				return "", "", err
+				return musicSidecarCover{}, err
 			}
-			path = filepath.Join(dir, entry.Name())
-			return path, musicSidecarCoverSource(path, info), nil
+			path := filepath.Join(dir, entry.Name())
+			return musicSidecarCover{
+				Path: path, Source: musicSidecarCoverSource(path, info), Size: info.Size(), ModTime: info.ModTime(),
+			}, nil
 		}
 	}
-	return "", "", nil
+	return musicSidecarCover{}, nil
+}
+
+// musicCoverRecordedBeforeSources reports whether an album's poster is the
+// folder image although no source says so: the album was cataloged before a
+// scan recorded sources. That scan gave an album its folder image when the
+// image was within the audiobook limit, so a poster without a source, beside
+// an image of that size that is no newer than the album, is that image. The
+// scan then only records the source, instead of reading and storing every
+// cover of a library again. A larger image is one that scan refused, and a
+// newer one was added or replaced since: both are read.
+func musicCoverRecordedBeforeSources(state musicAlbumCoverState, cover musicSidecarCover) bool {
+	return state.Source == "" && state.HasPoster && cover.Path != "" &&
+		cover.Size <= maxAudiobookSidecarCoverSize && !cover.ModTime.After(state.CreatedAt)
 }
 
 // musicCoverCurrent reports whether an album's cover is the one its folder
@@ -82,6 +118,11 @@ func musicCoverCurrent(state musicAlbumCoverState, sidecarSource string) bool {
 	}
 	return state.Source == sidecarSource
 }
+
+// musicAlbumCoverStateColumns are the media_items columns a
+// musicAlbumCoverState is read from, in scan order.
+const musicAlbumCoverStateColumns = `COALESCE(poster_source_path, ''), COALESCE(locked_fields, '{}'::integer[]),
+	COALESCE(poster_path, '') <> '', created_at`
 
 // musicAlbumCoverStates reads the cover state of every album the cataloged
 // files belong to, by content ID. A failed read is logged and returns nil:
@@ -99,7 +140,7 @@ func (s *Scanner) musicAlbumCoverStates(ctx context.Context, folderID int, catal
 		return nil
 	}
 	rows, err := s.fileRepo.Pool().Query(ctx, `
-		SELECT content_id, COALESCE(poster_source_path, ''), COALESCE(locked_fields, '{}'::integer[])
+		SELECT content_id, `+musicAlbumCoverStateColumns+`
 		FROM media_items
 		WHERE content_id = ANY($1)`, contentIDs)
 	if err != nil {
@@ -112,7 +153,7 @@ func (s *Scanner) musicAlbumCoverStates(ctx context.Context, folderID int, catal
 		var contentID string
 		var state musicAlbumCoverState
 		var locked []int
-		if err := rows.Scan(&contentID, &state.Source, &locked); err != nil {
+		if err := rows.Scan(&contentID, &state.Source, &locked, &state.HasPoster, &state.CreatedAt); err != nil {
 			slog.WarnContext(ctx, "music scan: album covers not read", "component", "scanner", "folder_id", folderID, "error", err)
 			return nil
 		}
@@ -146,8 +187,8 @@ func (s *Scanner) refreshUnchangedMusicFolderCover(ctx context.Context, folderID
 	if !ok {
 		return
 	}
-	_, source, err := findMusicSidecarCover(folderPath)
-	if err != nil || musicCoverCurrent(state, source) {
+	cover, err := findMusicSidecarCover(folderPath)
+	if err != nil || musicCoverCurrent(state, cover.Source) {
 		return
 	}
 	s.applyMusicAlbumCover(ctx, folderID, contentID, folderPath, true, files[0].Path)
@@ -185,31 +226,34 @@ func (s *Scanner) applyMusicSidecarCover(ctx context.Context, contentID, folderP
 	var state musicAlbumCoverState
 	var locked []int
 	if err := s.fileRepo.Pool().QueryRow(ctx, `
-		SELECT COALESCE(poster_source_path, ''), COALESCE(locked_fields, '{}'::integer[])
-		FROM media_items WHERE content_id = $1`, contentID).Scan(&state.Source, &locked); err != nil {
+		SELECT `+musicAlbumCoverStateColumns+`
+		FROM media_items WHERE content_id = $1`, contentID).Scan(&state.Source, &locked, &state.HasPoster, &state.CreatedAt); err != nil {
 		return fmt.Errorf("read album cover state: %w", err)
 	}
 	state.Locked = slices.Contains(locked, lockedFieldImages)
-	path, source, err := findMusicSidecarCover(folderPath)
+	cover, err := findMusicSidecarCover(folderPath)
 	if err != nil {
 		return err
 	}
-	if musicCoverCurrent(state, source) {
+	if musicCoverCurrent(state, cover.Source) {
 		return nil
 	}
+	if musicCoverRecordedBeforeSources(state, cover) {
+		return s.itemRepo.UpdateMetadata(ctx, contentID, &catalog.MetadataUpdate{PosterSourcePath: &cover.Source})
+	}
 	posterPath, thumbhash := "", ""
-	if path != "" {
-		cover, err := readCoverFileUpTo(path, maxMusicSidecarCoverSize)
+	if cover.Path != "" {
+		data, err := readCoverFileUpTo(cover.Path, maxMusicSidecarCoverSize)
 		if err != nil {
 			return err
 		}
-		if posterPath, thumbhash, err = s.imageCacher.CacheAudiobookCover(ctx, cover, contentID); err != nil {
+		if posterPath, thumbhash, err = s.imageCacher.CacheAudiobookCover(ctx, data, contentID); err != nil {
 			return err
 		}
 	}
 	return s.itemRepo.UpdateMetadata(ctx, contentID, &catalog.MetadataUpdate{
 		PosterPath:       &posterPath,
-		PosterSourcePath: &source,
+		PosterSourcePath: &cover.Source,
 		PosterThumbhash:  &thumbhash,
 	})
 }
