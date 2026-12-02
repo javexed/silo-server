@@ -191,12 +191,20 @@ func TestSplitMusicAlbumDisc(t *testing.T) {
 		{"The Wall (CD2/2) ", "The Wall", 2},
 		{"Anthology - CD 3", "Anthology", 3},
 		{"Live in Columbus, Ohio, Disc 2", "Live in Columbus, Ohio", 2},
+		{"The Wall CD1", "The Wall", 1},
+		{"Hits CD 1", "Hits", 1},
+		{"Anthology Disc 12", "Anthology", 12},
+		{"Live disk2", "Live", 2},
 		// Not markers: no number, a marker that is not at the end, a word
-		// that only ends in one, disc 0, and a tag that is nothing else.
+		// that only ends in one, a bare marker before a long number or after
+		// no space, disc 0, and a tag that is nothing else.
 		{"Greatest Hits (Bonus Disc)", "Greatest Hits (Bonus Disc)", 0},
 		{"Hits (CD 1) [Remastered]", "Hits (CD 1) [Remastered]", 0},
-		{"Compact Disc 2", "Compact Disc 2", 0},
 		{"Abcd 2", "Abcd 2", 0},
+		{"Laser Disc 1984", "Laser Disc 1984", 0},
+		{"Best of CD 100", "Best of CD 100", 0},
+		{"Hits CD 0", "Hits CD 0", 0},
+		{"CD 1", "CD 1", 0},
 		{"Zero (CD 0)", "Zero (CD 0)", 0},
 		{"(Disc 1)", "(Disc 1)", 0},
 		{"Rubber Soul", "Rubber Soul", 0},

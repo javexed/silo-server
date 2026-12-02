@@ -337,10 +337,12 @@ func planMusicTrackMoves(tracks []parsedMusicTrack, rows []musicTrackRow, fileRo
 }
 
 // musicAlbumDiscMarker matches a disc marker that ends an album tag: a
-// bracketed one such as "(CD 1)", "[Disc 2]" or "(disc 1 of 2)", or one set
-// off by punctuation such as " - CD 2" or ", Disc 2".
+// bracketed one such as "(CD 1)", "[Disc 2]" or "(disc 1 of 2)", one set off
+// by punctuation such as " - CD 2" or ", Disc 2", or a bare one such as
+// " CD1" or " Disc 2". A bare marker is a word of its own before a number of
+// one or two digits, so "Abcd 2" and "Laser Disc 1984" are titles.
 var musicAlbumDiscMarker = regexp.MustCompile(
-	`(?i)\s*(?:[(\[]\s*(?:cd|dis[ck])\s*(\d{1,3})(?:\s*(?:of|/)\s*\d{1,3})?\s*[)\]]|[-,:]\s*(?:cd|dis[ck])\s*(\d{1,3}))\s*$`)
+	`(?i)(?:\s*[(\[]\s*(?:cd|dis[ck])\s*(\d{1,3})(?:\s*(?:of|/)\s*\d{1,3})?\s*[)\]]|\s*[-,:]\s*(?:cd|dis[ck])\s*(\d{1,3})|\s+(?:cd|dis[ck])\s*(\d{1,2}))\s*$`)
 
 // splitMusicAlbumDisc takes a trailing disc marker off an album tag and
 // returns the album's title and the disc the marker names. Taggers that have
@@ -353,15 +355,17 @@ func splitMusicAlbumDisc(album string) (title string, disc int) {
 	if match == nil || match[0] == 0 {
 		return album, 0
 	}
-	number := match[2:4]
-	if number[0] < 0 {
-		number = match[4:6]
+	for group := 2; group < len(match); group += 2 {
+		if match[group] < 0 {
+			continue
+		}
+		disc, err := strconv.Atoi(album[match[group]:match[group+1]])
+		if err != nil || disc <= 0 {
+			return album, 0
+		}
+		return album[:match[0]], disc
 	}
-	disc, err := strconv.Atoi(album[number[0]:number[1]])
-	if err != nil || disc <= 0 {
-		return album, 0
-	}
-	return album[:match[0]], disc
+	return album, 0
 }
 
 // musicTagCompilation reports whether a compilation tag is set. Taggers write
