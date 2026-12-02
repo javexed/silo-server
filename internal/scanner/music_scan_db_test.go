@@ -470,3 +470,42 @@ func TestMusicScanTriesAnUnreadableCoverOnce(t *testing.T) {
 		t.Fatalf("replaced cover: tried %d times, poster %q; want 3 and the new cover", tried, poster)
 	}
 }
+
+// An album cataloged before release types were stored has none, and a scan
+// that finds its folder unchanged does not read its files to find one: the
+// album is listed by its track count until an admin's full refresh of the
+// library, which reads every album's tags again and stores the type.
+func TestMusicRefreshStoresReleaseTypeOfUnchangedAlbum(t *testing.T) {
+	f := newTrackLibraryFixture(t, "music")
+	one := addMusicTrack(t, f, "Artist/Album/01 One.mp3", map[string]string{
+		"album": "Album", "artist": "Artist", "title": "One", "track": "1", "MusicBrainz Album Type": "album/live"})
+	f.scanFolder(t)
+	album := f.fileRow(t, one).contentID
+	releaseType := func(step string) (stored string) {
+		t.Helper()
+		if err := f.pool.QueryRow(context.Background(),
+			`SELECT album_release_type FROM media_items WHERE content_id = $1`, album).Scan(&stored); err != nil {
+			t.Fatalf("%s: load release type: %v", step, err)
+		}
+		return stored
+	}
+	if got := releaseType("first scan"); got != "live" {
+		t.Fatalf("first scan stored release type %q, want live", got)
+	}
+
+	// As a scan from before the column left it.
+	if _, err := f.pool.Exec(context.Background(),
+		`UPDATE media_items SET album_release_type = '' WHERE content_id = $1`, album); err != nil {
+		t.Fatalf("clear release type: %v", err)
+	}
+	requireCounts(t, "rescan", f.scanFolder(t), 0, 0, 1, 0)
+	if got := releaseType("rescan"); got != "" {
+		t.Fatalf("a scan of the unchanged folder stored release type %q, want none", got)
+	}
+	if _, err := f.scanner.ScanFolder(WithMusicLibraryTagReread(context.Background()), f.folder); err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	if got := releaseType("refresh"); got != "live" {
+		t.Fatalf("a full refresh stored release type %q, want live", got)
+	}
+}

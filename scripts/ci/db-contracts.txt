@@ -398,6 +398,10 @@
 # the file changes or the library is refreshed.
 ./internal/scanner TestMusicScanTriesAnUnreadableCoverOnce
 
+# A full refresh of a music library stores the release type of an album
+# whose folder is unchanged; an ordinary scan does not read it.
+./internal/scanner TestMusicRefreshStoresReleaseTypeOfUnchangedAlbum
+
 # A music scan never takes an item of another type for an album, and a
 # library's type cannot be changed to or from music.
 ./internal/scanner TestMusicScanLeavesItemsOfOtherTypesAlone

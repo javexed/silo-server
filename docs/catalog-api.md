@@ -807,6 +807,12 @@ primary type, a single and an EP are both `single`, and anything else is
 `album`. An album whose tags name no type is a `single` with one to three
 tracks and an `album` otherwise.
 
+The type is stored when an album's folder is indexed. An album cataloged
+before release types were stored, whose folder has not changed since, is
+listed by its track count until the library is refreshed with
+`refreshLibraryMetadata` and `mode: "full"`, which reads every album's tags
+again. An ordinary scan does not read the files of an unchanged folder.
+
 A play is a watch-history entry of a track, which the music player records for
 every track it plays ([playback protocol](architecture/playback-protocol-v3.md)).
 Plays are the acting profile's own. They are watch state: an API key with
