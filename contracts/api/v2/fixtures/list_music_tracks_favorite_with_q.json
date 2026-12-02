@@ -3,7 +3,7 @@
   "title": "Validation failed",
   "status": 422,
   "detail": "favorite is not combined with q",
-  "instance": "urn:silo:request:00000000000000000000034d",
+  "instance": "urn:silo:request:00000000000000000000034e",
   "errors": [
     {
       "location": "query.favorite",
