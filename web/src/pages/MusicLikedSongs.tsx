@@ -35,6 +35,7 @@ export default function MusicLikedSongs() {
       icon={<Heart className="size-10 fill-current text-red-400 sm:size-12" />}
       tracks={liked.data}
       loading={liked.isLoading}
+      source={{ kind: "liked", title, href: "/music/liked" }}
       empty={
         <p className="text-muted-foreground py-10 text-center text-sm">
           {t("web.music.liked.empty")}

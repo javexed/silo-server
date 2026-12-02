@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCollections } from "@/hooks/queries/collections";
 import {
+  buildPlaylistHref,
   isPlaylist,
   usePlaylistTracks,
   useRemovePlaylistTrack,
@@ -95,6 +96,7 @@ export default function MusicPlaylist() {
         icon={<ListMusic className="size-10 sm:size-12" />}
         tracks={tracks.data}
         loading={tracks.isLoading}
+        source={{ kind: "playlist", title: playlist.name, href: buildPlaylistHref(playlist.id) }}
         actions={
           own ? (
             <ActionMenu

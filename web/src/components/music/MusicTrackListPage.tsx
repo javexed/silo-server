@@ -8,6 +8,7 @@ import { useAppLanguage, useT } from "@/i18n";
 import { formatHoursMinutes } from "@/lib/audiobooks/duration";
 import { playableTracks, randomTrackIndex, type MusicTrack } from "@/lib/music/tracks";
 import { useMusicPlaybackController } from "@/pages/music/player/musicPlaybackContext";
+import type { MusicQueueSource } from "@/pages/music/player/musicQueue";
 
 const SKELETON_ROWS = 8;
 
@@ -30,6 +31,7 @@ export default function MusicTrackListPage({
   icon,
   tracks,
   loading,
+  source,
   actions,
   empty,
   children,
@@ -41,6 +43,8 @@ export default function MusicTrackListPage({
   /** Undefined until the list is read. */
   tracks: readonly MusicTrack[] | undefined;
   loading: boolean;
+  /** What the player says a queue started here is playing from. */
+  source?: MusicQueueSource;
   /** Buttons after Shuffle, e.g. a ⋯ menu. */
   actions?: ReactNode;
   /** Shown in place of the list when it has no tracks. */
@@ -60,14 +64,14 @@ export default function MusicTrackListPage({
 
   const playFrom = (track: MusicTrack) => {
     const index = queue.findIndex((entry) => entry.contentId === track.contentId);
-    if (index >= 0) music?.playTracks(queue, index);
+    if (index >= 0) music?.playTracks(queue, index, { source });
   };
   const handlePlay = () => {
     if (loaded) music?.togglePlay();
-    else music?.playTracks(queue, 0);
+    else music?.playTracks(queue, 0, { source });
   };
   const handleShuffle = () => {
-    music?.playTracks(queue, randomTrackIndex(queue), { shuffle: true });
+    music?.playTracks(queue, randomTrackIndex(queue), { shuffle: true, source });
   };
 
   const facts = [
