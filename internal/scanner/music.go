@@ -519,6 +519,9 @@ func probeMusicFiles(ctx context.Context, ffprobePath string, files []musicFolde
 type musicWalk struct {
 	// folders maps each album folder to its audio files, sorted by path.
 	folders map[string][]musicFolderFile
+	// covers maps each album folder that has a cover image to it, picked
+	// from the listing the walk reads anyway.
+	covers map[string]musicSidecarCover
 	// failed holds the directories that could not be read. Files cataloged
 	// under them may still exist.
 	failed   []string
@@ -548,6 +551,12 @@ func (w *musicWalk) walkMusicTree(ctx context.Context, dir string, inherited []i
 		return nil
 	}
 	files := musicDirAudio(dir, entries, rules, 0)
+	if cover, err := pickMusicSidecarCover(dir, entries); err == nil && cover.Path != "" {
+		if w.covers == nil {
+			w.covers = make(map[string]musicSidecarCover)
+		}
+		w.covers[dir] = cover
+	}
 	for _, entry := range entries {
 		if !entry.IsDir() || SkippedDirName(entry.Name()) {
 			continue

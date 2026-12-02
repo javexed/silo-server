@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -269,12 +270,19 @@ func TestMusicScanListsTracksWithTheirAlbum(t *testing.T) {
 
 // sizeNamingCoverCacher stores no image: the path it returns names the size
 // of the image it was given, which tells one cover from another. It counts
-// the covers it was given.
-type sizeNamingCoverCacher struct{ cached *int }
+// the covers it was given, and refuses one of refuseSize bytes as an image
+// that cannot be decoded.
+type sizeNamingCoverCacher struct {
+	cached     *int
+	refuseSize int
+}
 
 func (c sizeNamingCoverCacher) CacheAudiobookCover(_ context.Context, data []byte, contentID string) (string, string, error) {
 	if c.cached != nil {
 		*c.cached++
+	}
+	if c.refuseSize > 0 && len(data) == c.refuseSize {
+		return "", "", errors.New("not an image")
 	}
 	return fmt.Sprintf("local/audiobooks/%s/poster/original.%d.webp", contentID, len(data)), "thumbhash", nil
 }
@@ -419,5 +427,46 @@ func TestMusicScanAdoptsCoversFromBeforeSources(t *testing.T) {
 	f.scanFolder(t)
 	if cached != 3 {
 		t.Fatalf("image over the old limit: stored %d covers, want 3", cached)
+	}
+}
+
+// A folder image that cannot be stored is tried once, not on every scan: the
+// album keeps the cover it had, and the image is read again when the file
+// changes or an admin refreshes the library.
+func TestMusicScanTriesAnUnreadableCoverOnce(t *testing.T) {
+	f := newTrackLibraryFixture(t, "music")
+	tried := 0
+	f.scanner.SetImageCacher(sizeNamingCoverCacher{cached: &tried, refuseSize: 666})
+	folder := filepath.Join(f.root, "Artist", "Album")
+	one := addMusicTrack(t, f, "Artist/Album/01 One.mp3", map[string]string{"album": "Album", "artist": "Artist", "title": "One", "track": "1"})
+	cover := filepath.Join(folder, "cover.jpg")
+	if err := os.WriteFile(cover, bytes.Repeat([]byte{1}, 666), 0o644); err != nil {
+		t.Fatalf("write cover: %v", err)
+	}
+	f.scanFolder(t)
+	f.scanFolder(t)
+	f.scanFolder(t)
+	if tried != 1 {
+		t.Fatalf("three scans tried the broken cover %d times, want once", tried)
+	}
+
+	if err := f.scanner.ScanFile(WithMusicLibraryTagReread(context.Background()), one, f.folder); err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	if tried != 2 {
+		t.Fatalf("a refresh tried the broken cover %d times in all, want 2", tried)
+	}
+
+	if err := os.WriteFile(cover, bytes.Repeat([]byte{1}, 700), 0o644); err != nil {
+		t.Fatalf("replace cover: %v", err)
+	}
+	f.scanFolder(t)
+	var poster string
+	if err := f.pool.QueryRow(context.Background(),
+		`SELECT COALESCE(poster_path, '') FROM media_items WHERE content_id = $1`, f.fileRow(t, one).contentID).Scan(&poster); err != nil {
+		t.Fatalf("load cover: %v", err)
+	}
+	if tried != 3 || !strings.HasSuffix(poster, "original.700.webp") {
+		t.Fatalf("replaced cover: tried %d times, poster %q; want 3 and the new cover", tried, poster)
 	}
 }

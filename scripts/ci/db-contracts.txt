@@ -394,6 +394,10 @@
 # one over the old size limit is read.
 ./internal/scanner TestMusicScanAdoptsCoversFromBeforeSources
 
+# A folder image that cannot be stored is tried once, then again only when
+# the file changes or the library is refreshed.
+./internal/scanner TestMusicScanTriesAnUnreadableCoverOnce
+
 # A music scan never takes an item of another type for an album, and a
 # library's type cannot be changed to or from music.
 ./internal/scanner TestMusicScanLeavesItemsOfOtherTypesAlone

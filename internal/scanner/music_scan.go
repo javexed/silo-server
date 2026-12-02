@@ -177,7 +177,7 @@ func (s *Scanner) scanMusicPaths(ctx context.Context, folder *models.MediaFolder
 		files := walk.folders[folderPath]
 		if reread == nil && len(files) == present[folderPath] && musicFolderUnchanged(files, before) {
 			// The tracks are as cataloged; the folder's cover image may not be.
-			s.refreshUnchangedMusicFolderCover(ctx, folder.ID, folderPath, files, before, covers)
+			s.refreshUnchangedMusicFolderCover(ctx, folder.ID, folderPath, files, before, covers, walk.covers[folderPath])
 			succeeded++
 			continue
 		}

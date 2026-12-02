@@ -106,17 +106,25 @@ func musicCoverRecordedBeforeSources(state musicAlbumCoverState, cover musicSide
 		cover.Size <= maxAudiobookSidecarCoverSize && !cover.ModTime.After(state.CreatedAt)
 }
 
+// musicCoverUnreadable ends the source of a folder image that could not be
+// read or stored: over the size limit, empty, not an image, or met by a
+// failing store. The poster beside such a source is the one the album had.
+const musicCoverUnreadable = "#unreadable"
+
 // musicCoverCurrent reports whether an album's cover is the one its folder
 // offers: the folder image with this source, or no folder image and a cover
-// that was not read from one. A locked cover is always current.
-func musicCoverCurrent(state musicAlbumCoverState, sidecarSource string) bool {
+// that was not read from one. A locked cover is always current. With
+// skipUnreadable, so is a folder image that failed when it was last tried:
+// a scan of an unchanged folder does not read a broken image again until the
+// file changes.
+func musicCoverCurrent(state musicAlbumCoverState, sidecarSource string, skipUnreadable bool) bool {
 	if state.Locked {
 		return true
 	}
 	if sidecarSource == "" {
 		return !strings.HasPrefix(state.Source, "file://")
 	}
-	return state.Source == sidecarSource
+	return state.Source == sidecarSource || (skipUnreadable && state.Source == sidecarSource+musicCoverUnreadable)
 }
 
 // musicAlbumCoverStateColumns are the media_items columns a
@@ -170,8 +178,9 @@ func (s *Scanner) musicAlbumCoverStates(ctx context.Context, folderID int, catal
 // refreshUnchangedMusicFolderCover takes a new, replaced or removed cover
 // image into the album of a folder whose tracks are unchanged, without
 // reading the tracks again. A folder that holds several albums has no cover
-// image of its own.
-func (s *Scanner) refreshUnchangedMusicFolderCover(ctx context.Context, folderID int, folderPath string, files []musicFolderFile, cataloged map[string]*models.MediaFile, covers map[string]musicAlbumCoverState) {
+// image of its own. cover is the folder's image as the walk listed it, so a
+// folder whose cover is current costs no read of its own.
+func (s *Scanner) refreshUnchangedMusicFolderCover(ctx context.Context, folderID int, folderPath string, files []musicFolderFile, cataloged map[string]*models.MediaFile, covers map[string]musicAlbumCoverState, cover musicSidecarCover) {
 	if covers == nil || len(files) == 0 {
 		return
 	}
@@ -187,8 +196,7 @@ func (s *Scanner) refreshUnchangedMusicFolderCover(ctx context.Context, folderID
 	if !ok {
 		return
 	}
-	cover, err := findMusicSidecarCover(folderPath)
-	if err != nil || musicCoverCurrent(state, cover.Source) {
+	if musicCoverCurrent(state, cover.Source, true) {
 		return
 	}
 	s.applyMusicAlbumCover(ctx, folderID, contentID, folderPath, true, files[0].Path)
@@ -217,7 +225,7 @@ func (s *Scanner) applyMusicAlbumCover(ctx context.Context, folderID int, conten
 // applyMusicSidecarCover makes the cover image in an album's folder the
 // album's poster, replacing embedded art and an earlier folder image, and
 // clears a poster whose folder image is gone. The poster's source path
-// records which file it was read from. An admin's images lock keeps the
+// records which file it was read from, or which file could not be read. An admin's images lock keeps the
 // poster as it is.
 func (s *Scanner) applyMusicSidecarCover(ctx context.Context, contentID, folderPath string) error {
 	if s.itemRepo == nil || s.imageCacher == nil || contentID == "" || folderPath == "" {
@@ -235,7 +243,10 @@ func (s *Scanner) applyMusicSidecarCover(ctx context.Context, contentID, folderP
 	if err != nil {
 		return err
 	}
-	if musicCoverCurrent(state, cover.Source) {
+	// An image that failed before is tried again here: this runs for a
+	// folder that changed, for a full refresh, and for an unchanged folder
+	// only once its image is another file than the one that failed.
+	if musicCoverCurrent(state, cover.Source, false) {
 		return nil
 	}
 	if musicCoverRecordedBeforeSources(state, cover) {
@@ -243,11 +254,7 @@ func (s *Scanner) applyMusicSidecarCover(ctx context.Context, contentID, folderP
 	}
 	posterPath, thumbhash := "", ""
 	if cover.Path != "" {
-		data, err := readCoverFileUpTo(cover.Path, maxMusicSidecarCoverSize)
-		if err != nil {
-			return err
-		}
-		if posterPath, thumbhash, err = s.imageCacher.CacheAudiobookCover(ctx, data, contentID); err != nil {
+		if posterPath, thumbhash, err = s.cacheMusicSidecarCover(ctx, contentID, cover); err != nil {
 			return err
 		}
 	}
@@ -256,4 +263,22 @@ func (s *Scanner) applyMusicSidecarCover(ctx context.Context, contentID, folderP
 		PosterSourcePath: &cover.Source,
 		PosterThumbhash:  &thumbhash,
 	})
+}
+
+// cacheMusicSidecarCover reads an album folder's cover image and stores it.
+// A failure is recorded in the album's poster source, beside the poster the
+// album keeps, unless the scan was canceled.
+func (s *Scanner) cacheMusicSidecarCover(ctx context.Context, contentID string, cover musicSidecarCover) (posterPath, thumbhash string, err error) {
+	data, err := readCoverFileUpTo(cover.Path, maxMusicSidecarCoverSize)
+	if err == nil {
+		posterPath, thumbhash, err = s.imageCacher.CacheAudiobookCover(ctx, data, contentID)
+	}
+	if err == nil || ctx.Err() != nil {
+		return posterPath, thumbhash, err
+	}
+	failed := cover.Source + musicCoverUnreadable
+	if markErr := s.itemRepo.UpdateMetadata(ctx, contentID, &catalog.MetadataUpdate{PosterSourcePath: &failed}); markErr != nil {
+		return "", "", fmt.Errorf("%w (and the attempt was not recorded: %w)", err, markErr)
+	}
+	return "", "", err
 }
