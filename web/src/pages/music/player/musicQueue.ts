@@ -24,6 +24,11 @@ export interface MusicQueueState {
   /** Where the queue was started from; null for a lone track, as from a search. */
   source: MusicQueueSource | null;
   /**
+   * The last track finished with repeat off, and nothing has been started
+   * since: the player stands at the end of the queue.
+   */
+  ended: boolean;
+  /**
    * Counts the times a track was started. Starting the track that is already
    * current (repeat one, the only track of a queue on repeat all, Play after
    * the queue ended) changes nothing else, so the player restarts on this.
@@ -72,6 +77,7 @@ export const EMPTY_MUSIC_QUEUE: MusicQueueState = {
   shuffle: false,
   repeat: "off",
   source: null,
+  ended: false,
   startCount: 0,
 };
 
@@ -122,7 +128,7 @@ export function hasNextTrack(state: MusicQueueState): boolean {
 }
 
 function startAt(state: MusicQueueState, position: number): MusicQueueState {
-  return { ...state, position, startCount: state.startCount + 1 };
+  return { ...state, position, ended: false, startCount: state.startCount + 1 };
 }
 
 export function musicQueueReducer(
@@ -142,6 +148,7 @@ export function musicQueueReducer(
         shuffle: action.shuffle,
         repeat: state.repeat,
         source: action.source ?? null,
+        ended: false,
         startCount: state.startCount + 1,
       };
     }
@@ -149,17 +156,23 @@ export function musicQueueReducer(
       if (action.tracks.length === 0) return state;
       // Tracks from elsewhere join the queue, so it no longer is its source.
       const added = action.tracks.map((_, index) => state.tracks.length + index);
+      // Nothing is playing in an empty queue or one that has ended, so the
+      // first added track starts; otherwise the track playing keeps playing.
+      const starts = state.tracks.length === 0 || state.ended;
       return {
         ...state,
         tracks: [...state.tracks, ...action.tracks],
         order: [...state.order, ...added],
+        position: starts ? state.order.length : state.position,
         source: null,
-        startCount: state.tracks.length === 0 ? state.startCount + 1 : state.startCount,
+        ended: false,
+        startCount: starts ? state.startCount + 1 : state.startCount,
       };
     }
     case "finished": {
       const position = positionAfterFinish(state);
-      return position === null ? state : startAt(state, position);
+      if (position !== null) return startAt(state, position);
+      return state.ended ? state : { ...state, ended: true };
     }
     case "next":
       if (!hasNextTrack(state)) return state;

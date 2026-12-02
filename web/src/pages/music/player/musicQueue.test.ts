@@ -48,8 +48,11 @@ describe("musicQueueReducer", () => {
 
     expect(trackAfterFinish(state)).toBeNull();
     expect(hasNextTrack(state)).toBe(false);
-    // Nothing follows the last track: the queue stays on it, not restarted.
-    expect(musicQueueReducer(state, { type: "finished" })).toBe(state);
+    // Nothing follows the last track: the queue stays on it, not restarted,
+    // and knows it has ended.
+    const ended = musicQueueReducer(state, { type: "finished" });
+    expect(ended).toEqual({ ...state, ended: true });
+    expect(musicQueueReducer(ended, { type: "finished" })).toBe(ended);
     expect(musicQueueReducer(state, { type: "next" })).toBe(state);
   });
 
@@ -132,6 +135,25 @@ describe("musicQueueReducer", () => {
     ]);
     // The queue is no longer only what it was started from.
     expect(state.source).toBeNull();
+  });
+
+  it("plays the first track added once the queue has ended", () => {
+    let state = run(load(3), { type: "finished" });
+    expect(state.ended).toBe(true);
+    expect(playing(state)).toBe("t4");
+    const startCount = state.startCount;
+
+    state = musicQueueReducer(state, { type: "append", tracks: [track(5), track(6)] });
+    expect(playing(state)).toBe("t5");
+    expect(state.startCount).toBe(startCount + 1);
+    expect(state.ended).toBe(false);
+    expect(trackAfterFinish(state)?.contentId).toBe("t6");
+
+    // Play after the end starts the last track again; the queue is no longer ended.
+    state = run(load(3), { type: "finished" }, { type: "restart" });
+    expect(state.ended).toBe(false);
+    state = musicQueueReducer(state, { type: "append", tracks: [track(5)] });
+    expect(playing(state)).toBe("t4");
   });
 
   it("plays tracks added to an empty queue", () => {
