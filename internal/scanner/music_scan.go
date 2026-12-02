@@ -163,6 +163,10 @@ func (s *Scanner) scanMusicPaths(ctx context.Context, folder *models.MediaFolder
 	sort.Strings(folderPaths)
 
 	reread, _ := ctx.Value(musicTagRereadKey{}).(*atomic.Int64)
+	var covers map[string]musicAlbumCoverState
+	if reread == nil {
+		covers = s.musicAlbumCoverStates(ctx, folder.ID, before)
+	}
 	succeeded := 0
 	failed := walk.failed
 	for _, folderPath := range folderPaths {
@@ -172,6 +176,8 @@ func (s *Scanner) scanMusicPaths(ctx context.Context, folder *models.MediaFolder
 		attempted++
 		files := walk.folders[folderPath]
 		if reread == nil && len(files) == present[folderPath] && musicFolderUnchanged(files, before) {
+			// The tracks are as cataloged; the folder's cover image may not be.
+			s.refreshUnchangedMusicFolderCover(ctx, folder.ID, folderPath, files, before, covers)
 			succeeded++
 			continue
 		}
@@ -306,7 +312,13 @@ func (s *Scanner) indexMusicAlbumFolder(ctx context.Context, folder *models.Medi
 			slog.WarnContext(ctx, "music scan: album artist not saved", "component", "scanner",
 				"folder_id", folder.ID, "content_id", contentID, "error", err)
 		}
-		s.applyMusicAlbumCover(ctx, folder.ID, contentID, folderPath, album)
+		first := ""
+		if len(album.Tracks) > 0 {
+			first = album.Tracks[0].Files[0].Path
+		}
+		// Albums that share a folder share any cover image there; only a
+		// folder's only album takes it.
+		s.applyMusicAlbumCover(ctx, folder.ID, contentID, folderPath, album.RootPath == folderPath, first)
 		slog.InfoContext(ctx, "music scan: indexed", "component", "scanner",
 			"folder_id", folder.ID,
 			"content_id", contentID,
@@ -741,25 +753,4 @@ func (s *Scanner) upsertMusicAlbumArtist(ctx context.Context, contentID, artist 
 		return err
 	}
 	return tx.Commit(ctx)
-}
-
-// applyMusicAlbumCover sets an album's poster from a sidecar image in its
-// folder or from the art embedded in its first track. Failures are logged.
-func (s *Scanner) applyMusicAlbumCover(ctx context.Context, folderID int, contentID, folderPath string, album parsedMusicAlbum) {
-	// Albums that share a folder share any cover image there; only a folder's
-	// only album takes it.
-	if album.RootPath == folderPath {
-		if err := applyAudiobookSidecarCover(ctx, s.itemRepo, s.imageCacher, contentID, folderPath); err != nil {
-			slog.WarnContext(ctx, "music scan: sidecar cover upload failed", "component", "scanner",
-				"folder_id", folderID, "content_id", contentID, "path", folderPath, "error", err)
-		}
-	}
-	if len(album.Tracks) == 0 {
-		return
-	}
-	first := album.Tracks[0].Files[0].Path
-	if _, err := applyAudiobookEmbeddedCover(ctx, s.itemRepo, s.fileRepo.Pool(), FFmpegPathFromFFprobe(s.ffprobePath), s.imageCacher, first, contentID); err != nil {
-		slog.WarnContext(ctx, "music scan: embedded cover failed", "component", "scanner",
-			"folder_id", folderID, "content_id", contentID, "path", first, "error", err)
-	}
 }

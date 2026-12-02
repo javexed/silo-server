@@ -168,6 +168,12 @@ func isRegularDirEntry(entry os.DirEntry) bool {
 }
 
 func readSidecarAudiobookCover(path string) ([]byte, error) {
+	return readCoverFileUpTo(path, maxAudiobookSidecarCoverSize)
+}
+
+// readCoverFileUpTo reads a cover image beside a library's files, refusing an
+// empty one and one over maxSize bytes.
+func readCoverFileUpTo(path string, maxSize int64) ([]byte, error) {
 	file, err := fspath.Open(path)
 	if err != nil {
 		return nil, err
@@ -177,18 +183,18 @@ func readSidecarAudiobookCover(path string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if info.Size() > maxAudiobookSidecarCoverSize {
-		return nil, fmt.Errorf("audiobook sidecar cover too large: %s", path)
+	if info.Size() > maxSize {
+		return nil, fmt.Errorf("sidecar cover over %d bytes: %s", maxSize, path)
 	}
-	data, err := io.ReadAll(io.LimitReader(file, maxAudiobookSidecarCoverSize+1))
+	data, err := io.ReadAll(io.LimitReader(file, maxSize+1))
 	if err != nil {
 		return nil, err
 	}
-	if len(data) > maxAudiobookSidecarCoverSize {
-		return nil, fmt.Errorf("audiobook sidecar cover too large: %s", path)
+	if int64(len(data)) > maxSize {
+		return nil, fmt.Errorf("sidecar cover over %d bytes: %s", maxSize, path)
 	}
 	if len(data) == 0 {
-		return nil, fmt.Errorf("audiobook sidecar cover empty: %s", path)
+		return nil, fmt.Errorf("sidecar cover empty: %s", path)
 	}
 	return data, nil
 }

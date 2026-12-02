@@ -1691,6 +1691,7 @@ const (
 	lockedFieldStudios      = 3
 	lockedFieldCast         = 4
 	lockedFieldCrew         = 5
+	lockedFieldImages       = 10
 	lockedFieldReleaseDates = 13
 	lockedFieldSeries       = 18
 	lockedFieldLanguage     = 19

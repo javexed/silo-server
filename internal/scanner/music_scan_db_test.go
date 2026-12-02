@@ -1,10 +1,13 @@
 package scanner
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -235,4 +238,79 @@ func TestMusicScanLeavesItemsOfOtherTypesAlone(t *testing.T) {
 	if rewritten {
 		t.Fatal("music scan: the show's item is no longer a podcast")
 	}
+}
+
+// sizeNamingCoverCacher stores no image: the path it returns names the size
+// of the image it was given, which tells one cover from another.
+type sizeNamingCoverCacher struct{}
+
+func (sizeNamingCoverCacher) CacheAudiobookCover(_ context.Context, data []byte, contentID string) (string, string, error) {
+	return fmt.Sprintf("local/audiobooks/%s/poster/original.%d.webp", contentID, len(data)), "thumbhash", nil
+}
+
+func (sizeNamingCoverCacher) CacheEbookCover(context.Context, []byte, string) (string, string, error) {
+	return "", "", nil
+}
+
+func (sizeNamingCoverCacher) CacheExtraStill(context.Context, []byte, string) (string, string, error) {
+	return "", "", nil
+}
+
+// A cover image added to an album folder, replaced or removed changes the
+// album's cover on the next scan although no track changed, and the tracks
+// are not read again. An image over the audiobook limit is accepted, a
+// removed one gives way to the art embedded in a track, and an admin's
+// images lock keeps the cover.
+func TestMusicScanFollowsTheFolderCover(t *testing.T) {
+	f := newTrackLibraryFixture(t, "music")
+	f.scanner.SetImageCacher(sizeNamingCoverCacher{})
+	writeFakeTool(t, filepath.Join(filepath.Dir(f.ffprobePath), "ffmpeg"), "#!/bin/sh\nprintf embedded\n")
+	folder := filepath.Join(f.root, "Artist", "Album")
+	one := addMusicTrack(t, f, "Artist/Album/01 One.mp3", map[string]string{"album": "Album", "artist": "Artist", "title": "One", "track": "1"})
+	requireCounts(t, "first scan", f.scanFolder(t), 1, 0, 0, 0)
+	album := f.fileRow(t, one).contentID
+
+	requireCover := func(step string, size int, fromFolder bool) {
+		t.Helper()
+		var poster, source string
+		if err := f.pool.QueryRow(context.Background(),
+			`SELECT COALESCE(poster_path, ''), COALESCE(poster_source_path, '') FROM media_items WHERE content_id = $1`,
+			album).Scan(&poster, &source); err != nil {
+			t.Fatalf("%s: load cover: %v", step, err)
+		}
+		want := fmt.Sprintf("local/audiobooks/%s/poster/original.%d.webp", album, size)
+		if poster != want || strings.HasPrefix(source, "file://"+folder+"/") != fromFolder {
+			t.Fatalf("%s: cover %q from %q, want %q, from the folder: %v", step, poster, source, want, fromFolder)
+		}
+	}
+	writeCover := func(name string, size int) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(folder, name), bytes.Repeat([]byte{1}, size), 0o644); err != nil {
+			t.Fatalf("write %s: %v", name, err)
+		}
+	}
+	requireCover("first scan", len("embedded"), false)
+
+	const overAudiobookLimit = maxAudiobookSidecarCoverSize + 1
+	writeCover("cover.jpg", overAudiobookLimit)
+	requireCounts(t, "cover added", f.scanFolder(t), 0, 0, 1, 0)
+	requireCover("cover added", overAudiobookLimit, true)
+
+	writeCover("cover.jpg", 2048)
+	requireCounts(t, "cover replaced", f.scanFolder(t), 0, 0, 1, 0)
+	requireCover("cover replaced", 2048, true)
+
+	if err := os.Remove(filepath.Join(folder, "cover.jpg")); err != nil {
+		t.Fatalf("remove cover: %v", err)
+	}
+	f.scanFolder(t)
+	requireCover("cover removed", len("embedded"), false)
+
+	if _, err := f.pool.Exec(context.Background(),
+		`UPDATE media_items SET locked_fields = ARRAY[$2]::integer[] WHERE content_id = $1`, album, lockedFieldImages); err != nil {
+		t.Fatalf("lock images: %v", err)
+	}
+	writeCover("folder.png", 512)
+	f.scanFolder(t)
+	requireCover("images locked", len("embedded"), false)
 }
