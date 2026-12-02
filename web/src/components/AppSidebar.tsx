@@ -15,6 +15,7 @@ import { SiloBrand } from "@/components/SiloBrand";
 import { findLibraryType } from "@/components/admin/libraries/libraryTypes";
 import { useAuth } from "@/hooks/useAuth";
 import { useT } from "@/i18n";
+import MusicSidebarLibrary from "@/components/music/MusicSidebarLibrary";
 import { useSidebarEntrance, type SidebarSwap } from "@/hooks/useSidebarSwap";
 import { useCurrentProfile } from "@/hooks/useCurrentProfile";
 import { useIsActingAdmin } from "@/hooks/useIsActingAdmin";
@@ -845,6 +846,8 @@ export default function AppSidebar({ onNavigate, collapsed = false, swap }: AppS
               )}
             </div>
           )}
+
+          <MusicSidebarLibrary libraries={libraries} show={showLabels} onNavigate={onNavigate} />
 
           {/* Discover. A customized primary menu drops For You and Calendar, so
               the section can be left with nothing to show. */}
