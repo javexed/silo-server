@@ -374,6 +374,10 @@
 # a file in the album it left, whichever album the scan writes first.
 ./internal/scanner TestMusicScanDropsTrackRowOfFileRetaggedToAnotherAlbum
 
+# A music track is in its library once its album folder is written, not when
+# the scan ends.
+./internal/scanner TestMusicScanListsTracksWithTheirAlbum
+
 # A cover image added to, replaced in or removed from an album folder changes
 # the album's cover without its tracks being read again; an image over the
 # audiobook size limit is accepted, and an images lock keeps the cover.

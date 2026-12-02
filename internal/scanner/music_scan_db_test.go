@@ -240,6 +240,32 @@ func TestMusicScanLeavesItemsOfOtherTypesAlone(t *testing.T) {
 	}
 }
 
+// A track is listed with its album: its library membership is written with
+// the album folder, before the step that ends a scan restores memberships. A
+// first scan of a large library runs for hours, and an album page lists only
+// tracks that have one.
+func TestMusicScanListsTracksWithTheirAlbum(t *testing.T) {
+	f := newTrackLibraryFixture(t, "music")
+	one := addMusicTrack(t, f, "Artist/Album/01 One.mp3", map[string]string{"album": "Album", "artist": "Artist", "title": "One", "track": "1"})
+	addMusicTrack(t, f, "Artist/Album/02 Two.mp3", map[string]string{"album": "Album", "artist": "Artist", "title": "Two", "track": "2"})
+
+	// The album folders alone, without the steps ScanFolder runs after them.
+	if err := f.scanner.scanMusicPaths(context.Background(), f.folder, f.folder.Paths, true, &ScanResult{}); err != nil {
+		t.Fatalf("scanMusicPaths: %v", err)
+	}
+	var listed int
+	if err := f.pool.QueryRow(context.Background(), `
+		SELECT count(*) FROM episode_libraries el
+		JOIN episodes e ON e.content_id = el.episode_id
+		WHERE e.series_id = $1 AND el.media_folder_id = $2`,
+		f.fileRow(t, one).contentID, f.folder.ID).Scan(&listed); err != nil {
+		t.Fatalf("count listed tracks: %v", err)
+	}
+	if listed != 2 {
+		t.Fatalf("%d tracks are in the library once their album folder is written, want 2", listed)
+	}
+}
+
 // sizeNamingCoverCacher stores no image: the path it returns names the size
 // of the image it was given, which tells one cover from another.
 type sizeNamingCoverCacher struct{}

@@ -527,8 +527,8 @@ func (s *Scanner) updateMusicAlbumTx(ctx context.Context, tx pgx.Tx, contentID s
 }
 
 // upsertMusicTracksAndFiles writes one episodes row per track of the album
-// and one media_files row per file, plus the album's library membership, in
-// the caller's transaction. The disc is stored as the season number and the
+// and one media_files row per file, plus the library membership of the album
+// and of its tracks, in the caller's transaction. The disc is stored as the season number and the
 // track as the episode number, on the episode and on its files.
 func (s *Scanner) upsertMusicTracksAndFiles(ctx context.Context, tx pgx.Tx, folder *models.MediaFolder, albumContentID, folderPath string, album parsedMusicAlbum) error {
 	if err := moveRetaggedMusicTracksTx(ctx, tx, albumContentID, album); err != nil {
@@ -601,6 +601,37 @@ func (s *Scanner) upsertMusicTracksAndFiles(ctx context.Context, tx pgx.Tx, fold
 		ON CONFLICT (content_id, media_folder_id) DO NOTHING
 	`, albumContentID, folder.ID); err != nil {
 		return fmt.Errorf("upsert album library membership: %w", err)
+	}
+	// A track is listed through its own library membership. The scan's last
+	// step restores every membership of the library; writing a track's here
+	// lists it with its album, not when a long first scan ends.
+	var added bool
+	if err := tx.QueryRow(ctx, `
+		WITH inserted AS (
+			INSERT INTO episode_libraries (
+				episode_id, media_folder_id, first_seen_at, first_seen_scan_run_id
+			)
+			SELECT mf.episode_id,
+			       mf.media_folder_id,
+			       MIN(mf.created_at),
+			       (array_agg(mf.first_seen_scan_run_id ORDER BY mf.created_at ASC, mf.id ASC))[1]
+			FROM media_files mf
+			JOIN episodes e ON e.content_id = mf.episode_id
+			WHERE mf.content_id = $1
+			  AND mf.media_folder_id = $2
+			  AND mf.missing_since IS NULL
+			GROUP BY mf.episode_id, mf.media_folder_id
+			ON CONFLICT (episode_id, media_folder_id) DO NOTHING
+			RETURNING 1
+		)
+		SELECT EXISTS (SELECT 1 FROM inserted)
+	`, albumContentID, folder.ID).Scan(&added); err != nil {
+		return fmt.Errorf("upsert track library memberships: %w", err)
+	}
+	if added {
+		if err := catalog.RecomputeSeriesEpisodeMembershipDenorms(ctx, tx, []string{albumContentID}); err != nil {
+			return fmt.Errorf("upsert track library memberships: %w", err)
+		}
 	}
 	return nil
 }
