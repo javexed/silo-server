@@ -43,8 +43,9 @@ type MusicAlbumsQuery struct {
 	// LibraryID keeps the albums of that library; 0 covers every library the
 	// viewer may see.
 	LibraryID int
-	// ArtistID keeps the albums credited to that person as album artist, and
-	// the albums of other album artists that have a track by the person.
+	// ArtistID keeps the albums that name that person as an album artist,
+	// first or not, and the albums of other album artists that have a track
+	// by the person.
 	ArtistID int64
 	// Plays reads the profile's plays of each album. The two played sorts
 	// read them whatever it says.
@@ -153,14 +154,24 @@ func ListMusicAlbums(ctx context.Context, pool *pgxpool.Pool, q MusicAlbumsQuery
 // musicAlbumTitleKeySQL is the folded title albums sort by.
 const musicAlbumTitleKeySQL = `LOWER(COALESCE(NULLIF(BTRIM(mi.sort_title), ''), NULLIF(BTRIM(mi.title), ''), ''))`
 
-// musicAppearsOnSQL is true for an album of another album artist that has a
-// track by the person bound at artistArg. A track names its artist in text,
-// so the person is matched by name.
+// musicCreditedToSQL is true for an album that names the person bound at
+// artistArg as an album artist, first or not: the albums listMusicArtists
+// counts for that person. $2 is the album artist kind.
+func musicCreditedToSQL(artistArg int) string {
+	return fmt.Sprintf(`EXISTS (
+		SELECT 1 FROM item_people ip_by
+		WHERE ip_by.content_id = mi.content_id AND ip_by.kind = $2 AND ip_by.person_id = $%d)`, artistArg)
+}
+
+// musicAppearsOnSQL is true for an album that does not name the person bound
+// at artistArg as an album artist and has a track by them. A track names its
+// artist in text, so the person is matched by name.
 func musicAppearsOnSQL(artistArg int) string {
-	return fmt.Sprintf(`(COALESCE(album_artist.id, 0) <> $%[1]d AND EXISTS (
+	return fmt.Sprintf(`(NOT %[2]s AND EXISTS (
 		SELECT 1 FROM episodes ae
 		JOIN people ap ON ap.id = $%[1]d
-		WHERE ae.series_id = mi.content_id AND LOWER(BTRIM(ae.artist)) = LOWER(BTRIM(ap.name))))`, artistArg)
+		WHERE ae.series_id = mi.content_id AND LOWER(BTRIM(ae.artist)) = LOWER(BTRIM(ap.name))))`,
+		artistArg, musicCreditedToSQL(artistArg))
 }
 
 // musicAlbumSortSQL is the rank and key a listing sorts by ahead of the album
@@ -261,7 +272,7 @@ func buildMusicAlbumsSQL(q MusicAlbumsQuery, filter AccessFilter) (query string,
 	if q.ArtistID > 0 {
 		artistArg := bind(q.ArtistID)
 		appearsOn = musicAppearsOnSQL(artistArg)
-		conditions = append(conditions, fmt.Sprintf("(album_artist.id = $%d OR %s)", artistArg, appearsOn))
+		conditions = append(conditions, fmt.Sprintf("(%s OR %s)", musicCreditedToSQL(artistArg), appearsOn))
 	}
 
 	playsJoin, playCount, lastPlayed := "", "0", "NULL::timestamptz"

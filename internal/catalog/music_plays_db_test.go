@@ -122,6 +122,16 @@ func TestMusicPlaysDB(t *testing.T) {
 		t.Fatalf("discography plays: got %d and %d, want 3 and 0", listed[2].PlayCount, listed[3].PlayCount)
 	}
 
+	// An album's second album artist has it in their discography too, as one
+	// of their own, while the album stays listed under its first.
+	batchEquivExec(t, pool, `INSERT INTO item_people (id, content_id, person_id, kind, sort_order) VALUES ($1, $2, $3, 10, 1)`,
+		time.Now().UnixNano(), f.id("live"), waits+1)
+	shared, sharedAlbums := albums(MusicAlbumsQuery{ArtistID: waits + 1}, viewer)
+	expectTitles(t, "a second album artist's discography", shared, []string{"One From the Heart", "Big Time"})
+	if live := sharedAlbums[1]; live.AppearsOn || live.Artist != "Tom Waits" {
+		t.Fatalf("an album shared by two album artists: got appears_on = %v under %q, want an own album under Tom Waits", live.AppearsOn, live.Artist)
+	}
+
 	// Pages follow the cursor.
 	var paged []string
 	var after *MusicAlbumCursor
