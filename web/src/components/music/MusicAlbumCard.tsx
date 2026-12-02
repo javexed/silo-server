@@ -28,6 +28,7 @@ export default function MusicAlbumCard({
           alt=""
           mediaType="music_album"
           thumbhash={album.poster_thumbhash}
+          placeholderTitle={album.title}
           square
           scrim="none"
         />

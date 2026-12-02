@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { ChevronDown, ListMusic } from "lucide-react";
-import DefaultArtwork from "@/components/DefaultArtwork";
+import MusicCoverPlaceholder from "@/components/music/MusicCoverPlaceholder";
 import PlayingBars from "@/components/music/PlayingBars";
 import { TrackLikeButton, TrackMenu } from "@/components/music/TrackActions";
 import ViewTransitionLink from "@/components/ViewTransitionLink";
@@ -87,7 +87,7 @@ export function NowPlaying({ track, playback, queue, onCollapse }: NowPlayingPro
       role="region"
       aria-label={t("web.music.player.nowPlaying")}
       className="music-now-playing fixed inset-0 z-50 flex flex-col overflow-y-auto"
-      style={musicTintStyle(track.posterThumbhash)}
+      style={musicTintStyle(track.posterThumbhash, track.albumTitle)}
     >
       <div className="sticky top-0 z-10 grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 px-4 py-3 backdrop-blur-md sm:px-6">
         <button
@@ -124,7 +124,7 @@ export function NowPlaying({ track, playback, queue, onCollapse }: NowPlayingPro
             {track.posterUrl ? (
               <img src={track.posterUrl} alt="" className="h-full w-full object-cover" />
             ) : (
-              <DefaultArtwork mediaType="music_album" />
+              <MusicCoverPlaceholder title={track.albumTitle} />
             )}
           </div>
 

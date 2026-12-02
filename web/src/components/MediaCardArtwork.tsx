@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import MusicCoverPlaceholder from "@/components/music/MusicCoverPlaceholder";
 import DefaultArtwork from "@/components/DefaultArtwork";
 import { useImageLoaded } from "@/hooks/useImageLoaded";
 import { decodeThumbhash } from "@/lib/thumbhash";
@@ -37,6 +38,11 @@ interface MediaCardArtworkProps {
   /** The item's type, which picks the mark on the default artwork. */
   mediaType?: string | null;
   thumbhash?: string | null;
+  /**
+   * The title a music album's placeholder cover is drawn from, when `alt` is
+   * empty because the title is written beside the artwork.
+   */
+  placeholderTitle?: string;
   square?: boolean;
   lazy?: boolean;
   /**
@@ -61,6 +67,7 @@ export default function MediaCardArtwork({
   alt,
   mediaType,
   thumbhash,
+  placeholderTitle,
   square = false,
   lazy = false,
   priority = false,
@@ -106,7 +113,13 @@ export default function MediaCardArtwork({
           }}
         />
       ) : (
-        !thumbhashUrl && <DefaultArtwork mediaType={mediaType} className={dimClass} />
+        !thumbhashUrl &&
+        (mediaType === "music_album" && (placeholderTitle ?? alt) ? (
+          // A music album without art gets a cover of its own colour and initials.
+          <MusicCoverPlaceholder title={placeholderTitle ?? alt} className={dimClass} />
+        ) : (
+          <DefaultArtwork mediaType={mediaType} className={dimClass} />
+        ))
       )}
       {scrim !== "none" && <div className={SCRIM_CLASS[scrim]} />}
       {children}

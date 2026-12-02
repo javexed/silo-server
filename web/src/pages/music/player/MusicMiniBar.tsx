@@ -1,5 +1,5 @@
 import { Maximize2, X } from "lucide-react";
-import DefaultArtwork from "@/components/DefaultArtwork";
+import MusicCoverPlaceholder from "@/components/music/MusicCoverPlaceholder";
 import { TrackLikeButton } from "@/components/music/TrackActions";
 import { useRootHeightProperty } from "@/hooks/useRootHeightProperty";
 import { useT } from "@/i18n";
@@ -84,7 +84,7 @@ export function MusicMiniBar({
             {track.posterUrl ? (
               <img src={track.posterUrl} alt="" className="h-full w-full object-cover" />
             ) : (
-              <DefaultArtwork mediaType="music_album" />
+              <MusicCoverPlaceholder title={track.albumTitle} />
             )}
             <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover/tile:opacity-100 group-focus-visible/tile:opacity-100">
               <Maximize2 className="h-3.5 w-3.5 text-white" />

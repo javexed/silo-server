@@ -219,7 +219,7 @@ export default function MusicAlbumContent({
 
   return (
     <div className="relative isolate">
-      <header className="music-hero" style={musicTintStyle(item.poster_thumbhash)}>
+      <header className="music-hero" style={musicTintStyle(item.poster_thumbhash, item.title)}>
         <PageBack to={libraryId ? buildMusicHomeHref(libraryId) : "/"} />
         <div className="page-shell-wide flex flex-wrap items-end gap-x-7 gap-y-5 pt-16 pb-7 sm:pt-20">
           <div className="w-40 shrink-0 overflow-hidden rounded-lg shadow-[0_24px_48px_-20px_rgb(0_0_0/0.85)] sm:w-52 lg:w-60">

@@ -75,6 +75,7 @@ function Row({
                 alt=""
                 mediaType="music_album"
                 thumbhash={cover?.thumbhash}
+                placeholderTitle={title}
                 square
                 scrim="none"
               />

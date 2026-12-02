@@ -11,7 +11,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Volume2 } from "lucide-react";
 
 import type { ActionMenuItem } from "@/components/calm/ActionMenu";
-import DefaultArtwork from "@/components/DefaultArtwork";
+import MusicCoverPlaceholder from "@/components/music/MusicCoverPlaceholder";
 import { TrackLikeButton, TrackMenu } from "@/components/music/TrackActions";
 import { useGripDragSensors, useMotionSafeSortable } from "@/hooks/useSortableList";
 import { useT } from "@/i18n";
@@ -205,7 +205,7 @@ function TrackRow({
               className="h-full w-full object-cover"
             />
           ) : (
-            <DefaultArtwork mediaType="music_album" />
+            <MusicCoverPlaceholder title={track.albumTitle} />
           )}
           {current && playing && (
             <span className="absolute inset-0 flex items-center justify-center bg-black/55">

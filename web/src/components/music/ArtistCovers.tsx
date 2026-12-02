@@ -1,13 +1,13 @@
 import { useState } from "react";
 
-import { getInitials } from "@/lib/text";
+import MusicCoverPlaceholder from "@/components/music/MusicCoverPlaceholder";
 import { cn } from "@/lib/utils";
 
 /**
  * An artist's picture: four of their album covers in a square, since a music
  * library has no artist photos. A cover that fails to load is dropped; with
- * fewer than four the first stands alone, and with none the tile shows
- * initials.
+ * fewer than four the first stands alone, and with none the tile is the
+ * placeholder cover of the artist's name.
  */
 export default function ArtistCovers({
   name,
@@ -30,14 +30,8 @@ export default function ArtistCovers({
   );
   if (shown.length === 0) {
     return (
-      <div
-        aria-hidden="true"
-        className={cn(
-          shape,
-          "text-muted-foreground flex items-center justify-center text-2xl font-semibold",
-        )}
-      >
-        {getInitials(name)}
+      <div className={cn(shape, "relative")}>
+        <MusicCoverPlaceholder title={name} />
       </div>
     );
   }

@@ -4,7 +4,7 @@ import { useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 
 import { isNotFoundProblem } from "@/api/v2/request";
-import DefaultArtwork from "@/components/DefaultArtwork";
+import MusicCoverPlaceholder from "@/components/music/MusicCoverPlaceholder";
 import { loadErrorDescription } from "@/components/loadErrorDescription";
 import MusicAlbumCard from "@/components/music/MusicAlbumCard";
 import PlayingBars from "@/components/music/PlayingBars";
@@ -88,8 +88,13 @@ export default function MusicArtist() {
     [albums.data],
   );
   const plays = own.reduce((total, album) => total + (album.play_count ?? 0), 0);
+  // Albums with art lead the banner; placeholder covers fill what is left.
   const banner = useMemo(
-    () => own.filter((album) => album.poster_url).slice(0, BANNER_COVERS),
+    () =>
+      [
+        ...own.filter((album) => album.poster_url),
+        ...own.filter((album) => !album.poster_url),
+      ].slice(0, BANNER_COVERS),
     [own],
   );
 
@@ -155,17 +160,23 @@ export default function MusicArtist() {
     <div>
       <header
         className="relative isolate flex min-h-64 items-end overflow-hidden sm:min-h-80"
-        style={musicTintStyle(banner[0]?.poster_thumbhash)}
+        style={musicTintStyle(banner[0]?.poster_thumbhash, banner[0]?.title ?? artist?.name)}
       >
         <div aria-hidden="true" className="music-hero absolute inset-0 -z-20 flex">
-          {banner.map((album) => (
-            <img
-              key={album.album_id}
-              src={album.poster_url}
-              alt=""
-              className="h-full min-w-0 flex-1 object-cover"
-            />
-          ))}
+          {banner.map((album) =>
+            album.poster_url ? (
+              <img
+                key={album.album_id}
+                src={album.poster_url}
+                alt=""
+                className="h-full min-w-0 flex-1 object-cover"
+              />
+            ) : (
+              <div key={album.album_id} className="relative min-w-0 flex-1">
+                <MusicCoverPlaceholder title={album.title} />
+              </div>
+            ),
+          )}
         </div>
         <div aria-hidden="true" className="music-banner-scrim absolute inset-0 -z-10" />
         <PageBack to={libraryId ? buildMusicArtistsHref(libraryId) : "/"} />
@@ -249,7 +260,7 @@ export default function MusicArtist() {
                             className="h-full w-full object-cover"
                           />
                         ) : (
-                          <DefaultArtwork mediaType="music_album" />
+                          <MusicCoverPlaceholder title={track.albumTitle} />
                         )}
                       </span>
                       <span className="grid min-w-0 gap-0.5">

@@ -56,6 +56,7 @@ function JumpTileLink({ tile }: { tile: JumpTile }) {
               alt=""
               mediaType="music_album"
               thumbhash={tile.cover.thumbhash}
+              placeholderTitle={tile.title}
               square
               scrim="none"
             />
