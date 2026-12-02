@@ -399,6 +399,11 @@ func (s *Scanner) writeMusicAlbumFolder(ctx context.Context, folder *models.Medi
 				return nil, fmt.Errorf("upsert music album %q: %w", album.Title, err)
 			}
 		}
+		// The shared item upsert knows no release type; only an album has one.
+		if _, err := tx.Exec(ctx, `UPDATE media_items SET album_release_type = $2 WHERE content_id = $1 AND album_release_type <> $2`,
+			contentID, album.ReleaseType); err != nil {
+			return nil, fmt.Errorf("store release type of %q: %w", album.Title, err)
+		}
 		contentIDs = append(contentIDs, contentID)
 	}
 	// Only now has every file of the folder its album and track.

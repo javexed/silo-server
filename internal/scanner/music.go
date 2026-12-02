@@ -16,8 +16,10 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/Silo-Server/silo-server/internal/fspath"
+	"github.com/Silo-Server/silo-server/internal/models"
 )
 
 const (
@@ -54,6 +56,9 @@ type musicTrackFile struct {
 	Disc        int
 	Track       int
 	Compilation bool
+	// ReleaseType is the album's release type as the file's tags name it, one
+	// of the models.MusicRelease values, or "".
+	ReleaseType string
 	DiscFolder  int
 	Probe       *ProbeData
 	Size        int64
@@ -74,7 +79,9 @@ type parsedMusicAlbum struct {
 	Title  string
 	Artist string
 	Year   int
-	Tracks []parsedMusicTrack
+	// ReleaseType is the release type most of the album's files name, or "".
+	ReleaseType string
+	Tracks      []parsedMusicTrack
 }
 
 // parsedMusicTrack is one track of an album. Files holds more than one file
@@ -145,12 +152,13 @@ func groupMusicAlbums(folderPath string, files []musicTrackFile) []parsedMusicAl
 			title = filepath.Base(folderPath)
 		}
 		albums = append(albums, parsedMusicAlbum{
-			RootPath: musicAlbumRootPath(folderPath, key, len(keys) > 1),
-			Key:      key,
-			Title:    title,
-			Artist:   musicAlbumArtist(group),
-			Year:     musicAlbumYear(group),
-			Tracks:   numberMusicTracks(group),
+			RootPath:    musicAlbumRootPath(folderPath, key, len(keys) > 1),
+			Key:         key,
+			Title:       title,
+			Artist:      musicAlbumArtist(group),
+			Year:        musicAlbumYear(group),
+			ReleaseType: musicAlbumReleaseType(group),
+			Tracks:      numberMusicTracks(group),
 		})
 	}
 	return albums
@@ -218,6 +226,68 @@ func musicAlbumYear(files []musicTrackFile) int {
 		}
 	}
 	return best
+}
+
+// musicAlbumReleaseType is the release type most of an album's files name,
+// the first in name order on a tie, or "" when none names one.
+func musicAlbumReleaseType(files []musicTrackFile) string {
+	counts := make(map[string]int)
+	for _, file := range files {
+		if file.ReleaseType != "" {
+			counts[file.ReleaseType]++
+		}
+	}
+	best := ""
+	for releaseType, count := range counts {
+		if count > counts[best] || (count == counts[best] && releaseType < best) {
+			best = releaseType
+		}
+	}
+	return best
+}
+
+// musicReleaseTypeTags are the tags an album's release type is read from,
+// folded as musicTagReleaseType folds a tag's name. beets writes RELEASETYPE
+// and MUSICBRAINZ_ALBUMTYPE to Vorbis comments; beets and Picard write
+// "MusicBrainz Album Type" to ID3 and MP4 tags, and "MusicBrainz/Album Type"
+// to ASF ones.
+var musicReleaseTypeTags = []string{"releasetype", "musicbrainzalbumtype", "albumtype"}
+
+// musicTagReleaseType reads an album's release type from a file's tags. The
+// value lists a MusicBrainz primary type and any secondary types, as in
+// "album/live" or "album; compilation". A live recording is live and a
+// compilation a compilation whatever its primary type; a single and an EP are
+// both a single; any other named type is an album.
+func musicTagReleaseType(tags map[string]string) string {
+	named := make(map[string]bool)
+	for key, value := range tags {
+		folded := strings.Map(func(r rune) rune {
+			if unicode.IsLetter(r) || unicode.IsDigit(r) {
+				return unicode.ToLower(r)
+			}
+			return -1
+		}, key)
+		if !slices.Contains(musicReleaseTypeTags, folded) {
+			continue
+		}
+		for _, word := range strings.FieldsFunc(strings.ToLower(value), func(r rune) bool {
+			return r == '/' || r == ';' || r == ',' || unicode.IsSpace(r)
+		}) {
+			named[word] = true
+		}
+	}
+	switch {
+	case len(named) == 0:
+		return ""
+	case named["live"]:
+		return models.MusicReleaseLive
+	case named["compilation"]:
+		return models.MusicReleaseCompilation
+	case named["single"] || named["ep"]:
+		return models.MusicReleaseSingle
+	default:
+		return models.MusicReleaseAlbum
+	}
 }
 
 // numberMusicTracks gives every track of one album a disc and track number
@@ -396,6 +466,7 @@ func musicTrackFromProbe(file musicFolderFile, probed *ProbeData, info fs.FileIn
 		Disc:        cmp.Or(parseTagPosition(firstNonEmpty(tags["disc"], tags["discnumber"])), albumDisc),
 		Track:       parseTagPosition(firstNonEmpty(tags["track"], tags["tracknumber"])),
 		Compilation: musicTagCompilation(tags["compilation"]),
+		ReleaseType: musicTagReleaseType(tags),
 		DiscFolder:  file.DiscFolder,
 		Probe:       probed,
 		Size:        info.Size(),

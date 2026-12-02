@@ -220,6 +220,36 @@ func TestSplitMusicAlbumDisc(t *testing.T) {
 	}
 }
 
+func TestMusicTagReleaseType(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		tags map[string]string
+		want string
+	}{
+		{"picard id3", map[string]string{"musicbrainz album type": "album"}, "album"},
+		{"secondary type", map[string]string{"musicbrainz album type": "album/compilation"}, "compilation"},
+		{"asf", map[string]string{"musicbrainz/album type": "Compilation"}, "compilation"},
+		{"beets vorbis", map[string]string{"releasetype": "album; live"}, "live"},
+		{"vorbis picard", map[string]string{"musicbrainz_albumtype": "ep"}, "single"},
+		{"single", map[string]string{"albumtype": "Single"}, "single"},
+		{"live outranks compilation", map[string]string{"releasetype": "album/compilation/live"}, "live"},
+		{"soundtrack is an album", map[string]string{"releasetype": "soundtrack"}, "album"},
+		// A word inside another is not a type, and other tags are not read.
+		{"other words", map[string]string{"releasetype": "delivered"}, "album"},
+		{"no type tag", map[string]string{"album": "Live at Leeds", "releasestatus": "official"}, ""},
+		{"empty value", map[string]string{"releasetype": " "}, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := musicTagReleaseType(tt.tags); got != tt.want {
+				t.Fatalf("musicTagReleaseType(%v) = %q, want %q", tt.tags, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestPlanMusicTrackMoves(t *testing.T) {
 	t.Parallel()
 	track := func(disc, number int, paths ...string) parsedMusicTrack {
