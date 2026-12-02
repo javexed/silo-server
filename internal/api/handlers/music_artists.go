@@ -18,6 +18,9 @@ type MusicArtistView struct {
 	AlbumCount int
 	// PosterURLs are presigned album covers for a stack; empty, never nil.
 	PosterURLs []string
+	// PlayCount is the profile's plays of the artist's albums, when the
+	// query sorted by them.
+	PlayCount int
 }
 
 // MusicArtistsView is one page of a music library's album artists.
@@ -63,7 +66,7 @@ func (h *CatalogHandler) MusicArtists(ctx context.Context, v ItemViewer, query c
 			}
 		}
 		view.Artists = append(view.Artists, MusicArtistView{
-			PersonID: artist.PersonID, Name: artist.Name, AlbumCount: artist.AlbumCount, PosterURLs: urls,
+			PersonID: artist.PersonID, Name: artist.Name, AlbumCount: artist.AlbumCount, PosterURLs: urls, PlayCount: artist.PlayCount,
 		})
 	}
 	return view, nil

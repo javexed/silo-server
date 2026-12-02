@@ -11652,6 +11652,48 @@
       "body_file": "list_metadata_match_queues_ok.json"
     },
     {
+      "name": "list_music_albums_idle_days_without_played_sort",
+      "operation_id": "listMusicAlbums",
+      "scenario": "idle_days narrows the albums the profile played, so it needs one of the played sorts.",
+      "request": {
+        "method": "GET",
+        "path": "/api/v2/catalog/music-albums?idle_days=56",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        }
+      },
+      "expected_status": 422,
+      "response_headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/problem+json"
+      },
+      "response_media_type": "application/problem+json",
+      "schema": "#/components/schemas/Problem",
+      "body_file": "list_music_albums_idle_days_without_played_sort.json"
+    },
+    {
+      "name": "list_music_albums_ok",
+      "operation_id": "listMusicAlbums",
+      "scenario": "An artist's discography: an album of theirs the profile played, and a compilation of another album artist they appear on.",
+      "request": {
+        "method": "GET",
+        "path": "/api/v2/catalog/music-albums?artist_id=812",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        }
+      },
+      "expected_status": 200,
+      "response_headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/MusicAlbumCollection",
+      "body_file": "list_music_albums_ok.json"
+    },
+    {
       "name": "list_music_artists_ok",
       "operation_id": "listMusicArtists",
       "scenario": "The first album artist of a music library with its album count, a cover and a cursor to the next.",

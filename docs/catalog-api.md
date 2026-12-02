@@ -746,7 +746,14 @@ viewer has no playable file for is listed without those three. It lists:
   `favorite` with `q` is a `422 validation_failed`. An API key with scopes
   needs `watch:read` beside `catalog:read` for `favorite=true`, as it does for
   `listFavorites`, and receives `403 permission_denied` without it.
-- with neither, every track by title.
+- with `sort=-plays`, the tracks the acting profile played, most played first,
+  each with its `play_count`. It is not combined with `q` or `favorite`, and
+  needs `watch:read` as `favorite=true` does.
+- with none of these, every track by title.
+
+`artist_id` (a person id) keeps the tracks of albums credited to that album
+artist. Alone, it lists them as an artist's whole catalog plays: album by
+album, oldest album first, in disc and track order.
 
 `library_id` keeps the tracks of albums in one library. A track is visible
 when its album is. `music_tracks` on `getCatalogSearchCapabilities` reports
@@ -763,8 +770,50 @@ as album artist, with `album_count` and up to four album covers in
 albums the viewer may see, and a library that is not a music library answers
 an empty page.
 
+`sort=plays` keeps the artists whose albums the acting profile played and
+orders them by `play_count`, its plays of tracks on the artist's albums; an
+API key with scopes needs `watch:read` for it.
+
 An artist's albums are the person's credits: `listCatalogItems` with
 `source=person`, the artist's `person_id`, and the library's `library_id`.
+`listMusicAlbums` with `artist_id` lists the same albums with their release
+types and the albums the artist appears on.
+
+## Music albums
+
+`listMusicAlbums` (`GET /api/v2/catalog/music-albums`) pages the albums of
+music libraries for a listening client: each with its album artist (`artist`,
+`artist_id`), `year`, `track_count`, `release_type`, cover, and the acting
+profile's `play_count` and `last_played_at`. `listCatalogItems` remains the
+way to browse, filter and search albums as catalog items.
+
+- `library_id` keeps one library's albums.
+- `artist_id` (a person id) lists an artist's discography: the albums credited
+  to that album artist, and the albums of other album artists that have a
+  track whose artist is the person's name, which carry `appears_on`. The
+  match is on the whole artist tag, so "Tom Waits & Crystal Gayle" is not an
+  appearance of Tom Waits.
+- `sort` is `year` (the default: oldest first, albums without a year last),
+  `-added` (newest in the catalog first), `-played` (the albums the profile
+  played, last played first) or `-plays` (the same albums, most played first).
+- `idle_days`, with one of the two played sorts, keeps the albums whose last
+  play is at least that many days old: the albums to rediscover.
+
+`release_type` is `album`, `live`, `compilation` or `single`. A scan reads it
+from the MusicBrainz album type in a file's tags (`RELEASETYPE`,
+`MUSICBRAINZ_ALBUMTYPE` or `MusicBrainz Album Type`, as beets and Picard write
+it): a live recording is `live` and a compilation `compilation` whatever its
+primary type, a single and an EP are both `single`, and anything else is
+`album`. An album whose tags name no type is a `single` with one to three
+tracks and an `album` otherwise.
+
+A play is a watch-history entry of a track, which the music player records for
+every track it plays ([playback protocol](architecture/playback-protocol-v3.md)).
+Plays are the acting profile's own. They are watch state: an API key with
+scopes reads `play_count` and `last_played_at` only with `watch:read`, and
+receives `403 permission_denied` for the played sorts without it.
+`music_plays` on `getCatalogSearchCapabilities` reports this operation and the
+play sorts of `listMusicArtists` and `listMusicTracks`.
 
 A client finds out whether the server has music libraries from `music` on
 `getUserLibraryCapabilities`; an administrator client reads the same from

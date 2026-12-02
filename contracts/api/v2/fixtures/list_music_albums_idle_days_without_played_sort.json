@@ -1,0 +1,14 @@
+{
+  "type": "https://siloserver.org/docs/api/v2/problems/validation_failed",
+  "title": "Validation failed",
+  "status": 422,
+  "detail": "idle_days needs sort=-played or sort=-plays",
+  "instance": "urn:silo:request:000000000000000000000355",
+  "errors": [
+    {
+      "location": "query.idle_days",
+      "code": "invalid",
+      "detail": "idle_days needs sort=-played or sort=-plays"
+    }
+  ]
+}

@@ -20,6 +20,7 @@ type CatalogSearchCapabilities struct {
 	BoxSets               bool   `json:"box_sets,omitzero" doc:"searchCatalogBoxSets, getCatalogBoxSet and getCatalogItemBoxSet answer; listUserLibraries reports which libraries have box sets on"`
 	MusicScope            bool   `json:"music_scope,omitzero" doc:"listCatalogItems and queryCatalogItems accept type=music (the albums of music libraries), and listPeople accepts it as media_scope, where it finds album artists"`
 	MusicTracks           bool   `json:"music_tracks,omitzero" doc:"listMusicTracks pages the tracks of music albums: by title, those matching q, or the acting profile's favorite tracks"`
+	MusicPlays            bool   `json:"music_plays,omitzero" doc:"listMusicAlbums pages the albums of music libraries with each album's release type and the acting profile's plays, an artist's discography by artist_id, and the albums the profile played by sort; listMusicArtists accepts sort=plays, and listMusicTracks artist_id and sort=-plays"`
 	ItemCollections       bool   `json:"item_collections,omitzero" doc:"listCatalogItemCollections answers the collections a title's page lists under \"Also in\""`
 	Provider              string `json:"provider,omitempty" enum:"postgres,meilisearch"`
 	ResultWindowLimit     int    `json:"result_window_limit,omitzero" doc:"Maximum candidates in a Meilisearch ranked window; absent for PostgreSQL live queries"`
@@ -60,6 +61,7 @@ func registerCatalogSearchCapabilities(reg *Registry) {
 				VideoWithEpisodes:  true,
 				MusicScope:         true,
 				MusicTracks:        true,
+				MusicPlays:         true,
 				ExtendedQueryRules: true,
 				ShowTitleRules:     true,
 				LetterIndex:        true,

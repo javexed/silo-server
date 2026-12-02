@@ -22,6 +22,7 @@ type fakeCatalog struct {
 	lastGroup          bool
 	lastGroups         catalogpkg.AudiobookGroupsQuery
 	lastTracks         catalogpkg.MusicTracksQuery
+	lastAlbums         catalogpkg.MusicAlbumsQuery
 }
 
 func (f *fakeCatalog) ContextAccessFilter(ctx context.Context, opts handlers.AccessFilterOptions) (catalogpkg.AccessFilter, error) {

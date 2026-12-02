@@ -1804,6 +1804,7 @@ func fixtureCases() []fixtureCase {
 	cases = append(cases, adminMetadataItemsFixtureCases()...)
 	cases = append(cases, musicArtistsFixtureCases()...)
 	cases = append(cases, musicTracksFixtureCases()...)
+	cases = append(cases, musicAlbumsFixtureCases()...)
 	return cases
 }
 

@@ -221,7 +221,11 @@ The Jellyfin, Audiobookshelf and plugin surfaces refuse them, as they refuse eve
 `GET /catalog/music-tracks?favorite=true` lists the profile's favorite tracks,
 as `GET /favorites` lists its favorite titles, so it answers
 `403 permission_denied` to a key that holds `catalog:read` without
-`watch:read`.
+`watch:read`. The reads that order music by the profile's plays answer the
+same: `GET /catalog/music-albums` with `sort=-played` or `sort=-plays`,
+`GET /catalog/music-artists` with `sort=plays`, and
+`GET /catalog/music-tracks` with `sort=-plays`. Without `watch:read`,
+`GET /catalog/music-albums` lists albums without their play counts.
 
 `catalog:read`, `watch:read` and `notifications` also open the realtime events socket
 (`GET /events/capabilities`, `POST /events/ws-ticket`), each for its own

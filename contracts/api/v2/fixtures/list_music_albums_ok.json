@@ -1,0 +1,29 @@
+{
+  "items": [
+    {
+      "album_id": "music_album:rain-dogs",
+      "title": "Rain Dogs",
+      "year": 1985,
+      "artist": "Tom Waits",
+      "artist_id": "812",
+      "track_count": 19,
+      "release_type": "album",
+      "play_count": 12,
+      "last_played_at": "2026-01-02T03:04:05.000Z",
+      "poster_url": "/api/v2/artwork/local/poster-1.webp",
+      "poster_thumbhash": "1QcSHQRnh493V4dIh4eXh1h4kJUI"
+    },
+    {
+      "album_id": "music_album:one-from-the-heart",
+      "title": "One From the Heart",
+      "artist": "Various Artists",
+      "artist_id": "813",
+      "track_count": 12,
+      "release_type": "compilation",
+      "appears_on": true
+    }
+  ],
+  "page": {
+    "has_more": false
+  }
+}

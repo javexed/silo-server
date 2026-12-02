@@ -1219,6 +1219,7 @@ type CatalogBrowseService interface {
 	AudiobookGroups(ctx context.Context, v handlers.ItemViewer, query mediacatalog.AudiobookGroupsQuery) (handlers.AudiobookGroupsView, error)
 	MusicArtists(ctx context.Context, v handlers.ItemViewer, query mediacatalog.MusicArtistsQuery) (handlers.MusicArtistsView, error)
 	MusicTracks(ctx context.Context, v handlers.ItemViewer, query mediacatalog.MusicTracksQuery) (handlers.MusicTracksView, error)
+	MusicAlbums(ctx context.Context, v handlers.ItemViewer, query mediacatalog.MusicAlbumsQuery) (handlers.MusicAlbumsView, error)
 	LetterIndex(ctx context.Context, v handlers.ItemViewer, req mediacatalog.CatalogRequest) (mediacatalog.LetterIndex, error)
 }
 

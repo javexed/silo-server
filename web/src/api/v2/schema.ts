@@ -9146,6 +9146,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v2/catalog/music-albums": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Page the albums of music libraries: a library's, an artist's discography, or the ones the acting profile played. */
+    get: operations["listMusicAlbums"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v2/catalog/music-artists": {
     parameters: {
       query?: never;
@@ -30058,6 +30075,8 @@ export interface components {
        * @description Oldest ranking sessions expire when this retention bound is exceeded
        */
       max_sessions_per_account?: number;
+      /** @description listMusicAlbums pages the albums of music libraries with each album's release type and the acting profile's plays, an artist's discography by artist_id, and the albums the profile played by sort; listMusicArtists accepts sort=plays, and listMusicTracks artist_id and sort=-plays */
+      music_plays?: boolean;
       /** @description listCatalogItems and queryCatalogItems accept type=music (the albums of music libraries), and listPeople accepts it as media_scope, where it finds album artists */
       music_scope?: boolean;
       /** @description listMusicTracks pages the tracks of music albums: by title, those matching q, or the acting profile's favorite tracks */
@@ -36063,6 +36082,68 @@ export interface components {
        */
       updated_at: string;
     };
+    MusicAlbum: {
+      /**
+       * @description The music_album item
+       * @example music_album:rain-dogs
+       */
+      album_id: string;
+      /** @description With artist_id: true for an album of another album artist that has a track by the artist */
+      appears_on?: boolean;
+      /**
+       * @description The album artist; Various Artists for compilations
+       * @example Tom Waits
+       */
+      artist?: string;
+      /**
+       * @description The album artist as a person: the id artist_id and listMusicArtists use
+       * @example 812
+       */
+      artist_id?: string;
+      /**
+       * Format: date-time
+       * @description The acting profile's last play of one of the album's tracks; absent as play_count is
+       * @example 2026-01-02T03:04:05.000Z
+       */
+      last_played_at?: string;
+      /**
+       * Format: int64
+       * @description The acting profile's plays of the album's tracks. Absent when there are none, and for a key whose scopes lack watch:read
+       * @example 12
+       */
+      play_count?: number;
+      poster_thumbhash?: string;
+      /**
+       * Format: uri-reference
+       * @description The album's cover, presigned and short-lived
+       */
+      poster_url?: string;
+      /**
+       * @description The release type the album's tags name (a MusicBrainz album type): live and compilation whatever the primary type, single for a single or an EP, album for the rest. Without one in the tags, single for an album of one to three tracks and album otherwise
+       * @example album
+       * @enum {string}
+       */
+      release_type: "album" | "live" | "compilation" | "single";
+      /** @example Rain Dogs */
+      title: string;
+      /**
+       * Format: int64
+       * @example 19
+       */
+      track_count: number;
+      /**
+       * Format: int64
+       * @description Absent when the album's tags name no year
+       * @example 1985
+       */
+      year?: number;
+    };
+    MusicAlbumCollection: {
+      /** @description The page's items; empty, never null */
+      items: components["schemas"]["MusicAlbum"][];
+      /** @description Cursor state; absent for bounded unpaginated collections */
+      page?: components["schemas"]["PageInfo"];
+    };
     MusicArtist: {
       /**
        * Format: int64
@@ -36080,6 +36161,12 @@ export interface components {
        * @example 812
        */
       person_id: string;
+      /**
+       * Format: int64
+       * @description With sort=plays: the acting profile's plays of tracks on the artist's albums
+       * @example 41
+       */
+      play_count?: number;
       /** @description Up to four presigned album covers for a stack, in album title order; empty, never null */
       poster_urls: string[];
     };
@@ -36131,6 +36218,12 @@ export interface components {
        * @example 3
        */
       library_id?: string;
+      /**
+       * Format: int64
+       * @description With sort=-plays: the acting profile's plays of the track
+       * @example 23
+       */
+      play_count?: number;
       poster_thumbhash?: string;
       /**
        * Format: uri-reference
@@ -123630,6 +123723,137 @@ export interface operations {
       };
     };
   };
+  listMusicAlbums: {
+    parameters: {
+      query?: {
+        /** @description A person id. Keeps the albums credited to this album artist, and the albums of other album artists that have a track whose artist is this person's name; those carry appears_on */
+        artist_id?: string;
+        /** @description Width in device pixels the client draws backdrop_url and backdrop_urls at. Overrides image_size for backdrops */
+        backdrop_width?: number;
+        /** @description Opaque cursor from page.next_cursor */
+        cursor?: string;
+        /** @description With -played or -plays, keeps the albums the profile last played at least this many days ago */
+        idle_days?: number;
+        /** @description Artwork size for every image in the response; absent picks each surface's default */
+        image_size?: "small" | "medium" | "large" | "original";
+        /** @description Keeps the albums of this music library */
+        library_id?: string;
+        /** @description Page size; default 50, maximum 200 */
+        limit?: number;
+        /** @description Width in device pixels the client draws logo_url at. Overrides image_size for logos */
+        logo_width?: number;
+        /** @description Width in device pixels the client draws a cast or crew photo_url at. Overrides image_size for headshots */
+        photo_width?: number;
+        /** @description Width in device pixels the client draws poster_url at. Overrides image_size for posters: the narrowest cached size at least this wide, else the original */
+        poster_width?: number;
+        /** @description year (default) orders by release year, oldest first, albums without a year last; -added by when the album was cataloged, newest first; -played keeps the albums the acting profile played and orders them by its last play, latest first; -plays keeps the same albums and orders them by its plays, most first. A key whose scopes lack watch:read receives 403 for -played and -plays */
+        sort?: "year" | "-added" | "-played" | "-plays";
+        /** @description Width in device pixels the client draws an episode's or a local extra's still_url at. Overrides image_size for those stills */
+        still_width?: number;
+      };
+      header: {
+        /** @description The household profile acting for this request; it must belong to the authenticated account. */
+        "X-Profile-Id": string;
+        /** @description Verification proof for a PIN-locked profile, issued by POST /api/v2/profiles/{id}/verify-pin; required only when the declared profile is locked */
+        "X-Profile-Token"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MusicAlbumCollection"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Acceptable */
+      406: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
   listMusicArtists: {
     parameters: {
       query: {
@@ -123653,8 +123877,8 @@ export interface operations {
         q?: string;
         /** @description true skips the exact count; the total is then an estimate */
         skip_total?: boolean;
-        /** @description name (default) orders by artist name; count by album count, most first */
-        sort?: "name" | "count";
+        /** @description name (default) orders by artist name; count by album count, most first; plays keeps the artists whose albums the acting profile played and orders them by its plays, most first. A key whose scopes lack watch:read receives 403 for plays */
+        sort?: "name" | "count" | "plays";
         /** @description Width in device pixels the client draws an episode's or a local extra's still_url at. Overrides image_size for those stills */
         still_width?: number;
       };
@@ -123764,6 +123988,8 @@ export interface operations {
   listMusicTracks: {
     parameters: {
       query?: {
+        /** @description A person id. Keeps the tracks of albums credited to this album artist. Without q, favorite or sort they come album by album, oldest album first, in disc and track order */
+        artist_id?: string;
         /** @description Width in device pixels the client draws backdrop_url and backdrop_urls at. Overrides image_size for backdrops */
         backdrop_width?: number;
         /** @description Opaque cursor from page.next_cursor */
@@ -123784,6 +124010,8 @@ export interface operations {
         poster_width?: number;
         /** @description Keeps the tracks whose title has every word, the last one as a prefix; the closest titles come first */
         q?: string;
+        /** @description -plays keeps the tracks the acting profile played and orders them by its plays, most first; each carries play_count. Not combined with q or favorite. A key whose scopes lack watch:read receives 403 */
+        sort?: "-plays";
         /** @description Width in device pixels the client draws an episode's or a local extra's still_url at. Overrides image_size for those stills */
         still_width?: number;
       };

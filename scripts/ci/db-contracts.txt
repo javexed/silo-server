@@ -143,6 +143,12 @@
 # cursor pages, the name prefix, and library access.
 ./internal/catalog TestMusicArtistsDB
 
+# A music library's home and an artist's page: albums by the profile's last
+# play and by its plays, the ones not played lately, a discography with the
+# albums the artist appears on and each album's release type, artists and
+# tracks by plays; another profile's plays and a hidden library stay out.
+./internal/catalog TestMusicPlaysDB
+
 # Music tracks: a title search's matches and order, a profile's favorite
 # tracks, cursor pages, and library access.
 ./internal/catalog TestMusicTracksDB

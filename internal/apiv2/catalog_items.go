@@ -95,7 +95,7 @@ type AudiobookGroupsInput struct {
 // MusicArtistsInput is the listMusicArtists query.
 type MusicArtistsInput struct {
 	LibraryID ID     `query:"library_id" required:"true" doc:"The music library" example:"3"`
-	Sort      string `query:"sort" enum:"name,count" doc:"name (default) orders by artist name; count by album count, most first"`
+	Sort      string `query:"sort" enum:"name,count,plays" doc:"name (default) orders by artist name; count by album count, most first; plays keeps the artists whose albums the acting profile played and orders them by its plays, most first. A key whose scopes lack watch:read receives 403 for plays"`
 	Q         string `query:"q" doc:"Case-insensitive prefix on the artist name"`
 	SkipTotal bool   `query:"skip_total" doc:"true skips the exact count; the total is then an estimate"`
 	ArtworkQuery
@@ -299,6 +299,7 @@ type MusicArtist struct {
 	Name       string   `json:"name" doc:"The album artist the albums are filed under; Various Artists for compilations" example:"Tom Waits"`
 	AlbumCount int      `json:"album_count" doc:"The artist's albums in the library that the viewer may see" example:"4"`
 	PosterURLs []string `json:"poster_urls" format:"uri-reference" doc:"Up to four presigned album covers for a stack, in album title order; empty, never null"`
+	PlayCount  int      `json:"play_count,omitempty" doc:"With sort=plays: the acting profile's plays of tracks on the artist's albums" example:"41"`
 }
 
 // MusicArtistCollection is one page of album artists.
@@ -699,6 +700,7 @@ func registerCatalogItems(reg *Registry) {
 			return reg.listMusicArtists(ctx, cursors, in)
 		})
 	registerMusicTracks(reg, cursors)
+	registerMusicAlbums(reg, cursors)
 	Register(reg, viewerOperation(humaOp(http.MethodGet, Prefix+"/catalog/filters", "getCatalogFilters", "catalog",
 		"The facet values available in a scope, for filter menus.")), reg.getCatalogFilters)
 	Register(reg, viewerOperation(humaOp(http.MethodGet, Prefix+"/catalog/filters/search", "searchCatalogFacet", "catalog",
@@ -1227,6 +1229,9 @@ func (reg *Registry) listMusicArtists(ctx context.Context, cursors *Cursors, in 
 	if p != nil {
 		return nil, p
 	}
+	if in.Sort == catalogpkg.MusicArtistSortPlays && !favoriteTracksAllowed(ctx) {
+		return nil, NewProblem(TypePermissionDenied, "This API key needs the watch:read scope to list artists by a profile's plays.")
+	}
 	claims := claimsFrom(ctx)
 	scope := CursorScope{
 		OperationID: opListMusicArtists,
@@ -1257,7 +1262,7 @@ func (reg *Registry) listMusicArtists(ctx context.Context, cursors *Cursors, in 
 	}
 	artists := make([]MusicArtist, 0, len(view.Artists))
 	for _, a := range view.Artists {
-		artists = append(artists, MusicArtist{PersonID: IDFromInt(a.PersonID), Name: a.Name, AlbumCount: a.AlbumCount, PosterURLs: NonNil(a.PosterURLs)})
+		artists = append(artists, MusicArtist{PersonID: IDFromInt(a.PersonID), Name: a.Name, AlbumCount: a.AlbumCount, PosterURLs: NonNil(a.PosterURLs), PlayCount: a.PlayCount})
 	}
 	return &MusicArtistCollectionOutput{Body: MusicArtistCollection{Collection: Paginated(artists, next), Total: view.Total, TotalExact: view.TotalExact}}, nil
 }

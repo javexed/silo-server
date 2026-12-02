@@ -1,5 +1,5 @@
 {
-  "revision": "0278db58637d68a74efe3a6acec8820de5dc4ceca8723bc4a774421195cc9727",
+  "revision": "b2a8c39611054b572663bb2ea4d0fc4d4e66220e3ce76f0712ce66ffad5031c7",
   "state": "available",
   "allowed": true,
   "people_media_scope": true,
@@ -11,6 +11,7 @@
   "letter_index": true,
   "music_scope": true,
   "music_tracks": true,
+  "music_plays": true,
   "item_collections": true,
   "provider": "meilisearch",
   "result_window_limit": 1000,

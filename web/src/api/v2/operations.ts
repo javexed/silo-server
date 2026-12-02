@@ -461,6 +461,7 @@ export const v2Operations = {
   "GET /api/v2/catalog/items/{id}/themes/{theme_id}/audio": "getThemeSongAudio",
   "GET /api/v2/catalog/items/{id}/title-allowances": "listTitleAllowanceProfiles",
   "GET /api/v2/catalog/items/{id}/versions": "listCatalogItemVersions",
+  "GET /api/v2/catalog/music-albums": "listMusicAlbums",
   "GET /api/v2/catalog/music-artists": "listMusicArtists",
   "GET /api/v2/catalog/music-tracks": "listMusicTracks",
   "GET /api/v2/catalog/people": "listPeople",

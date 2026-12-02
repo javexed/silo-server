@@ -23,6 +23,8 @@ type MusicTracksInput struct {
 	Q         string `query:"q" doc:"Keeps the tracks whose title has every word, the last one as a prefix; the closest titles come first"`
 	Favorite  bool   `query:"favorite" doc:"true lists the acting profile's favorite tracks, newest favorite first. Not combined with q. A key whose scopes lack watch:read receives 403"`
 	LibraryID ID     `query:"library_id" doc:"Keeps the tracks of albums in this music library" example:"3"`
+	ArtistID  ID     `query:"artist_id" doc:"A person id. Keeps the tracks of albums credited to this album artist. Without q, favorite or sort they come album by album, oldest album first, in disc and track order" example:"812"`
+	Sort      string `query:"sort" enum:"-plays" doc:"-plays keeps the tracks the acting profile played and orders them by its plays, most first; each carries play_count. Not combined with q or favorite. A key whose scopes lack watch:read receives 403"`
 	ArtworkQuery
 	LimitParam
 	Cursor string `query:"cursor" doc:"Opaque cursor from page.next_cursor"`
@@ -43,6 +45,7 @@ type MusicTrack struct {
 	DurationSeconds int    `json:"duration_seconds,omitempty" doc:"The file's length in whole seconds; absent until a scan has read it" example:"562"`
 	PosterURL       string `json:"poster_url,omitempty" format:"uri-reference" doc:"The album's cover, presigned and short-lived"`
 	PosterThumbhash string `json:"poster_thumbhash,omitempty"`
+	PlayCount       int    `json:"play_count,omitempty" doc:"With sort=-plays: the acting profile's plays of the track" example:"23"`
 }
 
 // MusicTrackCollection is one page of music tracks.
@@ -99,6 +102,9 @@ type CollectionTracksOrderInput struct {
 		OrderedIDs []ID `json:"ordered_ids" maxItems:"10000" doc:"Track ids in their new order. Tracks of the playlist left out follow in their current order"`
 	}
 }
+
+// musicTrackSortPlays is the listMusicTracks sort by the profile's plays.
+const musicTrackSortPlays = "-plays"
 
 const (
 	opListMusicTracks      = "listMusicTracks"
@@ -167,7 +173,7 @@ func musicTrackOf(v handlers.MusicTrackView) MusicTrack {
 	track := MusicTrack{
 		TrackID: ID(v.ID), Title: v.Title, Artist: v.Artist, AlbumID: ID(v.AlbumID), AlbumTitle: v.AlbumTitle,
 		DiscNumber: v.DiscNumber, TrackNumber: v.TrackNumber, DurationSeconds: v.DurationSeconds,
-		PosterURL: v.PosterURL, PosterThumbhash: v.PosterThumbhash,
+		PosterURL: v.PosterURL, PosterThumbhash: v.PosterThumbhash, PlayCount: v.PlayCount,
 	}
 	if v.FileID > 0 {
 		track.FileID = IDFromInt(v.FileID)
@@ -231,18 +237,35 @@ func (reg *Registry) listMusicTracks(ctx context.Context, cursors *Cursors, in *
 	if in.Favorite && !favoriteTracksAllowed(ctx) {
 		return nil, NewProblem(TypePermissionDenied, "This API key needs the watch:read scope to list favorite tracks.")
 	}
+	byPlays := in.Sort == musicTrackSortPlays
+	if byPlays && !favoriteTracksAllowed(ctx) {
+		return nil, NewProblem(TypePermissionDenied, "This API key needs the watch:read scope to list tracks by a profile's plays.")
+	}
 	viewer, p := reg.itemViewer(ctx, in.Artwork(), "", "")
 	if p != nil {
 		return nil, p
 	}
 	query := catalogpkg.MusicTracksQuery{Search: strings.TrimSpace(in.Q), Limit: in.Limit}
+	// An artist's tracks come album by album; every track comes by title.
 	sort := "title"
+	if in.ArtistID != "" {
+		artistID, p := in.ArtistID.positive64("query.artist_id")
+		if p != nil {
+			return nil, p
+		}
+		query.ArtistID, sort = artistID, "album"
+	}
 	switch {
 	case in.Favorite && query.Search != "":
 		return nil, NewProblem(TypeValidationFailed, "The request did not pass validation; see errors.").
 			WithErrors(ProblemError{Location: "query.favorite", Code: codeInvalid, Detail: "favorite is not combined with q"})
+	case byPlays && (in.Favorite || query.Search != ""):
+		return nil, NewProblem(TypeValidationFailed, "The request did not pass validation; see errors.").
+			WithErrors(ProblemError{Location: "query.sort", Code: codeInvalid, Detail: "sort is not combined with q or favorite"})
 	case in.Favorite:
 		query.Source, sort = catalogpkg.MusicTracksFavorites, "-favorited_at"
+	case byPlays:
+		query.Source, sort = catalogpkg.MusicTracksPlayed, musicTrackSortPlays
 	case query.Search != "":
 		sort = "relevance"
 	}
@@ -254,7 +277,7 @@ func (reg *Registry) listMusicTracks(ctx context.Context, cursors *Cursors, in *
 		query.LibraryID = libraryID
 	}
 	scope := reg.musicTracksScope(ctx, opListMusicTracks, viewer.ProfileID,
-		"q="+query.Search+"&library_id="+strconv.Itoa(query.LibraryID), sort, in.ArtworkQuery, in.Limit)
+		"q="+query.Search+"&library_id="+strconv.Itoa(query.LibraryID)+"&artist_id="+strconv.FormatInt(query.ArtistID, 10), sort, in.ArtworkQuery, in.Limit)
 	return reg.musicTracksPage(ctx, cursors, scope, in.Cursor, viewer, query, "query.library_id")
 }
 

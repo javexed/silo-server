@@ -19,6 +19,10 @@ const MusicAlbumItemType = "music_album"
 // sort orders them by name.
 const MusicArtistSortCount = "count"
 
+// MusicArtistSortPlays keeps the artists whose albums the profile played and
+// orders them by those plays, most first.
+const MusicArtistSortPlays = "plays"
+
 // musicArtistsPageCap bounds a page of artists.
 const musicArtistsPageCap = 200
 
@@ -27,7 +31,7 @@ type MusicArtistsQuery struct {
 	LibraryID int
 	// SearchPrefix keeps the artists whose name starts with it, ignoring case.
 	SearchPrefix string
-	// Sort is "name" (default) or MusicArtistSortCount.
+	// Sort is "name" (default), MusicArtistSortCount or MusicArtistSortPlays.
 	Sort         string
 	Limit        int
 	IncludeTotal bool
@@ -35,9 +39,11 @@ type MusicArtistsQuery struct {
 }
 
 // MusicArtistCursor is the place of the last artist of a page in the sorted
-// list: its album count (read by the count sort only), folded name and ID.
+// list: its album count (read by the count sort only), its plays (read by the
+// plays sort only), folded name and ID.
 type MusicArtistCursor struct {
 	AlbumCount int    `json:"album_count"`
+	PlayCount  int    `json:"play_count,omitempty"`
 	NameKey    string `json:"name_key"`
 	PersonID   int64  `json:"person_id"`
 }
@@ -51,6 +57,9 @@ type MusicArtist struct {
 	// PosterPaths holds up to four raw album cover paths, in album title
 	// order; the API layer presigns them.
 	PosterPaths []string
+	// PlayCount is the profile's plays of tracks on the artist's albums;
+	// read by the plays sort only.
+	PlayCount int
 }
 
 // MusicArtistsResult is one page of artists.
@@ -92,6 +101,7 @@ func ListMusicArtists(ctx context.Context, pool *pgxpool.Pool, q MusicArtistsQue
 		NameKey     string
 		AlbumCount  int
 		PosterPaths []string
+		PlayCount   int
 		Total       int
 	}
 	page, err := pgx.CollectRows(rows, pgx.RowToStructByPos[artistRow])
@@ -102,12 +112,12 @@ func ListMusicArtists(ctx context.Context, pool *pgxpool.Pool, q MusicArtistsQue
 		// The row fetched past the page only says another page follows.
 		page = page[:limit]
 		last := page[limit-1]
-		result.Next = &MusicArtistCursor{AlbumCount: last.AlbumCount, NameKey: last.NameKey, PersonID: last.PersonID}
+		result.Next = &MusicArtistCursor{AlbumCount: last.AlbumCount, PlayCount: last.PlayCount, NameKey: last.NameKey, PersonID: last.PersonID}
 	}
 	for _, row := range page {
 		result.Total = row.Total
 		result.Artists = append(result.Artists, MusicArtist{
-			PersonID: row.PersonID, Name: row.Name, AlbumCount: row.AlbumCount, PosterPaths: row.PosterPaths,
+			PersonID: row.PersonID, Name: row.Name, AlbumCount: row.AlbumCount, PosterPaths: row.PosterPaths, PlayCount: row.PlayCount,
 		})
 	}
 	if !q.IncludeTotal {
@@ -146,15 +156,35 @@ func buildMusicArtistsSQL(q MusicArtistsQuery, filter AccessFilter) (query strin
 
 	order := "name_key, person_id"
 	seek := ""
-	byCount := strings.EqualFold(strings.TrimSpace(q.Sort), MusicArtistSortCount)
+	sortBy := strings.ToLower(strings.TrimSpace(q.Sort))
+	byCount, byPlays := sortBy == MusicArtistSortCount, sortBy == MusicArtistSortPlays
 	if byCount {
 		order = "album_count DESC, name_key, person_id"
+	}
+	playsJoin, playCount, having := "", "0", ""
+	if byPlays {
+		if filter.UserID <= 0 || filter.ProfileID == "" {
+			return "", nil, limit, false, nil
+		}
+		order = "play_count DESC, name_key, person_id"
+		// Every album counts toward album_count, played or not.
+		playsJoin = fmt.Sprintf("LEFT JOIN (%s) pl ON pl.play_key = mi.content_id", musicPlaysSQL("e.series_id", argIdx, argIdx+1))
+		args = append(args, filter.UserID, filter.ProfileID)
+		argIdx += 2
+		playCount = "COALESCE(SUM(pl.play_count), 0)::int"
+		having = "HAVING COALESCE(SUM(pl.play_count), 0) > 0"
 	}
 	if q.After != nil {
 		nameArg, idArg := argIdx, argIdx+1
 		args = append(args, q.After.NameKey, q.After.PersonID)
 		argIdx += 2
 		seek = fmt.Sprintf("WHERE (name_key, person_id) > ($%d, $%d)", nameArg, idArg)
+		if byPlays {
+			seek = fmt.Sprintf("WHERE play_count < $%[3]d OR (play_count = $%[3]d AND (name_key, person_id) > ($%[1]d, $%[2]d))",
+				nameArg, idArg, argIdx)
+			args = append(args, q.After.PlayCount)
+			argIdx++
+		}
 		if byCount {
 			seek = fmt.Sprintf("WHERE album_count < $%[3]d OR (album_count = $%[3]d AND (name_key, person_id) > ($%[1]d, $%[2]d))",
 				nameArg, idArg, argIdx)
@@ -175,20 +205,23 @@ func buildMusicArtistsSQL(q MusicArtistsQuery, filter AccessFilter) (query strin
 				LOWER(BTRIM(p.name)) AS name_key,
 				COUNT(*)::int AS album_count,
 				COALESCE((array_agg(mi.poster_path ORDER BY COALESCE(NULLIF(mi.sort_title, ''), mi.title), mi.content_id)
-					FILTER (WHERE NULLIF(mi.poster_path, '') IS NOT NULL))[1:4], '{}'::text[]) AS poster_paths
+					FILTER (WHERE NULLIF(mi.poster_path, '') IS NOT NULL))[1:4], '{}'::text[]) AS poster_paths,
+				%s AS play_count
 			FROM media_items mi
 			JOIN media_item_libraries mil ON mil.content_id = mi.content_id
 			JOIN item_people ip ON ip.content_id = mi.content_id AND ip.kind = $3
 			JOIN people p ON p.id = ip.person_id
+			%s
 			WHERE %s
 			GROUP BY p.id
+			%s
 		)
-		SELECT person_id, name, name_key, album_count, poster_paths, %s
+		SELECT person_id, name, name_key, album_count, poster_paths, play_count, %s
 		FROM artists
 		%s
 		ORDER BY %s
 		LIMIT $%d`,
-		strings.Join(conditions, " AND "), total, seek, order, argIdx)
+		playCount, playsJoin, strings.Join(conditions, " AND "), having, total, seek, order, argIdx)
 	args = append(args, limit+1)
 	return query, args, limit, true, nil
 }

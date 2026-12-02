@@ -30,6 +30,9 @@ const (
 	// MusicTracksAlbum lists the tracks of the album MusicTracksQuery.AlbumID,
 	// in disc and track order.
 	MusicTracksAlbum
+	// MusicTracksPlayed lists the tracks the profile played, the most played
+	// first.
+	MusicTracksPlayed
 )
 
 // MusicTracksQuery selects one page of music tracks. The viewer's account and
@@ -44,6 +47,10 @@ type MusicTracksQuery struct {
 	LibraryID    int
 	CollectionID string
 	AlbumID      string
+	// ArtistID keeps the tracks of albums credited to that person as album
+	// artist. MusicTracksAll then lists them album by album, oldest album
+	// first, in disc and track order.
+	ArtistID int64
 	// TrackIDs, when not nil, keeps only these tracks.
 	TrackIDs []string
 	Limit    int
@@ -78,6 +85,9 @@ type MusicTrack struct {
 	// PosterPath is the album's raw cover path; the API layer presigns it.
 	PosterPath      string
 	PosterThumbhash string
+	// PlayCount is the profile's plays of the track; read by
+	// MusicTracksPlayed only.
+	PlayCount int
 }
 
 // MusicTracksResult is one page of tracks.
@@ -111,7 +121,7 @@ func ListMusicTracks(ctx context.Context, pool *pgxpool.Pool, q MusicTracksQuery
 	page, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (trackRow, error) {
 		var r trackRow
 		err := row.Scan(&r.ID, &r.Title, &r.Artist, &r.AlbumID, &r.AlbumTitle, &r.LibraryID, &r.DiscNumber, &r.TrackNumber,
-			&r.FileID, &r.DurationSeconds, &r.PosterPath, &r.PosterThumbhash, &r.Rank, &r.Key)
+			&r.FileID, &r.DurationSeconds, &r.PosterPath, &r.PosterThumbhash, &r.PlayCount, &r.Rank, &r.Key)
 		return r, err
 	})
 	if err != nil {
@@ -151,6 +161,9 @@ type musicTrackSource struct {
 	conditions []string
 	rank       string
 	key        string
+	// playCount is the SQL of the profile's plays of a track, when the
+	// source reads them.
+	playCount string
 }
 
 // musicTrackNoKey is the sort key of a listing its rank alone orders.
@@ -177,9 +190,23 @@ func musicTrackSourceSQL(q MusicTracksQuery, filter AccessFilter, bind func(any)
 			conditions: []string{fmt.Sprintf("e.series_id = $%d", bind(q.AlbumID))},
 			rank:       "(e.season_number::bigint * 100000 + e.episode_number)", key: musicTrackNoKey,
 		}, true
+	case MusicTracksPlayed:
+		if filter.UserID <= 0 || filter.ProfileID == "" {
+			return source, false
+		}
+		return musicTrackSource{
+			join: fmt.Sprintf("JOIN (%s) tp ON tp.play_key = e.content_id",
+				musicPlaysSQL("e.content_id", bind(filter.UserID), bind(filter.ProfileID))),
+			rank: "-tp.play_count::bigint", key: musicTrackTitleKeySQL, playCount: "tp.play_count",
+		}, true
 	}
 	source = musicTrackSource{rank: "0::bigint", key: musicTrackTitleKeySQL}
 	if strings.TrimSpace(q.Search) == "" {
+		if q.ArtistID > 0 {
+			// An artist's tracks play album by album.
+			source.rank = "(CASE WHEN COALESCE(mi.year, 0) > 0 THEN mi.year ELSE 100000 END)::bigint"
+			source.key = "mi.content_id || '/' || LPAD(e.season_number::text, 6, '0') || LPAD(e.episode_number::text, 6, '0')"
+		}
 		return source, true
 	}
 	tsQuery := musicTrackSearchQuery(q.Search)
@@ -218,6 +245,11 @@ func buildMusicTracksSQL(q MusicTracksQuery, filter AccessFilter) (query string,
 			"EXISTS (SELECT 1 FROM media_item_libraries mil_in WHERE mil_in.content_id = mi.content_id AND mil_in.media_folder_id = $%d)",
 			bind(q.LibraryID)))
 	}
+	if q.ArtistID > 0 {
+		conditions = append(conditions, fmt.Sprintf(
+			"EXISTS (SELECT 1 FROM item_people ip_by WHERE ip_by.content_id = mi.content_id AND ip_by.kind = $2 AND ip_by.person_id = $%d)",
+			bind(q.ArtistID)))
+	}
 	if q.TrackIDs != nil {
 		conditions = append(conditions, fmt.Sprintf("e.content_id = ANY($%d::text[])", bind(q.TrackIDs)))
 	}
@@ -227,6 +259,10 @@ func buildMusicTracksSQL(q MusicTracksQuery, filter AccessFilter) (query string,
 		return "", nil, limit, false
 	}
 	conditions = append(conditions, source.conditions...)
+	playCount := "0"
+	if source.playCount != "" {
+		playCount = source.playCount
+	}
 
 	fileConditions := []string{"mf.episode_id = e.content_id", playableFileExists}
 	fileConditions = append(fileConditions, mediaFileAccessConditions("mf", filter, bind)...)
@@ -252,6 +288,7 @@ func buildMusicTracksSQL(q MusicTracksQuery, filter AccessFilter) (query string,
 				COALESCE(file.duration, 0)::int AS duration_seconds,
 				COALESCE(mi.poster_path, '') AS poster_path,
 				COALESCE(mi.poster_thumbhash, '') AS poster_thumbhash,
+				%s AS play_count,
 				%s AS sort_rank,
 				%s AS sort_key
 			FROM episodes e
@@ -275,11 +312,11 @@ func buildMusicTracksSQL(q MusicTracksQuery, filter AccessFilter) (query string,
 			WHERE %s
 		)
 		SELECT track_id, title, artist, album_id, album_title, library_id, season_number, episode_number,
-		       file_id, duration_seconds, poster_path, poster_thumbhash, sort_rank, sort_key
+		       file_id, duration_seconds, poster_path, poster_thumbhash, play_count, sort_rank, sort_key
 		FROM tracks
 		%s
 		ORDER BY sort_rank, sort_key, track_id
 		LIMIT $%d`,
-		source.rank, source.key, source.join, strings.Join(fileConditions, " AND "), strings.Join(conditions, " AND "), seek, bind(limit+1))
+		playCount, source.rank, source.key, source.join, strings.Join(fileConditions, " AND "), strings.Join(conditions, " AND "), seek, bind(limit+1))
 	return query, args, limit, true
 }
