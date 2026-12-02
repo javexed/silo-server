@@ -23,7 +23,7 @@ const TRACKS_PAGE_SIZE = 200;
 const TRACK_SEARCH_LIMIT = 20;
 
 /** Reads a tracks listing to its end: a queue plays the whole list. */
-async function readAllTracks(
+export async function readAllTracks(
   readPage: (cursor: string | undefined) => Promise<{
     items: Parameters<typeof musicTrackFromV2>[0][];
     page?: { has_more?: boolean; next_cursor?: string };

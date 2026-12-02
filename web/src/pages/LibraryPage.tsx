@@ -13,6 +13,7 @@ import LibraryRecommended from "./LibraryRecommended";
 import LibraryBrowse from "./LibraryBrowse";
 import LibraryCollections from "./LibraryCollections";
 import MusicArtistsView from "@/components/music/MusicArtistsView";
+import MusicHome from "@/components/music/MusicHome";
 import {
   libraryPageStateWriteRetryDelay,
   useLibraryPageStatePreference,
@@ -30,6 +31,8 @@ import {
 } from "./libraryPageSearchParams";
 
 const LIBRARY_SAVE_RETRY_DELAYS_MS = [2_000, 5_000] as const;
+/** The tab of a music library that shows Listen now. */
+const MUSIC_HOME_TAB = "listen";
 
 interface LibrarySaveRetry {
   key: string;
@@ -468,27 +471,34 @@ export default function LibraryPage() {
     );
   }
 
-  // A music library's tabs are its two browses, Albums and Artists.
-  const musicAxis = isMusicLibraryType(libraryType)
-    ? musicBrowseAxisFromBrowseType(browseType)
-    : null;
-  if (musicAxis) {
+  // A music library's tabs are Listen now and its two browses, Albums and
+  // Artists.
+  if (isMusicLibraryType(libraryType)) {
+    const musicTab =
+      activeTab === "library" ? musicBrowseAxisFromBrowseType(browseType) : MUSIC_HOME_TAB;
     return (
       <div className="relative">
         <Tabs
-          value={musicAxis}
-          onValueChange={(value) => handleBrowseTypeChange(value as LibraryBrowseType)}
+          value={musicTab}
+          onValueChange={(value) => {
+            if (value === MUSIC_HOME_TAB) handleTabChange("recommended");
+            else handleBrowseTypeChange(value as LibraryBrowseType);
+          }}
         >
           <LibraryHeader
             key={library.id}
             libraryName={library.name}
             libraryType={libraryType}
-            activeTab={musicAxis}
+            activeTab={musicTab}
             tabs={[
+              { value: MUSIC_HOME_TAB, label: t("web.music.home.title") },
               { value: "albums", label: t("web.music.browse.albumsTab") },
               { value: "artists", label: t("web.music.browse.artistsTab") },
             ]}
           />
+          <TabsContent value={MUSIC_HOME_TAB} className="mt-0">
+            <MusicHome libraryId={id} />
+          </TabsContent>
           <TabsContent value="albums" className="mt-0">
             <div className="px-4 py-4 sm:px-6 sm:py-6 lg:px-10 xl:px-12">
               <LibraryBrowse

@@ -132979,6 +132979,12 @@
       "value": "Metadata manager"
     }
   ],
+  "web.music.album.addToQueue": [
+    {
+      "type": 0,
+      "value": "Add to queue"
+    }
+  ],
   "web.music.album.disc": [
     {
       "type": 0,
@@ -132989,10 +132995,36 @@
       "value": "number"
     }
   ],
+  "web.music.album.goToArtist": [
+    {
+      "type": 0,
+      "value": "Go to artist"
+    }
+  ],
   "web.music.album.loadingTracks": [
     {
       "type": 0,
       "value": "Loading tracks…"
+    }
+  ],
+  "web.music.album.moreActions": [
+    {
+      "type": 0,
+      "value": "More actions for "
+    },
+    {
+      "type": 1,
+      "value": "title"
+    }
+  ],
+  "web.music.album.moreBy": [
+    {
+      "type": 0,
+      "value": "More by "
+    },
+    {
+      "type": 1,
+      "value": "artist"
     }
   ],
   "web.music.album.pause": [
@@ -133005,6 +133037,12 @@
     {
       "type": 0,
       "value": "Play"
+    }
+  ],
+  "web.music.album.showDiscography": [
+    {
+      "type": 0,
+      "value": "Show discography"
     }
   ],
   "web.music.album.shuffle": [
@@ -133069,10 +133107,48 @@
       "value": "Albums"
     }
   ],
+  "web.music.artist.albumsInLibrary": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " album in your library"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " albums in your library"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "web.music.artist.albumsLoadFailed": [
     {
       "type": 0,
       "value": "Couldn’t load this artist’s albums"
+    }
+  ],
+  "web.music.artist.discography": [
+    {
+      "type": 0,
+      "value": "Discography"
     }
   ],
   "web.music.artist.eyebrow": [
@@ -133085,6 +133161,36 @@
     {
       "type": 0,
       "value": "Artist"
+    }
+  ],
+  "web.music.artist.groupAlbums": [
+    {
+      "type": 0,
+      "value": "Albums"
+    }
+  ],
+  "web.music.artist.groupAppearsOn": [
+    {
+      "type": 0,
+      "value": "Appears on"
+    }
+  ],
+  "web.music.artist.groupCompilations": [
+    {
+      "type": 0,
+      "value": "Compilations"
+    }
+  ],
+  "web.music.artist.groupLive": [
+    {
+      "type": 0,
+      "value": "Live"
+    }
+  ],
+  "web.music.artist.groupSingles": [
+    {
+      "type": 0,
+      "value": "Singles & EPs"
     }
   ],
   "web.music.artist.loadFailedTitle": [
@@ -133109,6 +133215,66 @@
     {
       "type": 0,
       "value": "Artist not found"
+    }
+  ],
+  "web.music.artist.playAll": [
+    {
+      "type": 0,
+      "value": "Play "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
+  "web.music.artist.playFailed": [
+    {
+      "type": 0,
+      "value": "Couldn’t load this artist’s tracks"
+    }
+  ],
+  "web.music.artist.plays": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " play"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " plays"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.music.artist.popular": [
+    {
+      "type": 0,
+      "value": "Popular with you"
+    }
+  ],
+  "web.music.artist.shuffleAll": [
+    {
+      "type": 0,
+      "value": "Shuffle all"
     }
   ],
   "web.music.artist.unavailableBody": [
@@ -133283,6 +133449,106 @@
       "pluralType": "cardinal"
     }
   ],
+  "web.music.home.jumpBackIn": [
+    {
+      "type": 0,
+      "value": "Jump back in"
+    }
+  ],
+  "web.music.home.loadFailed": [
+    {
+      "type": 0,
+      "value": "Couldn’t load this library"
+    }
+  ],
+  "web.music.home.loading": [
+    {
+      "type": 0,
+      "value": "Loading your music…"
+    }
+  ],
+  "web.music.home.nothingPlayed": [
+    {
+      "type": 0,
+      "value": "Albums you play show up here."
+    }
+  ],
+  "web.music.home.playlistTracks": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Playlist · "
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " track"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Playlist · "
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " tracks"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.music.home.recentlyAdded": [
+    {
+      "type": 0,
+      "value": "Recently added"
+    }
+  ],
+  "web.music.home.recentlyPlayed": [
+    {
+      "type": 0,
+      "value": "Recently played"
+    }
+  ],
+  "web.music.home.rediscover": [
+    {
+      "type": 0,
+      "value": "Rediscover"
+    }
+  ],
+  "web.music.home.showAll": [
+    {
+      "type": 0,
+      "value": "Show all"
+    }
+  ],
+  "web.music.home.title": [
+    {
+      "type": 0,
+      "value": "Listen now"
+    }
+  ],
+  "web.music.home.topArtists": [
+    {
+      "type": 0,
+      "value": "Artists you play most"
+    }
+  ],
   "web.music.itemType.album": [
     {
       "type": 0,
@@ -133317,6 +133583,24 @@
     {
       "type": 0,
       "value": "Close player"
+    }
+  ],
+  "web.music.player.fromAlbum": [
+    {
+      "type": 0,
+      "value": "Playing from album"
+    }
+  ],
+  "web.music.player.fromArtist": [
+    {
+      "type": 0,
+      "value": "Playing from artist"
+    }
+  ],
+  "web.music.player.fromPlaylist": [
+    {
+      "type": 0,
+      "value": "Playing from playlist"
     }
   ],
   "web.music.player.next": [
@@ -133499,6 +133783,22 @@
     {
       "type": 0,
       "value": "This server is not accepting playback requests right now."
+    }
+  ],
+  "web.music.player.upNext": [
+    {
+      "type": 0,
+      "value": "Up next"
+    }
+  ],
+  "web.music.player.upNextTrack": [
+    {
+      "type": 0,
+      "value": "Up next: "
+    },
+    {
+      "type": 1,
+      "value": "title"
     }
   ],
   "web.music.playlist.addAlbumTo": [
@@ -133719,6 +134019,22 @@
     {
       "type": 0,
       "value": "Tracks"
+    }
+  ],
+  "web.music.sidebar.albumBy": [
+    {
+      "type": 0,
+      "value": "Album · "
+    },
+    {
+      "type": 1,
+      "value": "artist"
+    }
+  ],
+  "web.music.sidebar.heading": [
+    {
+      "type": 0,
+      "value": "Your music"
     }
   ],
   "web.music.track.goToAlbum": [

@@ -11,55 +11,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useMusicArtists, type MusicArtist, type MusicArtistSort } from "@/hooks/queries/music";
+import ArtistCovers from "@/components/music/ArtistCovers";
+import { useMusicArtists, type MusicArtistSort } from "@/hooks/queries/music";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useIntersectionObserver } from "@/hooks/useIntersectionObserver";
 import { useUICustomization } from "@/hooks/useUICustomization";
 import { useT } from "@/i18n";
 import { buildMusicArtistHref } from "@/lib/music/tracks";
-import { getInitials } from "@/lib/text";
 import { cardGridClasses } from "@/lib/uiCustomization";
-
-/**
- * An artist's tile: up to four of their album covers in a square. A cover that
- * fails to load is dropped, and with none left the tile shows initials.
- */
-function ArtistCovers({ artist }: { artist: MusicArtist }) {
-  // Failed URLs, not a count: a refetch with re-signed URLs tries each again.
-  const [failedUrls, setFailedUrls] = useState<ReadonlySet<string>>(() => new Set());
-  const covers = artist.poster_urls.filter((url) => !failedUrls.has(url)).slice(0, 4);
-  // Two or three covers would leave a hole in a two-by-two square.
-  const shown = covers.length >= 4 ? covers : covers.slice(0, 1);
-  if (shown.length === 0) {
-    return (
-      <div
-        aria-hidden="true"
-        className="bg-surface-raised text-muted-foreground flex aspect-square w-full items-center justify-center rounded-full text-2xl font-semibold"
-      >
-        {getInitials(artist.name)}
-      </div>
-    );
-  }
-  return (
-    <div
-      className={`bg-surface-raised grid aspect-square w-full overflow-hidden rounded-full ${
-        shown.length === 1 ? "grid-cols-1" : "grid-cols-2"
-      }`}
-    >
-      {shown.map((url) => (
-        <img
-          key={url}
-          src={url}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          onError={() => setFailedUrls((failed) => new Set(failed).add(url))}
-          className="bg-muted h-full w-full object-cover"
-        />
-      ))}
-    </div>
-  );
-}
 
 /** The Artists tab of a music library: its album artists, each linking to their albums. */
 export default function MusicArtistsView({ libraryId }: { libraryId: number }) {
@@ -150,7 +109,7 @@ export default function MusicArtistsView({ libraryId }: { libraryId: number }) {
                   className="group/artist grid content-start gap-0.5 rounded-xl text-center"
                 >
                   <span className="transition-transform duration-(--duration-fast) group-hover/artist:scale-[1.03]">
-                    <ArtistCovers artist={artist} />
+                    <ArtistCovers name={artist.name} urls={artist.poster_urls} />
                   </span>
                   <span
                     dir="auto"

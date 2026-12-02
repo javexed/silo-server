@@ -309,12 +309,13 @@ export function parseLibraryPageState(
   searchParams: URLSearchParams,
   libraryType: string,
 ): LibraryPageState {
-  // A music library has no Recommended or Collections tab: its page is the
-  // browse, split into Albums and Artists.
+  // A music library opens on Listen now, which takes the place of
+  // Recommended. It has no Collections tab; its browse is split into Albums
+  // and Artists.
   const activeTab: LibraryPageTab =
-    searchParams.get("tab") === "library" || isMusicLibraryType(libraryType)
+    searchParams.get("tab") === "library"
       ? "library"
-      : searchParams.get("tab") === "collections"
+      : searchParams.get("tab") === "collections" && !isMusicLibraryType(libraryType)
         ? "collections"
         : "recommended";
 

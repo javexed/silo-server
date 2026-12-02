@@ -144619,6 +144619,12 @@
       "value": "⟦Ṁéţåđåţå ɱåñåĝéŕ~~~~~~~⟧"
     }
   ],
+  "web.music.album.addToQueue": [
+    {
+      "type": 0,
+      "value": "⟦Åđđ ţö ǫûéûé~~~~~⟧"
+    }
+  ],
   "web.music.album.disc": [
     {
       "type": 0,
@@ -144633,10 +144639,44 @@
       "value": "~~⟧"
     }
   ],
+  "web.music.album.goToArtist": [
+    {
+      "type": 0,
+      "value": "⟦Ĝö ţö åŕţîšţ~~~~~⟧"
+    }
+  ],
   "web.music.album.loadingTracks": [
     {
       "type": 0,
       "value": "⟦Ļöåđîñĝ ţŕåçķš…~~~~~~⟧"
+    }
+  ],
+  "web.music.album.moreActions": [
+    {
+      "type": 0,
+      "value": "⟦Ṁöŕé åçţîöñš ƒöŕ "
+    },
+    {
+      "type": 1,
+      "value": "title"
+    },
+    {
+      "type": 0,
+      "value": "~~~~~~~⟧"
+    }
+  ],
+  "web.music.album.moreBy": [
+    {
+      "type": 0,
+      "value": "⟦Ṁöŕé ƀý "
+    },
+    {
+      "type": 1,
+      "value": "artist"
+    },
+    {
+      "type": 0,
+      "value": "~~~~⟧"
     }
   ],
   "web.music.album.pause": [
@@ -144649,6 +144689,12 @@
     {
       "type": 0,
       "value": "⟦Þļåý~~⟧"
+    }
+  ],
+  "web.music.album.showDiscography": [
+    {
+      "type": 0,
+      "value": "⟦Šĥöŵ đîšçöĝŕåþĥý~~~~~~~⟧"
     }
   ],
   "web.music.album.shuffle": [
@@ -144721,10 +144767,56 @@
       "value": "⟦Åļƀûɱš~~~⟧"
     }
   ],
+  "web.music.artist.albumsInLibrary": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "⟦"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " åļƀûɱ îñ ýöûŕ ļîƀŕåŕý~~~~~~~~~⟧"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "⟦"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " åļƀûɱš îñ ýöûŕ ļîƀŕåŕý~~~~~~~~~~⟧"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "web.music.artist.albumsLoadFailed": [
     {
       "type": 0,
       "value": "⟦Çöûļđñ’ţ ļöåđ ţĥîš åŕţîšţ’š åļƀûɱš~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.artist.discography": [
+    {
+      "type": 0,
+      "value": "⟦Đîšçöĝŕåþĥý~~~~~⟧"
     }
   ],
   "web.music.artist.eyebrow": [
@@ -144737,6 +144829,36 @@
     {
       "type": 0,
       "value": "⟦Åŕţîšţ~~~⟧"
+    }
+  ],
+  "web.music.artist.groupAlbums": [
+    {
+      "type": 0,
+      "value": "⟦Åļƀûɱš~~~⟧"
+    }
+  ],
+  "web.music.artist.groupAppearsOn": [
+    {
+      "type": 0,
+      "value": "⟦Åþþéåŕš öñ~~~~⟧"
+    }
+  ],
+  "web.music.artist.groupCompilations": [
+    {
+      "type": 0,
+      "value": "⟦Çöɱþîļåţîöñš~~~~~⟧"
+    }
+  ],
+  "web.music.artist.groupLive": [
+    {
+      "type": 0,
+      "value": "⟦Ļîṽé~~⟧"
+    }
+  ],
+  "web.music.artist.groupSingles": [
+    {
+      "type": 0,
+      "value": "⟦Šîñĝļéš & ÉÞš~~~~~~⟧"
     }
   ],
   "web.music.artist.loadFailedTitle": [
@@ -144761,6 +144883,78 @@
     {
       "type": 0,
       "value": "⟦Åŕţîšţ ñöţ ƒöûñđ~~~~~~~⟧"
+    }
+  ],
+  "web.music.artist.playAll": [
+    {
+      "type": 0,
+      "value": "⟦Þļåý "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "~~⟧"
+    }
+  ],
+  "web.music.artist.playFailed": [
+    {
+      "type": 0,
+      "value": "⟦Çöûļđñ’ţ ļöåđ ţĥîš åŕţîšţ’š ţŕåçķš~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.artist.plays": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "⟦"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " þļåý~~⟧"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "⟦"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " þļåýš~~~⟧"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.music.artist.popular": [
+    {
+      "type": 0,
+      "value": "⟦Þöþûļåŕ ŵîţĥ ýöû~~~~~~~⟧"
+    }
+  ],
+  "web.music.artist.shuffleAll": [
+    {
+      "type": 0,
+      "value": "⟦Šĥûƒƒļé åļļ~~~~~⟧"
     }
   ],
   "web.music.artist.unavailableBody": [
@@ -144959,6 +145153,106 @@
       "pluralType": "cardinal"
     }
   ],
+  "web.music.home.jumpBackIn": [
+    {
+      "type": 0,
+      "value": "⟦Ĵûɱþ ƀåçķ îñ~~~~~⟧"
+    }
+  ],
+  "web.music.home.loadFailed": [
+    {
+      "type": 0,
+      "value": "⟦Çöûļđñ’ţ ļöåđ ţĥîš ļîƀŕåŕý~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.home.loading": [
+    {
+      "type": 0,
+      "value": "⟦Ļöåđîñĝ ýöûŕ ɱûšîç…~~~~~~~~⟧"
+    }
+  ],
+  "web.music.home.nothingPlayed": [
+    {
+      "type": 0,
+      "value": "⟦Åļƀûɱš ýöû þļåý šĥöŵ ûþ ĥéŕé.~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.home.playlistTracks": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "⟦Þļåýļîšţ · "
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " ţŕåçķ~~~~~~~⟧"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "⟦Þļåýļîšţ · "
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " ţŕåçķš~~~~~~~~⟧"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.music.home.recentlyAdded": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéçéñţļý åđđéđ~~~~~~⟧"
+    }
+  ],
+  "web.music.home.recentlyPlayed": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéçéñţļý þļåýéđ~~~~~~⟧"
+    }
+  ],
+  "web.music.home.rediscover": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéđîšçöṽéŕ~~~~⟧"
+    }
+  ],
+  "web.music.home.showAll": [
+    {
+      "type": 0,
+      "value": "⟦Šĥöŵ åļļ~~~~⟧"
+    }
+  ],
+  "web.music.home.title": [
+    {
+      "type": 0,
+      "value": "⟦Ļîšţéñ ñöŵ~~~~⟧"
+    }
+  ],
+  "web.music.home.topArtists": [
+    {
+      "type": 0,
+      "value": "⟦Åŕţîšţš ýöû þļåý ɱöšţ~~~~~~~~~⟧"
+    }
+  ],
   "web.music.itemType.album": [
     {
       "type": 0,
@@ -144993,6 +145287,24 @@
     {
       "type": 0,
       "value": "⟦Çļöšé þļåýéŕ~~~~~⟧"
+    }
+  ],
+  "web.music.player.fromAlbum": [
+    {
+      "type": 0,
+      "value": "⟦Þļåýîñĝ ƒŕöɱ åļƀûɱ~~~~~~~~⟧"
+    }
+  ],
+  "web.music.player.fromArtist": [
+    {
+      "type": 0,
+      "value": "⟦Þļåýîñĝ ƒŕöɱ åŕţîšţ~~~~~~~~⟧"
+    }
+  ],
+  "web.music.player.fromPlaylist": [
+    {
+      "type": 0,
+      "value": "⟦Þļåýîñĝ ƒŕöɱ þļåýļîšţ~~~~~~~~~⟧"
     }
   ],
   "web.music.player.next": [
@@ -145183,6 +145495,26 @@
     {
       "type": 0,
       "value": "⟦Ţĥîš šéŕṽéŕ îš ñöţ åççéþţîñĝ þļåýƀåçķ ŕéǫûéšţš ŕîĝĥţ ñöŵ.~~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.player.upNext": [
+    {
+      "type": 0,
+      "value": "⟦Ûþ ñéẋţ~~~⟧"
+    }
+  ],
+  "web.music.player.upNextTrack": [
+    {
+      "type": 0,
+      "value": "⟦Ûþ ñéẋţ: "
+    },
+    {
+      "type": 1,
+      "value": "title"
+    },
+    {
+      "type": 0,
+      "value": "~~~~⟧"
     }
   ],
   "web.music.playlist.addAlbumTo": [
@@ -145419,6 +145751,26 @@
     {
       "type": 0,
       "value": "⟦Ţŕåçķš~~~⟧"
+    }
+  ],
+  "web.music.sidebar.albumBy": [
+    {
+      "type": 0,
+      "value": "⟦Åļƀûɱ · "
+    },
+    {
+      "type": 1,
+      "value": "artist"
+    },
+    {
+      "type": 0,
+      "value": "~~~~⟧"
+    }
+  ],
+  "web.music.sidebar.heading": [
+    {
+      "type": 0,
+      "value": "⟦Ýöûŕ ɱûšîç~~~~⟧"
     }
   ],
   "web.music.track.goToAlbum": [
