@@ -75,6 +75,7 @@ func newFrontendTestHandler(t *testing.T) http.Handler {
 		"assets/sub.wasm.br": &fstest.MapFile{Data: []byte("wasm-br")},
 		"assets/sub.wasm.gz": &fstest.MapFile{Data: []byte("wasm-gzip")},
 		"sw.js":              &fstest.MapFile{Data: []byte("self.addEventListener('fetch', () => {})")},
+		"music.webmanifest":  &fstest.MapFile{Data: []byte(`{"name":"Silo Music","scope":"/listen"}`)},
 	}
 	t.Cleanup(func() { WebDistFS = prev })
 	return FrontendHandler()
@@ -94,5 +95,23 @@ func TestFrontendPrecompressedSidecarsAreNotPublicPaths(t *testing.T) {
 		if rec.Code != http.StatusNotFound {
 			t.Fatalf("%s status = %d, want 404", path, rec.Code)
 		}
+	}
+}
+
+// A bundled web app manifest is served as one, and revalidated like every
+// other file that keeps its address across builds.
+func TestFrontendServesBundledManifestsAsManifests(t *testing.T) {
+	handler := newFrontendTestHandler(t)
+
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/music.webmanifest", nil))
+	if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "application/manifest+json" {
+		t.Fatalf("status %d, Content-Type %q; want 200 and application/manifest+json", rec.Code, rec.Header().Get("Content-Type"))
+	}
+	if rec.Header().Get("Cache-Control") != "no-cache" || rec.Header().Get("ETag") == "" {
+		t.Fatalf("Cache-Control %q, ETag %q; want no-cache and a validator", rec.Header().Get("Cache-Control"), rec.Header().Get("ETag"))
+	}
+	if rec.Body.String() != `{"name":"Silo Music","scope":"/listen"}` {
+		t.Fatalf("body %q", rec.Body.String())
 	}
 }
