@@ -232,7 +232,7 @@ func pickRadioTracks(candidates []radioTrack, scores map[string]float64, after [
 			return strings.Compare(a.ID, b.ID)
 		}
 	})
-	perArtist := max(2, int(math.Ceil(float64(limit)*radioMaxArtistShare)))
+	perArtist := radioArtistShare(limit)
 	taken := map[string]int{}
 	trail := slices.Clone(after)
 	picked := make([]string, 0, limit)
@@ -318,10 +318,11 @@ func MusicRadio(ctx context.Context, pool *pgxpool.Pool, q MusicRadioQuery, filt
 		seedIDs = append(seedIDs, seed.ID)
 	}
 	candidates, err := reader.candidates(ctx, profile, seedIDs, true)
-	if err == nil && (len(candidates) < limit || radioArtists(candidates) < radioMinArtists) {
-		// Too few tracks resemble the seeds, or they are all by a few
-		// artists, as for a seed whose only sign is its artist: add tracks of
-		// the whole library, which score below the ones that resemble.
+	if err == nil && (radioRoom(candidates, limit) < limit || radioArtists(candidates) < radioMinArtists) {
+		// Too few tracks resemble the seeds, or they are by so few artists
+		// that an answer would have to give one more than its share, as for
+		// a seed whose only sign is its artist: add tracks of the whole
+		// library, which score below the ones that resemble.
 		var rest []radioTrack
 		rest, err = reader.candidates(ctx, profile, seedIDs, false)
 		known := make(map[string]bool, len(candidates))
@@ -367,6 +368,27 @@ func MusicRadio(ctx context.Context, pool *pgxpool.Pool, q MusicRadioQuery, filt
 	slices.SortFunc(listed.Tracks, func(a, b MusicTrack) int { return order[a.ID] - order[b.ID] })
 	result.Tracks = listed.Tracks
 	return result, nil
+}
+
+// radioArtistShare is how many tracks of an answer of limit tracks one artist
+// may take.
+func radioArtistShare(limit int) int {
+	return max(2, int(math.Ceil(float64(limit)*radioMaxArtistShare)))
+}
+
+// radioRoom counts the candidates an answer of limit tracks could take with
+// no artist over its share: fewer than limit means the share would give way.
+func radioRoom(candidates []radioTrack, limit int) int {
+	share := radioArtistShare(limit)
+	taken := map[string]int{}
+	room := 0
+	for _, candidate := range candidates {
+		if candidate.ArtistKey == "" || taken[candidate.ArtistKey] < share {
+			room++
+		}
+		taken[candidate.ArtistKey]++
+	}
+	return room
 }
 
 // radioArtists counts the artists among candidates.

@@ -111,3 +111,28 @@ func TestPickRadioTracks(t *testing.T) {
 		})
 	}
 }
+
+// An answer has room for a candidate while its artist is under its share. A
+// radio whose candidates leave less room than it was asked for is filled from
+// the library instead of giving one artist more.
+func TestRadioRoom(t *testing.T) {
+	t.Parallel()
+	var candidates []radioTrack
+	add := func(artist string, count int) {
+		for range count {
+			candidates = append(candidates, radioTrack{ID: artist + string(rune('a'+len(candidates))), ArtistKey: artist})
+		}
+	}
+	add("tom waits", 30)
+	add("the rolling stones", 7)
+	add("", 3)
+	// A share of 25 tracks is five: five and five, and the three tracks with
+	// no artist to count.
+	if share, room := radioArtistShare(25), radioRoom(candidates, 25); share != 5 || room != 13 {
+		t.Fatalf("share %d, room %d; want 5 and 13", share, room)
+	}
+	// A short answer still lets an artist have two.
+	if share, room := radioArtistShare(3), radioRoom(candidates, 3); share != 2 || room != 7 {
+		t.Fatalf("share %d, room %d; want 2 and 7", share, room)
+	}
+}

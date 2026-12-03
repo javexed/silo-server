@@ -47,8 +47,9 @@ it. Access is the viewer's: libraries, maturity limits and playback
 quality apply as in `listMusicTracks`. Loose tracks take part like any other.
 
 When fewer tracks resemble the seeds than were asked for (untagged files in a
-library nobody has played yet), the radio fills up from the whole library, so
-it always plays.
+library nobody has played yet), or they are by so few artists that one would
+get more than its share of the answer, the radio fills up from the whole
+library, so it always plays and stays mixed.
 
 ## Genres
 
