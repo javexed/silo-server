@@ -27,6 +27,7 @@ const STORAGE_KEYS = {
   BUFFERING_MODES: "silo-buffering-modes",
   IMAGE_CAPABILITIES: "silo-image-capabilities",
   WEB_PUSH_OWNER: "silo-web-push-owner",
+  MUSIC_AUTOPLAY_OFF: "silo-music-autoplay-off",
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];

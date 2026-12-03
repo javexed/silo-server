@@ -24,6 +24,8 @@ export interface MusicTrack {
    * the item that holds its folder's loose tracks, which is no album to show.
    */
   loose?: boolean;
+  /** Added to the queue by autoplay, not chosen by the listener. */
+  autoplay?: boolean;
 }
 
 /** The album a track is shown with; none for a loose track. */

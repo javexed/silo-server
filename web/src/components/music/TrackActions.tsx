@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Disc3, Heart, ListPlus } from "lucide-react";
+import { Disc3, Heart, ListPlus, Radio } from "lucide-react";
 import { useNavigate } from "react-router";
 
 import { ActionMenu, type ActionMenuItem } from "@/components/calm/ActionMenu";
@@ -9,6 +9,7 @@ import { useT } from "@/i18n";
 import { buildItemHref } from "@/lib/mediaNavigation";
 import type { MusicTrack } from "@/lib/music/tracks";
 import { cn } from "@/lib/utils";
+import { useMusicPlaybackController } from "@/pages/music/player/musicPlaybackContext";
 
 /** The heart on a track: whether the profile likes it, and the button that changes that. */
 export function TrackLikeButton({ track, className }: { track: MusicTrack; className?: string }) {
@@ -55,6 +56,7 @@ export function TrackMenu({
   const t = useT();
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
+  const music = useMusicPlaybackController();
   const items: ActionMenuItem[] = [
     {
       key: "add-to-playlist",
@@ -63,6 +65,21 @@ export function TrackMenu({
       onSelect: () => setAdding(true),
     },
   ];
+  items.push({
+    key: "radio",
+    label: t("web.music.radio.start"),
+    icon: Radio,
+    onSelect: () => {
+      onNavigate?.();
+      music?.startRadio({
+        seed: { kind: "track", trackId: track.contentId },
+        title: track.title,
+        href: buildItemHref({ contentId: track.albumId, libraryId: track.libraryId }),
+        track,
+        libraryId: track.libraryId,
+      });
+    },
+  });
   // A loose track has no album to go to.
   if (albumLink && !track.loose) {
     items.push({

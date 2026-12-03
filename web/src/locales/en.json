@@ -88012,6 +88012,18 @@
       "value": "Refresh Metadata"
     }
   ],
+  "web.admin.tasks.task.refresh_music_similar_artists.description": [
+    {
+      "type": 0,
+      "value": "Fetches which artists are similar to the artists in music libraries, for the music radio."
+    }
+  ],
+  "web.admin.tasks.task.refresh_music_similar_artists.name": [
+    {
+      "type": 0,
+      "value": "Refresh Similar Music Artists"
+    }
+  ],
   "web.admin.tasks.task.refresh_request_discover_lists.description": [
     {
       "type": 0,
@@ -133579,6 +133591,24 @@
       "value": "Liked songs"
     }
   ],
+  "web.music.player.autoplay": [
+    {
+      "type": 0,
+      "value": "Autoplay"
+    }
+  ],
+  "web.music.player.autoplayDescription": [
+    {
+      "type": 0,
+      "value": "Similar music plays when the queue ends"
+    }
+  ],
+  "web.music.player.autoplaySection": [
+    {
+      "type": 0,
+      "value": "Autoplay"
+    }
+  ],
   "web.music.player.backToPlayer": [
     {
       "type": 0,
@@ -133607,6 +133637,12 @@
     {
       "type": 0,
       "value": "Playing from playlist"
+    }
+  ],
+  "web.music.player.fromRadio": [
+    {
+      "type": 0,
+      "value": "Radio from"
     }
   ],
   "web.music.player.next": [
@@ -133735,6 +133771,26 @@
     {
       "type": 0,
       "value": "Music player"
+    }
+  ],
+  "web.music.player.removeFromQueue": [
+    {
+      "type": 0,
+      "value": "Remove "
+    },
+    {
+      "type": 1,
+      "value": "title"
+    },
+    {
+      "type": 0,
+      "value": " from the queue"
+    }
+  ],
+  "web.music.player.removeFromQueueTitle": [
+    {
+      "type": 0,
+      "value": "Remove from queue"
     }
   ],
   "web.music.player.repeatAll": [
@@ -134013,6 +134069,24 @@
     {
       "type": 0,
       "value": "Couldn’t load this playlist’s tracks"
+    }
+  ],
+  "web.music.radio.empty": [
+    {
+      "type": 0,
+      "value": "Nothing to play for this radio yet"
+    }
+  ],
+  "web.music.radio.failed": [
+    {
+      "type": 0,
+      "value": "Couldn’t start the radio"
+    }
+  ],
+  "web.music.radio.start": [
+    {
+      "type": 0,
+      "value": "Start radio"
     }
   ],
   "web.music.search.artists": [

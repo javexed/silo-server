@@ -9,10 +9,12 @@ import {
   type MusicQueueControls,
   type MusicQueueState,
 } from "./musicQueue";
+import { EARLY_SKIP_SECONDS, setMusicAutoplay } from "@/lib/music/radio";
 import { NowPlaying } from "./NowPlaying";
 import { useMusicKeyboardShortcuts } from "./useMusicKeyboardShortcuts";
 import { useMusicMediaSession } from "./useMusicMediaSession";
 import { useMusicPlayback } from "./useMusicPlayback";
+import { useMusicRadio } from "./useMusicRadio";
 
 export interface MusicPlayerControls {
   togglePlay: () => void;
@@ -24,6 +26,8 @@ export interface MusicPlayerProps {
   onClose: () => void;
   onPlayingChange: (playing: boolean) => void;
   onControlsChange: (controls: MusicPlayerControls | null) => void;
+  /** The profile the queue belongs to; autoplay is its preference. */
+  profileId: string | null;
 }
 
 export default function MusicPlayer({
@@ -32,16 +36,30 @@ export default function MusicPlayer({
   onClose,
   onPlayingChange,
   onControlsChange,
+  profileId,
 }: MusicPlayerProps) {
   const track = currentTrack(queue);
   const audioRef = useRef<HTMLAudioElement>(null);
+  // Tracks skipped in their first half minute, for as long as the player is
+  // up: the radio answers fewer tracks like them.
+  const skipped = useRef<string[]>([]);
+  const { autoplay } = useMusicRadio({ queue, dispatch, profileId, skipped });
   const playback = useMusicPlayback({
     audioRef,
     track,
     startCount: queue.startCount,
     trackAfterFinish: trackAfterFinish(queue),
     onFinished: () => dispatch({ type: "finished" }),
-    onNext: () => dispatch({ type: "next" }),
+    onNext: () => {
+      const audio = audioRef.current;
+      if (track && audio && audio.currentTime < EARLY_SKIP_SECONDS && hasNextTrack(queue)) {
+        skipped.current = [
+          ...skipped.current.filter((id) => id !== track.contentId),
+          track.contentId,
+        ];
+      }
+      dispatch({ type: "next" });
+    },
     onPrevious: () => dispatch({ type: "previous" }),
     onRestart: () => dispatch({ type: "restart" }),
     onStopRequested: onClose,
@@ -85,6 +103,7 @@ export default function MusicPlayer({
     jump: (position) => dispatch({ type: "jump", position }),
     toggleShuffle: () => dispatch({ type: "toggleShuffle" }),
     cycleRepeat: () => dispatch({ type: "cycleRepeat" }),
+    remove: (position) => dispatch({ type: "remove", position }),
   };
 
   return (
@@ -109,6 +128,8 @@ export default function MusicPlayer({
           track={track}
           playback={playback}
           queue={queueControls}
+          autoplay={autoplay}
+          onAutoplayChange={(on) => setMusicAutoplay(profileId, on)}
           onCollapse={() => setMode("mini")}
         />
       )}

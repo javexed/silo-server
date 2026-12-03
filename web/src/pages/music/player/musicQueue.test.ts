@@ -156,6 +156,56 @@ describe("musicQueueReducer", () => {
     expect(playing(state)).toBe("t4");
   });
 
+  it("marks tracks autoplay added and keeps what the queue plays from", () => {
+    const source = { kind: "album" as const, title: "Album", href: "/item/album" };
+    const radio = { kind: "track" as const, trackId: "t1" };
+    let state = musicQueueReducer(EMPTY_MUSIC_QUEUE, {
+      type: "load",
+      tracks: TRACKS,
+      startIndex: 3,
+      shuffle: false,
+      source,
+      radio,
+    });
+    state = musicQueueReducer(state, { type: "append", tracks: [track(5)], autoplay: true });
+    expect(state.source).toEqual(source);
+    expect(state.radio).toEqual(radio);
+    expect(state.tracks.map((entry) => Boolean(entry.autoplay))).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]);
+    expect(playing(state)).toBe("t4");
+    // Autoplay that arrives after the last track ended starts playing.
+    state = run(
+      load(3),
+      { type: "finished" },
+      { type: "append", tracks: [track(5)], autoplay: true },
+    );
+    expect(playing(state)).toBe("t5");
+  });
+
+  it("removes a queued track, and it stays removed when shuffle is switched off", () => {
+    let state = run(load(1));
+    state = musicQueueReducer(state, { type: "remove", position: 2 });
+    expect(state.order.map((index) => state.tracks[index]?.contentId)).toEqual(["t1", "t2", "t4"]);
+    expect(playing(state)).toBe("t2");
+    // A track before the one playing: the one playing keeps playing.
+    state = musicQueueReducer(state, { type: "remove", position: 0 });
+    expect(playing(state)).toBe("t2");
+    expect(state.position).toBe(0);
+    // Not the track playing, and nothing outside the queue.
+    expect(musicQueueReducer(state, { type: "remove", position: 0 })).toBe(state);
+    expect(musicQueueReducer(state, { type: "remove", position: 7 })).toBe(state);
+
+    state = run(load(0, true), { type: "remove", position: 1 }, { type: "toggleShuffle" });
+    expect(state.tracks).toHaveLength(3);
+    expect(state.order).toEqual([0, 1, 2]);
+    expect(playing(state)).toBe("t1");
+  });
+
   it("plays tracks added to an empty queue", () => {
     const state = run({ type: "append", tracks: [track(7)] });
     expect(playing(state)).toBe("t7");

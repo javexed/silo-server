@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Heart, ListEnd, ListPlus, Mic2, Pause, Play, Shuffle } from "lucide-react";
+import { Heart, ListEnd, ListPlus, Mic2, Pause, Play, Radio, Shuffle } from "lucide-react";
 import { useNavigate } from "react-router";
 import type { EpisodeListItem, ItemDetail } from "@/api/types";
 import { ActionMenu, type ActionMenuItem } from "@/components/calm/ActionMenu";
@@ -192,6 +192,19 @@ export default function MusicAlbumContent({
       onSelect: () => music?.addToQueue(queue),
     },
   ];
+  menuItems.push({
+    key: "radio",
+    label: t("web.music.radio.start"),
+    icon: Radio,
+    disabled: queue.length === 0,
+    onSelect: () =>
+      music?.startRadio({
+        seed: { kind: "album", albumId: item.content_id },
+        title: item.title,
+        href: source.href,
+        libraryId,
+      }),
+  });
   if (artistHref) {
     menuItems.push({
       key: "artist",

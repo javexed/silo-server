@@ -2,9 +2,18 @@ import type { MusicTrack } from "@/lib/music/tracks";
 
 export type MusicRepeat = "off" | "all" | "one";
 
+/**
+ * What a radio grows from: a track, an album or an artist. A queue started as
+ * a radio keeps it, and is extended with similar tracks before it runs out.
+ */
+export type MusicRadioSeed =
+  | { kind: "track"; trackId: string }
+  | { kind: "album"; albumId: string }
+  | { kind: "artist"; artistId: string };
+
 /** What a queue was started from: the album, playlist or artist the player names. */
 export interface MusicQueueSource {
-  kind: "album" | "playlist" | "artist" | "liked";
+  kind: "album" | "playlist" | "artist" | "liked" | "radio";
   title: string;
   /** The page of the album, playlist or artist. */
   href: string;
@@ -23,6 +32,8 @@ export interface MusicQueueState {
   repeat: MusicRepeat;
   /** Where the queue was started from; null for a lone track, as from a search. */
   source: MusicQueueSource | null;
+  /** The seed of a queue started as a radio; null for any other queue. */
+  radio: MusicRadioSeed | null;
   /**
    * The last track finished with repeat off, and nothing has been started
    * since: the player stands at the end of the queue.
@@ -44,10 +55,17 @@ export type MusicQueueAction =
       startIndex: number;
       shuffle: boolean;
       source?: MusicQueueSource;
+      radio?: MusicRadioSeed;
       random?: () => number;
     }
-  /** Add `tracks` after the last track of the play order; the track playing keeps playing. */
-  | { type: "append"; tracks: MusicTrack[] }
+  /**
+   * Add `tracks` after the last track of the play order; the track playing
+   * keeps playing. `autoplay` marks them as the player's own choice, which
+   * leaves the queue's source as it is.
+   */
+  | { type: "append"; tracks: MusicTrack[]; autoplay?: boolean }
+  /** Take the track at `position` in the play order off the queue; not the one playing. */
+  | { type: "remove"; position: number }
   /** The current track finished playing. */
   | { type: "finished" }
   | { type: "next" }
@@ -68,6 +86,8 @@ export interface MusicQueueControls {
   jump: (position: number) => void;
   toggleShuffle: () => void;
   cycleRepeat: () => void;
+  /** Take the track at `position` in the play order off the queue. */
+  remove: (position: number) => void;
 }
 
 export const EMPTY_MUSIC_QUEUE: MusicQueueState = {
@@ -77,6 +97,7 @@ export const EMPTY_MUSIC_QUEUE: MusicQueueState = {
   shuffle: false,
   repeat: "off",
   source: null,
+  radio: null,
   ended: false,
   startCount: 0,
 };
@@ -148,25 +169,45 @@ export function musicQueueReducer(
         shuffle: action.shuffle,
         repeat: state.repeat,
         source: action.source ?? null,
+        radio: action.radio ?? null,
         ended: false,
         startCount: state.startCount + 1,
       };
     }
     case "append": {
       if (action.tracks.length === 0) return state;
-      // Tracks from elsewhere join the queue, so it no longer is its source.
       const added = action.tracks.map((_, index) => state.tracks.length + index);
+      const tracks = action.autoplay
+        ? action.tracks.map((track) => ({ ...track, autoplay: true }))
+        : action.tracks;
       // Nothing is playing in an empty queue or one that has ended, so the
       // first added track starts; otherwise the track playing keeps playing.
       const starts = state.tracks.length === 0 || state.ended;
       return {
         ...state,
-        tracks: [...state.tracks, ...action.tracks],
+        tracks: [...state.tracks, ...tracks],
         order: [...state.order, ...added],
         position: starts ? state.order.length : state.position,
-        source: null,
+        // Tracks the listener adds from elsewhere join the queue, so it no
+        // longer is its source, nor a radio.
+        source: action.autoplay ? state.source : null,
+        radio: action.autoplay ? state.radio : null,
         ended: false,
         startCount: starts ? state.startCount + 1 : state.startCount,
+      };
+    }
+    case "remove": {
+      const index = state.order[action.position];
+      if (index === undefined || action.position === state.position) return state;
+      // The track leaves `tracks` too, so that switching shuffle off, which
+      // rebuilds the order from it, does not bring the track back.
+      return {
+        ...state,
+        tracks: state.tracks.filter((_, i) => i !== index),
+        order: state.order
+          .filter((_, position) => position !== action.position)
+          .map((i) => (i > index ? i - 1 : i)),
+        position: action.position < state.position ? state.position - 1 : state.position,
       };
     }
     case "finished": {

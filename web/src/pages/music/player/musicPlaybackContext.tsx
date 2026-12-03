@@ -18,9 +18,11 @@ import {
   getProfileToken,
   refreshAuthentication,
 } from "@/api/client";
+import { loadErrorDescription } from "@/components/loadErrorDescription";
 import { LocalErrorBoundary } from "@/components/LocalErrorBoundary";
 import { useCurrentProfile } from "@/hooks/useCurrentProfile";
 import { useT } from "@/i18n";
+import { fetchMusicRadio } from "@/lib/music/radio";
 import type { MusicTrack } from "@/lib/music/tracks";
 import { useAudiobookPlaybackController } from "@/pages/audiobooks/player/audiobookPlaybackContext";
 import { PlayerConfigProvider, type PlayerConfig } from "@/player/context/PlayerConfigContext";
@@ -31,6 +33,7 @@ import {
   EMPTY_MUSIC_QUEUE,
   musicQueueReducer,
   type MusicQueueSource,
+  type MusicRadioSeed,
 } from "./musicQueue";
 
 const MusicPlayer = lazy(() => import("./MusicPlayer"));
@@ -51,8 +54,25 @@ export interface MusicPlaybackControllerValue {
   ) => void;
   /** Add `tracks` to the end of the queue, or play them when nothing is queued. */
   addToQueue: (tracks: MusicTrack[]) => void;
+  /**
+   * Replace the queue with a radio: the seed track when there is one, then
+   * tracks like the seed, extended for as long as it plays.
+   */
+  startRadio: (radio: MusicRadioStart) => void;
   togglePlay: () => void;
   stopPlayback: () => void;
+}
+
+/** What a radio is started from, and how the player names it. */
+export interface MusicRadioStart {
+  seed: MusicRadioSeed;
+  /** The seed's name: the track's title, the album's or the artist's. */
+  title: string;
+  /** The page of the album or artist; the album's for a track. */
+  href: string;
+  /** The seed track itself, which plays first. */
+  track?: MusicTrack;
+  libraryId?: number;
 }
 
 const MusicPlaybackControllerContext = createContext<MusicPlaybackControllerValue | null>(null);
@@ -128,6 +148,40 @@ export function MusicPlaybackProvider({ children }: { children: ReactNode }) {
     [profileId, stopAudiobook],
   );
 
+  const startRadio = useCallback(
+    (radio: MusicRadioStart) => {
+      const first = radio.track && radio.track.fileId > 0 ? [radio.track] : [];
+      void fetchMusicRadio({
+        seed: radio.seed,
+        libraryId: radio.libraryId,
+        queued: first.map((track) => track.contentId),
+        skipped: [],
+      }).then(
+        (tracks) => {
+          const queued = [...first, ...tracks];
+          if (queued.length === 0) {
+            toast.error(t("web.music.radio.empty"));
+            return;
+          }
+          stopAudiobook?.();
+          setQueueProfileId(profileId);
+          dispatch({
+            type: "load",
+            tracks: queued,
+            startIndex: 0,
+            shuffle: false,
+            source: { kind: "radio", title: radio.title, href: radio.href },
+            radio: radio.seed,
+          });
+        },
+        (error: unknown) => {
+          toast.error(t("web.music.radio.failed"), { description: loadErrorDescription(error) });
+        },
+      );
+    },
+    [profileId, stopAudiobook, t],
+  );
+
   // React.lazy keeps a failed chunk import failed, so the player can't start
   // again until the page reloads; say so instead of dropping the tap.
   const handlePlayerFailed = useCallback(() => {
@@ -157,10 +211,11 @@ export function MusicPlaybackProvider({ children }: { children: ReactNode }) {
       isBackgroundBarVisible: active,
       playTracks,
       addToQueue,
+      startRadio,
       togglePlay,
       stopPlayback,
     }),
-    [active, addToQueue, playTracks, playing, stopPlayback, togglePlay, track],
+    [active, addToQueue, playTracks, playing, startRadio, stopPlayback, togglePlay, track],
   );
 
   return (
@@ -178,6 +233,7 @@ export function MusicPlaybackProvider({ children }: { children: ReactNode }) {
                 onClose={stopPlayback}
                 onPlayingChange={setPlaying}
                 onControlsChange={setControls}
+                profileId={profileId}
               />
             </Suspense>
           </LocalErrorBoundary>

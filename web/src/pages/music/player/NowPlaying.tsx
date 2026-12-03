@@ -1,9 +1,10 @@
-import { useEffect, useRef } from "react";
-import { ChevronDown, ListMusic } from "lucide-react";
+import { Fragment, useEffect, useRef } from "react";
+import { ChevronDown, ListMusic, X } from "lucide-react";
 import MusicCoverPlaceholder from "@/components/music/MusicCoverPlaceholder";
 import PlayingBars from "@/components/music/PlayingBars";
 import { TrackLikeButton, TrackMenu } from "@/components/music/TrackActions";
 import ViewTransitionLink from "@/components/ViewTransitionLink";
+import { Switch } from "@/components/ui/switch";
 import { numberText, useT, type MessageKey } from "@/i18n";
 import { buildItemHref } from "@/lib/mediaNavigation";
 import { trackCoverTitle, type MusicTrack } from "@/lib/music/tracks";
@@ -27,12 +28,16 @@ const SOURCE_LABELS: Record<MusicQueueSource["kind"], MessageKey> = {
   artist: "web.music.player.fromArtist",
   // Liked songs is the profile's own playlist of hearts.
   liked: "web.music.player.fromPlaylist",
+  radio: "web.music.player.fromRadio",
 };
 
 interface NowPlayingProps {
   track: MusicTrack;
   playback: MusicPlayback;
   queue: MusicQueueControls;
+  /** Whether similar tracks follow when the queue ends, and the switch that sets it. */
+  autoplay: boolean;
+  onAutoplayChange: (on: boolean) => void;
   onCollapse: () => void;
 }
 
@@ -41,7 +46,14 @@ interface NowPlayingProps {
  * queue was started from, the transport, and the queue in play order, where a
  * row jumps to its track.
  */
-export function NowPlaying({ track, playback, queue, onCollapse }: NowPlayingProps) {
+export function NowPlaying({
+  track,
+  playback,
+  queue,
+  autoplay,
+  onAutoplayChange,
+  onCollapse,
+}: NowPlayingProps) {
   const t = useT();
   const rootRef = useRef<HTMLDivElement>(null);
   const collapseRef = useRef<HTMLButtonElement>(null);
@@ -224,51 +236,86 @@ export function NowPlaying({ track, playback, queue, onCollapse }: NowPlayingPro
               })}
             </span>
           </div>
+          {/* A radio always plays on; any other queue does when this is on. */}
+          {!state.radio && (
+            <label className="hover:bg-foreground/5 mb-1 flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-2">
+              <span className="grid">
+                <span className="text-sm font-medium">{t("web.music.player.autoplay")}</span>
+                <span className="text-muted-foreground text-xs">
+                  {t("web.music.player.autoplayDescription")}
+                </span>
+              </span>
+              <Switch checked={autoplay} onCheckedChange={onAutoplayChange} />
+            </label>
+          )}
           <ol className="grid gap-0.5">
             {state.order.map((trackIndex, position) => {
               const entry = state.tracks[trackIndex];
               if (!entry) return null;
               const isCurrent = position === state.position;
+              const previous = state.tracks[state.order[position - 1] ?? -1];
+              // The tracks autoplay added are set off from the queue the
+              // listener chose, and can be taken off one by one.
+              const startsAutoplay = Boolean(entry.autoplay) && !previous?.autoplay && !state.radio;
+              const removable = Boolean(entry.autoplay) && position > state.position;
               return (
-                <li key={`${entry.contentId}-${position}`} ref={isCurrent ? currentRowRef : null}>
-                  <button
-                    type="button"
-                    onClick={() => queue.jump(position)}
-                    aria-current={isCurrent ? "true" : undefined}
-                    className={cn(
-                      "grid min-h-12 w-full grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-1.5 text-start text-sm transition-colors",
-                      isCurrent ? "bg-primary/15 hover:bg-primary/20" : "hover:bg-white/[0.06]",
-                    )}
-                  >
-                    <span className="text-muted-foreground flex justify-end text-xs tabular-nums">
-                      {isCurrent ? (
-                        <span className="text-primary">
-                          <PlayingBars paused={!playback.playing} />
-                        </span>
-                      ) : (
-                        numberText(position + 1)
+                <Fragment key={`${entry.contentId}-${position}`}>
+                  {startsAutoplay && (
+                    <li className="text-muted-foreground px-2 pt-3 pb-1 text-xs font-semibold tracking-[0.14em] uppercase">
+                      {t("web.music.player.autoplaySection")}
+                    </li>
+                  )}
+                  <li ref={isCurrent ? currentRowRef : null} className="flex items-center">
+                    <button
+                      type="button"
+                      onClick={() => queue.jump(position)}
+                      aria-current={isCurrent ? "true" : undefined}
+                      className={cn(
+                        "grid min-h-12 min-w-0 flex-1 grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-1.5 text-start text-sm transition-colors",
+                        isCurrent ? "bg-primary/15 hover:bg-primary/20" : "hover:bg-white/[0.06]",
                       )}
-                    </span>
-                    <span className="grid min-w-0">
-                      <span
-                        dir="auto"
-                        className={cn("truncate font-medium", isCurrent && "text-primary")}
+                    >
+                      <span className="text-muted-foreground flex justify-end text-xs tabular-nums">
+                        {isCurrent ? (
+                          <span className="text-primary">
+                            <PlayingBars paused={!playback.playing} />
+                          </span>
+                        ) : (
+                          numberText(position + 1)
+                        )}
+                      </span>
+                      <span className="grid min-w-0">
+                        <span
+                          dir="auto"
+                          className={cn("truncate font-medium", isCurrent && "text-primary")}
+                        >
+                          {entry.title}
+                        </span>
+                        {entry.artist && (
+                          <span dir="auto" className="text-muted-foreground truncate text-xs">
+                            {entry.artist}
+                          </span>
+                        )}
+                      </span>
+                      {entry.durationSeconds > 0 && (
+                        <span dir="ltr" className="text-muted-foreground text-xs tabular-nums">
+                          {formatTime(entry.durationSeconds)}
+                        </span>
+                      )}
+                    </button>
+                    {removable && (
+                      <button
+                        type="button"
+                        onClick={() => queue.remove(position)}
+                        aria-label={t("web.music.player.removeFromQueue", { title: entry.title })}
+                        title={t("web.music.player.removeFromQueueTitle")}
+                        className="text-muted-foreground hover:text-foreground flex size-11 shrink-0 items-center justify-center rounded-full"
                       >
-                        {entry.title}
-                      </span>
-                      {entry.artist && (
-                        <span dir="auto" className="text-muted-foreground truncate text-xs">
-                          {entry.artist}
-                        </span>
-                      )}
-                    </span>
-                    {entry.durationSeconds > 0 && (
-                      <span dir="ltr" className="text-muted-foreground text-xs tabular-nums">
-                        {formatTime(entry.durationSeconds)}
-                      </span>
+                        <X aria-hidden="true" className="size-4" />
+                      </button>
                     )}
-                  </button>
-                </li>
+                  </li>
+                </Fragment>
               );
             })}
           </ol>

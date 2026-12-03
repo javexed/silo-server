@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { Loader2, Play, Shuffle } from "lucide-react";
+import { Loader2, Play, Radio, Shuffle } from "lucide-react";
 import { useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 
 import { isNotFoundProblem } from "@/api/v2/request";
 import MusicCoverPlaceholder from "@/components/music/MusicCoverPlaceholder";
 import MusicTrackList from "@/components/music/MusicTrackList";
+import { ActionMenu } from "@/components/calm/ActionMenu";
 import { loadErrorDescription } from "@/components/loadErrorDescription";
 import MusicAlbumCard from "@/components/music/MusicAlbumCard";
 import PlayingBars from "@/components/music/PlayingBars";
@@ -235,6 +236,25 @@ export default function MusicArtist() {
             )}
             {t("web.music.artist.shuffleAll")}
           </Button>
+          <ActionMenu
+            label={t("web.music.album.moreActions", { title: artist.name })}
+            items={[
+              {
+                key: "radio",
+                label: t("web.music.radio.start"),
+                icon: Radio,
+                disabled: nothingToPlay,
+                onSelect: () =>
+                  music?.startRadio({
+                    seed: { kind: "artist", artistId: id },
+                    title: artist.name,
+                    href: source.href,
+                    libraryId,
+                  }),
+              },
+            ]}
+            triggerClassName="size-11 rounded-full"
+          />
         </div>
 
         {popular.data && popular.data.length > 0 && (
