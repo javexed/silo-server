@@ -71,6 +71,9 @@ const frontendContentSecurityPolicy = "default-src 'self'; " +
 	"base-uri 'self'; " +
 	"form-action 'self'"
 
+// webManifestContentType is the media type of a web app manifest.
+const webManifestContentType = "application/manifest+json"
+
 // FrontendHandler returns an http.Handler that serves the embedded SPA.
 // It serves static files from WebDistFS and falls back to index.html for
 // SPA routing (any path that doesn't match a file).
@@ -170,6 +173,12 @@ func (h *frontendHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Cache-Control", "no-cache")
 				if etag := h.staticETag(path); etag != "" {
 					w.Header().Set("ETag", etag)
+				}
+				if strings.HasSuffix(path, ".webmanifest") {
+					// No mime table knows the extension, and the file
+					// server would say text/plain: say what a web app
+					// manifest is, as the branded one does.
+					w.Header().Set("Content-Type", webManifestContentType)
 				}
 			}
 			h.fileServer.ServeHTTP(w, r)
@@ -414,7 +423,7 @@ func contentETag(b []byte) string {
 // serveDynamicManifest writes the branding-aware web app manifest.
 func serveDynamicManifest(w http.ResponseWriter, r *http.Request) {
 	body := branding.RenderManifest(Branding.Load(r.Context()))
-	w.Header().Set("Content-Type", "application/manifest+json")
+	w.Header().Set("Content-Type", webManifestContentType)
 	// Stable path whose content follows the branding, so it revalidates like
 	// the shell: a max-age would keep a renamed server's old name and
 	// theme_color in browsers until it expired. The content ETag makes an
