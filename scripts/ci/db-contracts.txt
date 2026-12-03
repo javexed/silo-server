@@ -153,6 +153,11 @@
 # stay listed, found and counted as tracks.
 ./internal/catalog TestMusicLooseTracksDB
 
+# The local copy of similar music artists: which artists are due to be asked
+# about, a save replacing an artist's similar artists, and a failed fetch
+# keeping them.
+./internal/musicsimilar TestPostgresStoreDB
+
 # Music tracks: a title search's matches and order, a profile's favorite
 # tracks, cursor pages, and library access.
 ./internal/catalog TestMusicTracksDB
