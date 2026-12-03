@@ -253,6 +253,71 @@ func TestMusicTagReleaseType(t *testing.T) {
 	}
 }
 
+func TestMusicTagGenres(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		raw  string
+		want []string
+	}{
+		{"Rock", []string{"rock"}},
+		{"General Rock", []string{"rock"}},
+		{"Pop/Rock", []string{"pop", "rock"}},
+		{"Prog", []string{"progressive rock"}},
+		{"  Salsa ; Latin, salsa", []string{"salsa", "latin"}},
+		{"Hip-Hop/Rap", []string{"hip hop"}},
+		{"R&B", []string{"rhythm and blues"}},
+		{"Rock & Roll", []string{"rock and roll"}},
+		{"Singer/Songwriter", []string{"singer-songwriter"}},
+		{"Folk, World, & Country", []string{"folk", "world", "country"}},
+		{"Alternative & Punk", []string{"alternative rock", "punk"}},
+		{"Country & Folk", []string{"country", "folk"}},
+		{"Rhythm & Blues", []string{"rhythm and blues"}},
+		{"(none)", nil},
+		// Junk: placeholders, catch-alls, a bare ID3v1 number.
+		{"Unknown", nil},
+		{"Unknown Genre", nil},
+		{"Other", nil},
+		{"(17)", nil},
+		{"Other/Blues", []string{"blues"}},
+		{"", nil},
+		{"a/b/c/d/e/f/g", []string{"a", "b", "c", "d", "e"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.raw, func(t *testing.T) {
+			t.Parallel()
+			if got := musicTagGenres(tt.raw); !slices.Equal(got, tt.want) {
+				t.Fatalf("musicTagGenres(%q) = %q, want %q", tt.raw, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestMusicTagArtistMBID(t *testing.T) {
+	t.Parallel()
+	const waits, gayle = "c3aeb863-7b26-4388-94e8-5a240f2be21b", "9e1ad3a2-1fa7-4a4e-8d7a-d2e9ad58d0d1"
+	tests := []struct {
+		name string
+		tags map[string]string
+		want string
+	}{
+		{"id3 and mp4", map[string]string{"musicbrainz artist id": waits}, waits},
+		{"vorbis", map[string]string{"musicbrainz_artistid": "C3AEB863-7B26-4388-94E8-5A240F2BE21B"}, waits},
+		{"asf", map[string]string{"musicbrainz/artist id": waits}, waits},
+		{"two artists", map[string]string{"musicbrainz artist id": waits + "/" + gayle}, waits},
+		{"only the album artist's", map[string]string{"musicbrainz album artist id": waits}, ""},
+		{"not an id", map[string]string{"musicbrainz artist id": "tom waits"}, ""},
+		{"none", map[string]string{"artist": "Tom Waits"}, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := musicTagArtistMBID(tt.tags); got != tt.want {
+				t.Fatalf("musicTagArtistMBID(%v) = %q, want %q", tt.tags, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestPlanMusicTrackMoves(t *testing.T) {
 	t.Parallel()
 	track := func(disc, number int, paths ...string) parsedMusicTrack {

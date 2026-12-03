@@ -517,7 +517,9 @@ func TestMusicRefreshStoresReleaseTypeOfUnchangedAlbum(t *testing.T) {
 // in the same folder is an album as before.
 func TestMusicScanMarksTracksWithoutAnAlbumLoose(t *testing.T) {
 	f := newTrackLibraryFixture(t, "music")
-	single := addMusicTrack(t, f, "Artist/Non-Album/Sea of Love.mp3", map[string]string{"artist": "Artist", "title": "Sea of Love"})
+	single := addMusicTrack(t, f, "Artist/Non-Album/Sea of Love.mp3", map[string]string{
+		"artist": "Artist", "title": "Sea of Love", "genre": "General Rock; Unknown",
+		"MusicBrainz Artist Id": "C3AEB863-7B26-4388-94E8-5A240F2BE21B"})
 	other := addMusicTrack(t, f, "Artist/Non-Album/Downtown Train.mp3", map[string]string{"artist": "Artist", "title": "Downtown Train", "track": "3"})
 	tagged := addMusicTrack(t, f, "Artist/Non-Album/Stray.mp3", map[string]string{"artist": "Artist", "title": "Stray", "album": "An Album"})
 	requireCounts(t, "scan", f.scanFolder(t), 3, 0, 0, 0)
@@ -534,6 +536,17 @@ func TestMusicScanMarksTracksWithoutAnAlbumLoose(t *testing.T) {
 	if loose.contentID != f.fileRow(t, other).contentID || loose.contentID == album.contentID || loose.episodeID == "" {
 		t.Fatalf("loose tracks are in items %q and %q, the tagged track in %q; want the two together and apart from the album",
 			loose.contentID, f.fileRow(t, other).contentID, album.contentID)
+	}
+	// A track's genres and its artist's MusicBrainz ID are stored as its tags
+	// name them, normalized.
+	var genres []string
+	var mbid string
+	if err := f.pool.QueryRow(context.Background(),
+		`SELECT genres, artist_mbid FROM episodes WHERE content_id = $1`, loose.episodeID).Scan(&genres, &mbid); err != nil {
+		t.Fatalf("load track tags: %v", err)
+	}
+	if len(genres) != 1 || genres[0] != "rock" || mbid != "c3aeb863-7b26-4388-94e8-5a240f2be21b" {
+		t.Fatalf("track has genres %q and artist MBID %q, want rock and the lower-cased ID", genres, mbid)
 	}
 	if got := releaseType(single); got != "loose" {
 		t.Fatalf("the tracks without an album tag have release type %q, want loose", got)

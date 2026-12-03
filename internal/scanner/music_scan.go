@@ -567,10 +567,8 @@ func (s *Scanner) upsertMusicTracksAndFiles(ctx context.Context, tx pgx.Tx, fold
 		if err := s.episodeRepo.UpsertTx(ctx, tx, episode); err != nil {
 			return fmt.Errorf("upsert track %q: %w", track.Title, err)
 		}
-		// The shared episode upsert knows no artist; only music has one.
-		if _, err := tx.Exec(ctx, `UPDATE episodes SET artist = $2 WHERE content_id = $1 AND artist <> $2`,
-			episode.ContentID, track.Artist); err != nil {
-			return fmt.Errorf("store artist of track %q: %w", track.Title, err)
+		if err := storeMusicTrackTagsTx(ctx, tx, episode.ContentID, track); err != nil {
+			return err
 		}
 		for _, file := range present {
 			mf := models.MediaFile{
@@ -637,6 +635,22 @@ func (s *Scanner) upsertMusicTracksAndFiles(ctx context.Context, tx pgx.Tx, fold
 		if err := catalog.RecomputeSeriesEpisodeMembershipDenorms(ctx, tx, []string{albumContentID}); err != nil {
 			return fmt.Errorf("upsert track library memberships: %w", err)
 		}
+	}
+	return nil
+}
+
+// storeMusicTrackTagsTx writes what the shared episode upsert does not know
+// and only music has: the track's artist, genres and artist MBID.
+func storeMusicTrackTagsTx(ctx context.Context, tx pgx.Tx, episodeID string, track parsedMusicTrack) error {
+	genres := track.Genres
+	if genres == nil {
+		genres = []string{}
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE episodes SET artist = $2, genres = $3, artist_mbid = $4
+		WHERE content_id = $1 AND (artist <> $2 OR genres <> $3 OR artist_mbid <> $4)`,
+		episodeID, track.Artist, genres, track.ArtistMBID); err != nil {
+		return fmt.Errorf("store artist of track %q: %w", track.Title, err)
 	}
 	return nil
 }

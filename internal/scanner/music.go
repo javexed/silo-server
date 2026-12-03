@@ -59,10 +59,14 @@ type musicTrackFile struct {
 	// ReleaseType is the album's release type as the file's tags name it, one
 	// of the models.MusicRelease values, or "".
 	ReleaseType string
-	DiscFolder  int
-	Probe       *ProbeData
-	Size        int64
-	ModTime     time.Time
+	// Genres are the file's genres, normalized; see musicTagGenres.
+	Genres []string
+	// ArtistMBID is the MusicBrainz ID of the track's artist, or "".
+	ArtistMBID string
+	DiscFolder int
+	Probe      *ProbeData
+	Size       int64
+	ModTime    time.Time
 }
 
 // parsedMusicAlbum is one album of an album folder. The scanner write path
@@ -93,7 +97,10 @@ type parsedMusicTrack struct {
 	// Artist is the artist tag of the track's first file, which differs from
 	// the album's artist on a compilation. Empty when the file has none.
 	Artist string
-	Files  []musicTrackFile
+	// Genres and ArtistMBID are those of the track's first file.
+	Genres     []string
+	ArtistMBID string
+	Files      []musicTrackFile
 }
 
 // musicAlbumKey folds an album tag so that case and spacing differences
@@ -274,13 +281,7 @@ var musicReleaseTypeTags = []string{"releasetype", "musicbrainzalbumtype", "albu
 func musicTagReleaseType(tags map[string]string) string {
 	named := make(map[string]bool)
 	for key, value := range tags {
-		folded := strings.Map(func(r rune) rune {
-			if unicode.IsLetter(r) || unicode.IsDigit(r) {
-				return unicode.ToLower(r)
-			}
-			return -1
-		}, key)
-		if !slices.Contains(musicReleaseTypeTags, folded) {
+		if !slices.Contains(musicReleaseTypeTags, foldMusicTagName(key)) {
 			continue
 		}
 		for _, word := range strings.FieldsFunc(strings.ToLower(value), func(r rune) bool {
@@ -326,7 +327,8 @@ func numberMusicTracks(files []musicTrackFile) []parsedMusicTrack {
 		placed[at] = len(tracks)
 		highest[at.disc] = max(highest[at.disc], at.track)
 		tracks = append(tracks, parsedMusicTrack{
-			Disc: at.disc, Track: at.track, Title: file.Title, Artist: file.Artist, Files: []musicTrackFile{file},
+			Disc: at.disc, Track: at.track, Title: file.Title, Artist: file.Artist,
+			Genres: file.Genres, ArtistMBID: file.ArtistMBID, Files: []musicTrackFile{file},
 		})
 	}
 	for _, file := range files {
@@ -480,6 +482,8 @@ func musicTrackFromProbe(file musicFolderFile, probed *ProbeData, info fs.FileIn
 		Track:       parseTagPosition(firstNonEmpty(tags["track"], tags["tracknumber"])),
 		Compilation: musicTagCompilation(tags["compilation"]),
 		ReleaseType: musicTagReleaseType(tags),
+		Genres:      musicTagGenres(tags["genre"]),
+		ArtistMBID:  musicTagArtistMBID(tags),
 		DiscFolder:  file.DiscFolder,
 		Probe:       probed,
 		Size:        info.Size(),
