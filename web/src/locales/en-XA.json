@@ -144773,6 +144773,310 @@
       "value": "⟦Çöûļđñ’ţ ļöåđ ţĥîš åļƀûɱ’š ţŕåçķš~~~~~~~~~~~~~~⟧"
     }
   ],
+  "web.music.app.backToSilo": [
+    {
+      "type": 0,
+      "value": "⟦Ɓåçķ ţö Šîļö~~~~~⟧"
+    }
+  ],
+  "web.music.app.home.afternoon": [
+    {
+      "type": 0,
+      "value": "⟦Ĝööđ åƒţéŕñööñ~~~~~~⟧"
+    }
+  ],
+  "web.music.app.home.evening": [
+    {
+      "type": 0,
+      "value": "⟦Ĝööđ éṽéñîñĝ~~~~~⟧"
+    }
+  ],
+  "web.music.app.home.morning": [
+    {
+      "type": 0,
+      "value": "⟦Ĝööđ ɱöŕñîñĝ~~~~~⟧"
+    }
+  ],
+  "web.music.app.home.notPlayedInAWhile": [
+    {
+      "type": 0,
+      "value": "⟦Ñöţ þļåýéđ îñ å ŵĥîļé~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.app.home.radioForYou": [
+    {
+      "type": 0,
+      "value": "⟦Ŕåđîö ƒöŕ ýöû~~~~~~⟧"
+    }
+  ],
+  "web.music.app.install": [
+    {
+      "type": 0,
+      "value": "⟦Îñšţåļļ Šîļö Ṁûšîç~~~~~~~~⟧"
+    }
+  ],
+  "web.music.app.library.choose": [
+    {
+      "type": 0,
+      "value": "⟦Ṁûšîç ļîƀŕåŕý~~~~~~⟧"
+    }
+  ],
+  "web.music.app.library.filter": [
+    {
+      "type": 0,
+      "value": "⟦Ƒîļţéŕ ýöûŕ ļîƀŕåŕý~~~~~~~~⟧"
+    }
+  ],
+  "web.music.app.library.noAlbums": [
+    {
+      "type": 0,
+      "value": "⟦Ñö åļƀûɱš ýéţ~~~~~~⟧"
+    }
+  ],
+  "web.music.app.library.noMatch": [
+    {
+      "type": 0,
+      "value": "⟦Ñöţĥîñĝ ɱåţçĥéš “"
+    },
+    {
+      "type": 1,
+      "value": "filter"
+    },
+    {
+      "type": 0,
+      "value": "”~~~~~~~~⟧"
+    }
+  ],
+  "web.music.app.library.noPlaylists": [
+    {
+      "type": 0,
+      "value": "⟦Ñö þļåýļîšţš ýéţ~~~~~~~⟧"
+    }
+  ],
+  "web.music.app.library.noSongs": [
+    {
+      "type": 0,
+      "value": "⟦Ñö šöñĝš ýéţ~~~~~⟧"
+    }
+  ],
+  "web.music.app.library.playlists": [
+    {
+      "type": 0,
+      "value": "⟦Þļåýļîšţš~~~~⟧"
+    }
+  ],
+  "web.music.app.library.sections": [
+    {
+      "type": 0,
+      "value": "⟦Ļîƀŕåŕý šéçţîöñš~~~~~~~⟧"
+    }
+  ],
+  "web.music.app.library.songs": [
+    {
+      "type": 0,
+      "value": "⟦Šöñĝš~~⟧"
+    }
+  ],
+  "web.music.app.library.sort": [
+    {
+      "type": 0,
+      "value": "⟦Šöŕţ~~⟧"
+    }
+  ],
+  "web.music.app.library.sortMostPlayed": [
+    {
+      "type": 0,
+      "value": "⟦Ṁöšţ þļåýéđ~~~~~⟧"
+    }
+  ],
+  "web.music.app.library.sortTitle": [
+    {
+      "type": 0,
+      "value": "⟦Å–Ž~~⟧"
+    }
+  ],
+  "web.music.app.library.sortYear": [
+    {
+      "type": 0,
+      "value": "⟦Ýéåŕ~~⟧"
+    }
+  ],
+  "web.music.app.library.type": [
+    {
+      "type": 0,
+      "value": "⟦Ţýþé~~⟧"
+    }
+  ],
+  "web.music.app.library.view": [
+    {
+      "type": 0,
+      "value": "⟦Ṽîéŵ~~⟧"
+    }
+  ],
+  "web.music.app.library.viewGrid": [
+    {
+      "type": 0,
+      "value": "⟦Ĝŕîđ ṽîéŵ~~~~⟧"
+    }
+  ],
+  "web.music.app.library.viewList": [
+    {
+      "type": 0,
+      "value": "⟦Ļîšţ ṽîéŵ~~~~⟧"
+    }
+  ],
+  "web.music.app.name": [
+    {
+      "type": 0,
+      "value": "⟦Šîļö Ṁûšîç~~~~⟧"
+    }
+  ],
+  "web.music.app.nav.home": [
+    {
+      "type": 0,
+      "value": "⟦Ĥöɱé~~⟧"
+    }
+  ],
+  "web.music.app.nav.library": [
+    {
+      "type": 0,
+      "value": "⟦Ļîƀŕåŕý~~~⟧"
+    }
+  ],
+  "web.music.app.nav.radio": [
+    {
+      "type": 0,
+      "value": "⟦Ŕåđîö~~⟧"
+    }
+  ],
+  "web.music.app.nav.search": [
+    {
+      "type": 0,
+      "value": "⟦Šéåŕçĥ~~~⟧"
+    }
+  ],
+  "web.music.app.noLibrary.body": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥîš þŕöƒîļé ĥåš ñö ɱûšîç ļîƀŕåŕý ţö öþéñ.~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.app.noLibrary.title": [
+    {
+      "type": 0,
+      "value": "⟦Ñö ɱûšîç ĥéŕé ýéţ~~~~~~~⟧"
+    }
+  ],
+  "web.music.app.open": [
+    {
+      "type": 0,
+      "value": "⟦Öþéñ îñ Šîļö Ṁûšîç~~~~~~~~⟧"
+    }
+  ],
+  "web.music.app.radio.artistRadio": [
+    {
+      "type": 0,
+      "value": "⟦"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " ŕåđîö~~~⟧"
+    }
+  ],
+  "web.music.app.radio.artists": [
+    {
+      "type": 0,
+      "value": "⟦Ƒŕöɱ ýöûŕ ţöþ åŕţîšţš~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.app.radio.fromLiked": [
+    {
+      "type": 0,
+      "value": "⟦Ƒŕöɱ ýöûŕ ļîķéđ šöñĝš~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.app.radio.genreRadio": [
+    {
+      "type": 0,
+      "value": "⟦Šţåŕţ "
+    },
+    {
+      "type": 1,
+      "value": "genre"
+    },
+    {
+      "type": 0,
+      "value": " ŕåđîö~~~~~⟧"
+    }
+  ],
+  "web.music.app.radio.genres": [
+    {
+      "type": 0,
+      "value": "⟦Ĝéñŕéš~~~⟧"
+    }
+  ],
+  "web.music.app.radio.intro": [
+    {
+      "type": 0,
+      "value": "⟦Þîçķ å šţåŕţîñĝ þöîñţ. Šîɱîļåŕ ɱûšîç ķééþš þļåýîñĝ.~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.app.radio.likedRadio": [
+    {
+      "type": 0,
+      "value": "⟦Ļîķéđ šöñĝš ŕåđîö~~~~~~~⟧"
+    }
+  ],
+  "web.music.app.radio.with": [
+    {
+      "type": 0,
+      "value": "⟦ŵîţĥ "
+    },
+    {
+      "type": 1,
+      "value": "artists"
+    },
+    {
+      "type": 0,
+      "value": "~~⟧"
+    }
+  ],
+  "web.music.app.search.hint": [
+    {
+      "type": 0,
+      "value": "⟦Ƒîñđ šöñĝš, åļƀûɱš åñđ åŕţîšţš îñ ýöûŕ ļîƀŕåŕý.~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.app.search.label": [
+    {
+      "type": 0,
+      "value": "⟦Šéåŕçĥ ɱûšîç~~~~~⟧"
+    }
+  ],
+  "web.music.app.search.noMatch": [
+    {
+      "type": 0,
+      "value": "⟦Ñöţĥîñĝ ƒöûñđ ƒöŕ “"
+    },
+    {
+      "type": 1,
+      "value": "query"
+    },
+    {
+      "type": 0,
+      "value": "”~~~~~~~~⟧"
+    }
+  ],
+  "web.music.app.search.placeholder": [
+    {
+      "type": 0,
+      "value": "⟦Šöñĝš, åļƀûɱš, åŕţîšţš~~~~~~~~~⟧"
+    }
+  ],
   "web.music.artist.albumsHeading": [
     {
       "type": 0,
@@ -145307,6 +145611,12 @@
       "value": "⟦Šîɱîļåŕ ɱûšîç þļåýš ŵĥéñ ţĥé ǫûéûé éñđš~~~~~~~~~~~~~~~~⟧"
     }
   ],
+  "web.music.player.autoplayOn": [
+    {
+      "type": 0,
+      "value": "⟦Åûţöþļåý öñ~~~~~⟧"
+    }
+  ],
   "web.music.player.autoplaySection": [
     {
       "type": 0,
@@ -145347,6 +145657,12 @@
     {
       "type": 0,
       "value": "⟦Ŕåđîö ƒŕöɱ~~~~⟧"
+    }
+  ],
+  "web.music.player.lyrics": [
+    {
+      "type": 0,
+      "value": "⟦Ļýŕîçš~~~⟧"
     }
   ],
   "web.music.player.next": [
@@ -145545,6 +145861,12 @@
     {
       "type": 0,
       "value": "⟦Šĥûƒƒļé~~~⟧"
+    }
+  ],
+  "web.music.player.sidePanel": [
+    {
+      "type": 0,
+      "value": "⟦Šîđé þåñéļ~~~~⟧"
     }
   ],
   "web.music.player.startFailed": [

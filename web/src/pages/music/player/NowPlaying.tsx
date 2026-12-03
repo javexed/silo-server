@@ -1,5 +1,6 @@
-import { Fragment, useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, ListMusic, X } from "lucide-react";
+import { useMusicHref } from "@/components/music/musicHref";
 import MusicCoverPlaceholder from "@/components/music/MusicCoverPlaceholder";
 import PlayingBars from "@/components/music/PlayingBars";
 import { TrackLikeButton, TrackMenu } from "@/components/music/TrackActions";
@@ -39,6 +40,11 @@ interface NowPlayingProps {
   autoplay: boolean;
   onAutoplayChange: (on: boolean) => void;
   onCollapse: () => void;
+  /**
+   * The track's lyrics, when there are any to show: the side panel then has
+   * two tabs, Up next and Lyrics. Without them it is the queue alone.
+   */
+  lyrics?: ReactNode;
 }
 
 /**
@@ -53,8 +59,12 @@ export function NowPlaying({
   autoplay,
   onAutoplayChange,
   onCollapse,
+  lyrics,
 }: NowPlayingProps) {
   const t = useT();
+  const [panel, setPanel] = useState<"queue" | "lyrics">("queue");
+  const showLyrics = lyrics != null && panel === "lyrics";
+  const resolve = useMusicHref();
   const rootRef = useRef<HTMLDivElement>(null);
   const collapseRef = useRef<HTMLButtonElement>(null);
   const queueRef = useRef<HTMLElement>(null);
@@ -116,7 +126,7 @@ export function NowPlaying({
           <p className="grid min-w-0 justify-items-center gap-0.5 text-center">
             <span className="hero-eyebrow">{t(SOURCE_LABELS[source.kind])}</span>
             <ViewTransitionLink
-              to={source.href}
+              to={resolve(source.href)}
               onClick={onCollapse}
               dir="auto"
               className="max-w-full truncate text-sm font-bold hover:underline"
@@ -156,7 +166,9 @@ export function NowPlaying({
               {source?.kind !== "album" && !track.loose && (
                 <p className="truncate text-sm">
                   <ViewTransitionLink
-                    to={buildItemHref({ contentId: track.albumId, libraryId: track.libraryId })}
+                    to={resolve(
+                      buildItemHref({ contentId: track.albumId, libraryId: track.libraryId }),
+                    )}
                     onClick={onCollapse}
                     dir="auto"
                     className="text-foreground/70 hover:text-foreground hover:underline"
@@ -200,6 +212,12 @@ export function NowPlaying({
               onVolumeChange={playback.setVolume}
               onMutedChange={playback.setMuted}
             />
+            {/* What a phone cannot see without scrolling: that music follows the queue. */}
+            {autoplay && !state.radio && state.repeat === "off" && (
+              <span className="border-primary/60 text-primary shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold lg:hidden">
+                {t("web.music.player.autoplayOn")}
+              </span>
+            )}
             {/* On a phone the queue is below the fold: say what is next and go there. */}
             {next && (
               <button
@@ -221,104 +239,138 @@ export function NowPlaying({
           aria-labelledby="music-queue-heading"
           className="bg-background/55 relative mx-auto w-full max-w-[32rem] min-w-0 scroll-mt-20 rounded-xl p-3 backdrop-blur-md lg:max-h-[min(78vh,48rem)] lg:overflow-y-auto"
         >
-          <div className="flex items-baseline justify-between gap-3 px-2 pt-1 pb-2">
-            <h2
-              ref={upNextRef}
-              id="music-queue-heading"
-              className="font-display scroll-mt-20 text-lg font-bold"
+          {lyrics != null && (
+            <div
+              role="tablist"
+              aria-label={t("web.music.player.sidePanel")}
+              className="flex gap-2 px-2 pt-1 pb-3"
             >
-              {t("web.music.player.upNext")}
-            </h2>
-            <span className="text-muted-foreground text-xs">
-              {t("web.music.player.queuePosition", {
-                position: state.position + 1,
-                count: state.order.length,
-              })}
-            </span>
-          </div>
-          {/* A radio always plays on; any other queue does when this is on. */}
-          {!state.radio && (
-            <label className="hover:bg-foreground/5 mb-1 flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-2">
-              <span className="grid">
-                <span className="text-sm font-medium">{t("web.music.player.autoplay")}</span>
-                <span className="text-muted-foreground text-xs">
-                  {t("web.music.player.autoplayDescription")}
-                </span>
-              </span>
-              <Switch checked={autoplay} onCheckedChange={onAutoplayChange} />
-            </label>
-          )}
-          <ol className="grid gap-0.5">
-            {state.order.map((trackIndex, position) => {
-              const entry = state.tracks[trackIndex];
-              if (!entry) return null;
-              const isCurrent = position === state.position;
-              const previous = state.tracks[state.order[position - 1] ?? -1];
-              // The tracks autoplay added are set off from the queue the
-              // listener chose, and can be taken off one by one.
-              const startsAutoplay = Boolean(entry.autoplay) && !previous?.autoplay && !state.radio;
-              const removable = Boolean(entry.autoplay) && position > state.position;
-              return (
-                <Fragment key={`${entry.contentId}-${position}`}>
-                  {startsAutoplay && (
-                    <li className="text-muted-foreground px-2 pt-3 pb-1 text-xs font-semibold tracking-[0.14em] uppercase">
-                      {t("web.music.player.autoplaySection")}
-                    </li>
+              {(
+                [
+                  ["queue", "web.music.player.upNext"],
+                  ["lyrics", "web.music.player.lyrics"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={panel === id}
+                  onClick={() => setPanel(id)}
+                  className={cn(
+                    "min-h-11 rounded-full px-4 text-sm font-semibold transition-colors",
+                    panel === id
+                      ? "bg-foreground text-background"
+                      : "bg-foreground/10 hover:bg-foreground/15",
                   )}
-                  <li ref={isCurrent ? currentRowRef : null} className="flex items-center">
-                    <button
-                      type="button"
-                      onClick={() => queue.jump(position)}
-                      aria-current={isCurrent ? "true" : undefined}
-                      className={cn(
-                        "grid min-h-12 min-w-0 flex-1 grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-1.5 text-start text-sm transition-colors",
-                        isCurrent ? "bg-primary/15 hover:bg-primary/20" : "hover:bg-white/[0.06]",
-                      )}
-                    >
-                      <span className="text-muted-foreground flex justify-end text-xs tabular-nums">
-                        {isCurrent ? (
-                          <span className="text-primary">
-                            <PlayingBars paused={!playback.playing} />
-                          </span>
-                        ) : (
-                          numberText(position + 1)
-                        )}
-                      </span>
-                      <span className="grid min-w-0">
-                        <span
-                          dir="auto"
-                          className={cn("truncate font-medium", isCurrent && "text-primary")}
-                        >
-                          {entry.title}
-                        </span>
-                        {entry.artist && (
-                          <span dir="auto" className="text-muted-foreground truncate text-xs">
-                            {entry.artist}
-                          </span>
-                        )}
-                      </span>
-                      {entry.durationSeconds > 0 && (
-                        <span dir="ltr" className="text-muted-foreground text-xs tabular-nums">
-                          {formatTime(entry.durationSeconds)}
-                        </span>
-                      )}
-                    </button>
-                    {removable && (
+                >
+                  {t(label)}
+                </button>
+              ))}
+            </div>
+          )}
+          {showLyrics && lyrics}
+          <div className={cn("contents", showLyrics && "hidden")}>
+            <div className="flex items-baseline justify-between gap-3 px-2 pt-1 pb-2">
+              <h2
+                ref={upNextRef}
+                id="music-queue-heading"
+                className="font-display scroll-mt-20 text-lg font-bold"
+              >
+                {t("web.music.player.upNext")}
+              </h2>
+              <span className="text-muted-foreground text-xs">
+                {t("web.music.player.queuePosition", {
+                  position: state.position + 1,
+                  count: state.order.length,
+                })}
+              </span>
+            </div>
+            {/* A radio always plays on; any other queue does when this is on. */}
+            {!state.radio && (
+              <label className="hover:bg-foreground/5 mb-1 flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-2">
+                <span className="grid">
+                  <span className="text-sm font-medium">{t("web.music.player.autoplay")}</span>
+                  <span className="text-muted-foreground text-xs">
+                    {t("web.music.player.autoplayDescription")}
+                  </span>
+                </span>
+                <Switch checked={autoplay} onCheckedChange={onAutoplayChange} />
+              </label>
+            )}
+            <ol className="grid gap-0.5">
+              {state.order.map((trackIndex, position) => {
+                const entry = state.tracks[trackIndex];
+                if (!entry) return null;
+                const isCurrent = position === state.position;
+                const previous = state.tracks[state.order[position - 1] ?? -1];
+                // The tracks autoplay added are set off from the queue the
+                // listener chose, and can be taken off one by one.
+                const startsAutoplay =
+                  Boolean(entry.autoplay) && !previous?.autoplay && !state.radio;
+                const removable = Boolean(entry.autoplay) && position > state.position;
+                return (
+                  <Fragment key={`${entry.contentId}-${position}`}>
+                    {startsAutoplay && (
+                      <li className="text-muted-foreground px-2 pt-3 pb-1 text-xs font-semibold tracking-[0.14em] uppercase">
+                        {t("web.music.player.autoplaySection")}
+                      </li>
+                    )}
+                    <li ref={isCurrent ? currentRowRef : null} className="flex items-center">
                       <button
                         type="button"
-                        onClick={() => queue.remove(position)}
-                        aria-label={t("web.music.player.removeFromQueue", { title: entry.title })}
-                        title={t("web.music.player.removeFromQueueTitle")}
-                        className="text-muted-foreground hover:text-foreground flex size-11 shrink-0 items-center justify-center rounded-full"
+                        onClick={() => queue.jump(position)}
+                        aria-current={isCurrent ? "true" : undefined}
+                        className={cn(
+                          "grid min-h-12 min-w-0 flex-1 grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-1.5 text-start text-sm transition-colors",
+                          isCurrent ? "bg-primary/15 hover:bg-primary/20" : "hover:bg-white/[0.06]",
+                        )}
                       >
-                        <X aria-hidden="true" className="size-4" />
+                        <span className="text-muted-foreground flex justify-end text-xs tabular-nums">
+                          {isCurrent ? (
+                            <span className="text-primary">
+                              <PlayingBars paused={!playback.playing} />
+                            </span>
+                          ) : (
+                            numberText(position + 1)
+                          )}
+                        </span>
+                        <span className="grid min-w-0">
+                          <span
+                            dir="auto"
+                            className={cn("truncate font-medium", isCurrent && "text-primary")}
+                          >
+                            {entry.title}
+                          </span>
+                          {entry.artist && (
+                            <span dir="auto" className="text-muted-foreground truncate text-xs">
+                              {entry.artist}
+                            </span>
+                          )}
+                        </span>
+                        {entry.durationSeconds > 0 && (
+                          <span dir="ltr" className="text-muted-foreground text-xs tabular-nums">
+                            {formatTime(entry.durationSeconds)}
+                          </span>
+                        )}
                       </button>
-                    )}
-                  </li>
-                </Fragment>
-              );
-            })}
-          </ol>
+                      {removable && (
+                        <button
+                          type="button"
+                          onClick={() => queue.remove(position)}
+                          aria-label={t("web.music.player.removeFromQueue", { title: entry.title })}
+                          title={t("web.music.player.removeFromQueueTitle")}
+                          className="text-muted-foreground hover:text-foreground flex size-11 shrink-0 items-center justify-center rounded-full"
+                        >
+                          <X aria-hidden="true" className="size-4" />
+                        </button>
+                      )}
+                    </li>
+                  </Fragment>
+                );
+              })}
+            </ol>
+          </div>
         </section>
       </div>
     </div>

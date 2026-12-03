@@ -3,6 +3,8 @@ import { useLocation } from "react-router";
 
 import type { UserLibrary } from "@/api/types";
 import MediaCardArtwork from "@/components/MediaCardArtwork";
+import { useMusicHref } from "@/components/music/musicHref";
+import OpenInMusicAppLink from "@/components/music/OpenInMusicAppLink";
 import ViewTransitionLink from "@/components/ViewTransitionLink";
 import { useFavorites } from "@/hooks/queries/favorites";
 import { buildPlaylistHref, useLikedTracks, useOwnPlaylists } from "@/hooks/queries/musicTracks";
@@ -112,10 +114,16 @@ export default function MusicSidebarLibrary({
   const library = useMusicContextLibrary(libraries);
   // The rows are read only where the section shows.
   if (!library || !show) return null;
-  return <MusicSidebarRows libraryId={library.id} onNavigate={onNavigate} />;
+  return (
+    <>
+      <MusicSidebarRows libraryId={library.id} onNavigate={onNavigate} />
+      <OpenInMusicAppLink libraryId={library.id} onNavigate={onNavigate} className="px-3" />
+    </>
+  );
 }
 
-function MusicSidebarRows({
+/** The rows themselves, under their heading: also the "Your music" of Silo Music's sidebar. */
+export function MusicSidebarRows({
   libraryId,
   onNavigate,
 }: {
@@ -123,7 +131,10 @@ function MusicSidebarRows({
   onNavigate?: () => void;
 }) {
   const t = useT();
+  const resolve = useMusicHref();
   const { pathname } = useLocation();
+  const pathOf = (href: string) => href.split("?")[0];
+  const likedHref = resolve("/music/liked");
   const liked = useLikedTracks();
   const playlists = useOwnPlaylists();
   const favorites = useFavorites();
@@ -142,8 +153,8 @@ function MusicSidebarRows({
       </h2>
       <ul className="list-none space-y-0.5">
         <Row
-          to="/music/liked"
-          active={pathname === "/music/liked"}
+          to={likedHref}
+          active={pathname === likedHref}
           title={t("web.music.liked.title")}
           subtitle={t("web.music.home.playlistTracks", { count: likedCount })}
           icon={Heart}
@@ -151,7 +162,7 @@ function MusicSidebarRows({
           onNavigate={onNavigate}
         />
         {(playlists.data ?? []).map((playlist) => {
-          const to = buildPlaylistHref(playlist.id);
+          const to = resolve(buildPlaylistHref(playlist.id));
           return (
             <Row
               key={playlist.id}
@@ -165,21 +176,24 @@ function MusicSidebarRows({
             />
           );
         })}
-        {albums.map((album) => (
-          <Row
-            key={album.content_id}
-            to={buildMusicAlbumHref(album.content_id, libraryId)}
-            active={pathname === `/item/${encodeURIComponent(album.content_id)}`}
-            title={album.title}
-            subtitle={
-              album.artists?.[0]
-                ? t("web.music.sidebar.albumBy", { artist: album.artists[0] })
-                : t("web.music.itemType.album")
-            }
-            cover={{ url: album.poster_url, thumbhash: album.poster_thumbhash }}
-            onNavigate={onNavigate}
-          />
-        ))}
+        {albums.map((album) => {
+          const to = resolve(buildMusicAlbumHref(album.content_id, libraryId));
+          return (
+            <Row
+              key={album.content_id}
+              to={to}
+              active={pathname === pathOf(to)}
+              title={album.title}
+              subtitle={
+                album.artists?.[0]
+                  ? t("web.music.sidebar.albumBy", { artist: album.artists[0] })
+                  : t("web.music.itemType.album")
+              }
+              cover={{ url: album.poster_url, thumbhash: album.poster_thumbhash }}
+              onNavigate={onNavigate}
+            />
+          );
+        })}
       </ul>
     </nav>
   );

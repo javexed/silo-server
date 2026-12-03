@@ -48,13 +48,14 @@ export function MusicMiniBar({
     keepAfterUnmount: true,
   });
 
-  // Starts where the shell's sidebar ends, as the audiobook bar does.
+  // Starts where the shell's sidebar ends, as the audiobook bar does, and
+  // stands on Silo Music's tabs where they are under it.
   return (
     <div
       ref={barRef}
       role="region"
       aria-label={t("web.music.player.regionLabel")}
-      className="bg-background follows-sidebar-collapse fixed end-0 bottom-0 z-40 border-t px-3 pt-2 pb-2 shadow-lg sm:px-6"
+      className="bg-background follows-sidebar-collapse fixed end-0 bottom-[var(--music-bar-bottom,0px)] z-40 border-t px-3 pt-2 pb-2 shadow-lg sm:px-6"
       style={{ insetInlineStart: "var(--app-sidebar-offset, 0px)" }}
     >
       <SeekBar

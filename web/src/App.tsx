@@ -58,6 +58,7 @@ import {
   WatchPlaybackProvider,
 } from "@/playback/WatchPlaybackChrome";
 import { AudiobookPlaybackProvider } from "@/pages/audiobooks/player/audiobookPlaybackContext";
+import { MUSIC_APP_PATH } from "@/lib/music/app";
 import { MusicPlaybackProvider } from "@/pages/music/player/musicPlaybackContext";
 import {
   buildLegacyBrowseCatalogHref,
@@ -107,6 +108,7 @@ const ItemDetail = lazy(importItemDetail);
 const EbookReader = lazy(() => import("@/pages/EbookReader"));
 const PersonDetail = lazy(importPersonDetail);
 const BoxSetPage = lazy(() => import("@/pages/BoxSetPage"));
+const MusicApp = lazy(() => import("@/pages/musicApp/MusicApp"));
 const MusicArtist = lazy(() => import("@/pages/MusicArtist"));
 const MusicLikedSongs = lazy(() => import("@/pages/MusicLikedSongs"));
 const MusicPlaylist = lazy(() => import("@/pages/MusicPlaylist"));
@@ -590,6 +592,15 @@ function AppRoutes() {
                   element={
                     <RequireProfile>
                       <EbookReader />
+                    </RequireProfile>
+                  }
+                />
+                {/* Silo Music: the music-only app, in its own frame. */}
+                <Route
+                  path={`${MUSIC_APP_PATH}/*`}
+                  element={
+                    <RequireProfile>
+                      <MusicApp />
                     </RequireProfile>
                   }
                 />

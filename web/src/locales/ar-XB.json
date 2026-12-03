@@ -139809,6 +139809,306 @@
       "value": "\u200F\u202ECouldn’t load this album’s tracks\u202C"
     }
   ],
+  "web.music.app.backToSilo": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EBack to Silo\u202C"
+    }
+  ],
+  "web.music.app.home.afternoon": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EGood afternoon\u202C"
+    }
+  ],
+  "web.music.app.home.evening": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EGood evening\u202C"
+    }
+  ],
+  "web.music.app.home.morning": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EGood morning\u202C"
+    }
+  ],
+  "web.music.app.home.notPlayedInAWhile": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENot played in a while\u202C"
+    }
+  ],
+  "web.music.app.home.radioForYou": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERadio for you\u202C"
+    }
+  ],
+  "web.music.app.install": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EInstall Silo Music\u202C"
+    }
+  ],
+  "web.music.app.library.choose": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EMusic library\u202C"
+    }
+  ],
+  "web.music.app.library.filter": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFilter your library\u202C"
+    }
+  ],
+  "web.music.app.library.noAlbums": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENo albums yet\u202C"
+    }
+  ],
+  "web.music.app.library.noMatch": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENothing matches \u201C\u202C"
+    },
+    {
+      "type": 1,
+      "value": "filter"
+    },
+    {
+      "type": 0,
+      "value": "\u202E\u201D\u202C"
+    }
+  ],
+  "web.music.app.library.noPlaylists": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENo playlists yet\u202C"
+    }
+  ],
+  "web.music.app.library.noSongs": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENo songs yet\u202C"
+    }
+  ],
+  "web.music.app.library.playlists": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPlaylists\u202C"
+    }
+  ],
+  "web.music.app.library.sections": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ELibrary sections\u202C"
+    }
+  ],
+  "web.music.app.library.songs": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESongs\u202C"
+    }
+  ],
+  "web.music.app.library.sort": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESort\u202C"
+    }
+  ],
+  "web.music.app.library.sortMostPlayed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EMost played\u202C"
+    }
+  ],
+  "web.music.app.library.sortTitle": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EA\u2013Z\u202C"
+    }
+  ],
+  "web.music.app.library.sortYear": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EYear\u202C"
+    }
+  ],
+  "web.music.app.library.type": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EType\u202C"
+    }
+  ],
+  "web.music.app.library.view": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EView\u202C"
+    }
+  ],
+  "web.music.app.library.viewGrid": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EGrid view\u202C"
+    }
+  ],
+  "web.music.app.library.viewList": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EList view\u202C"
+    }
+  ],
+  "web.music.app.name": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESilo Music\u202C"
+    }
+  ],
+  "web.music.app.nav.home": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EHome\u202C"
+    }
+  ],
+  "web.music.app.nav.library": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ELibrary\u202C"
+    }
+  ],
+  "web.music.app.nav.radio": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERadio\u202C"
+    }
+  ],
+  "web.music.app.nav.search": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESearch\u202C"
+    }
+  ],
+  "web.music.app.noLibrary.body": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThis profile has no music library to open.\u202C"
+    }
+  ],
+  "web.music.app.noLibrary.title": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENo music here yet\u202C"
+    }
+  ],
+  "web.music.app.open": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EOpen in Silo Music\u202C"
+    }
+  ],
+  "web.music.app.radio.artistRadio": [
+    {
+      "type": 0,
+      "value": "\u200F"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "\u202E radio\u202C"
+    }
+  ],
+  "web.music.app.radio.artists": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFrom your top artists\u202C"
+    }
+  ],
+  "web.music.app.radio.fromLiked": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFrom your liked songs\u202C"
+    }
+  ],
+  "web.music.app.radio.genreRadio": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EStart \u202C"
+    },
+    {
+      "type": 1,
+      "value": "genre"
+    },
+    {
+      "type": 0,
+      "value": "\u202E radio\u202C"
+    }
+  ],
+  "web.music.app.radio.genres": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EGenres\u202C"
+    }
+  ],
+  "web.music.app.radio.intro": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPick a starting point. Similar music keeps playing.\u202C"
+    }
+  ],
+  "web.music.app.radio.likedRadio": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ELiked songs radio\u202C"
+    }
+  ],
+  "web.music.app.radio.with": [
+    {
+      "type": 0,
+      "value": "\u200F\u202Ewith \u202C"
+    },
+    {
+      "type": 1,
+      "value": "artists"
+    }
+  ],
+  "web.music.app.search.hint": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFind songs, albums and artists in your library.\u202C"
+    }
+  ],
+  "web.music.app.search.label": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESearch music\u202C"
+    }
+  ],
+  "web.music.app.search.noMatch": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENothing found for \u201C\u202C"
+    },
+    {
+      "type": 1,
+      "value": "query"
+    },
+    {
+      "type": 0,
+      "value": "\u202E\u201D\u202C"
+    }
+  ],
+  "web.music.app.search.placeholder": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESongs, albums, artists\u202C"
+    }
+  ],
   "web.music.artist.albumsHeading": [
     {
       "type": 0,
@@ -140339,6 +140639,12 @@
       "value": "\u200F\u202ESimilar music plays when the queue ends\u202C"
     }
   ],
+  "web.music.player.autoplayOn": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EAutoplay on\u202C"
+    }
+  ],
   "web.music.player.autoplaySection": [
     {
       "type": 0,
@@ -140379,6 +140685,12 @@
     {
       "type": 0,
       "value": "\u200F\u202ERadio from\u202C"
+    }
+  ],
+  "web.music.player.lyrics": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ELyrics\u202C"
     }
   ],
   "web.music.player.next": [
@@ -140573,6 +140885,12 @@
     {
       "type": 0,
       "value": "\u200F\u202EShuffle\u202C"
+    }
+  ],
+  "web.music.player.sidePanel": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESide panel\u202C"
     }
   ],
   "web.music.player.startFailed": [

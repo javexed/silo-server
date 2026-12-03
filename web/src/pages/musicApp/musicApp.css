@@ -1,0 +1,57 @@
+/*
+ * Silo Music's frame. The shell marks the root while it is mounted
+ * (MusicAppShell), as the full site's shells do, so that the player's bar,
+ * which is drawn outside it, knows where the sidebar ends and how far to stand
+ * off the bottom: on a phone the app's tabs are under it.
+ */
+
+@layer components {
+  :root[data-music-shell] {
+    --music-app-tabs-height: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+    --music-bar-bottom: var(--music-app-tabs-height);
+  }
+  @media (min-width: 64rem) {
+    :root[data-music-shell] {
+      --app-sidebar-offset: 240px;
+      --music-app-tabs-height: 0px;
+    }
+  }
+
+  .music-app-tabs {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* The page ends above the tabs and the player's bar, whichever reach higher. */
+  .music-app-page {
+    padding-bottom: calc(max(var(--playback-bar-clearance), var(--music-app-tabs-height)) + 1rem);
+  }
+}
+
+@layer components {
+  /* The home's quick picks: two to a row on a phone, as many as fit beyond. */
+  .music-app-quick-picks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  @media (min-width: 40rem) {
+    .music-app-quick-picks {
+      grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+      gap: 0.625rem;
+    }
+  }
+}
+
+@layer components {
+  /* The round tiles of the Radio page. */
+  .music-app-radio-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: 1.5rem 1.25rem;
+  }
+  @media (min-width: 40rem) {
+    .music-app-radio-grid {
+      grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    }
+  }
+}

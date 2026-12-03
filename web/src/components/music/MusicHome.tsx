@@ -1,11 +1,13 @@
-import { useMemo } from "react";
 import { Heart, ListMusic } from "lucide-react";
 
 import { loadErrorDescription } from "@/components/loadErrorDescription";
 import MediaCardArtwork from "@/components/MediaCardArtwork";
 import ArtistCovers from "@/components/music/ArtistCovers";
 import MusicAlbumCard from "@/components/music/MusicAlbumCard";
+import { useMusicHref } from "@/components/music/musicHref";
+import { useMusicJumpTiles, type JumpTile } from "@/components/music/musicJumpTiles";
 import MusicShelf, { SHELF_CARD_CLASS } from "@/components/music/MusicShelf";
+import OpenInMusicAppLink from "@/components/music/OpenInMusicAppLink";
 import PageUnavailable from "@/components/PageUnavailable";
 import ViewTransitionLink from "@/components/ViewTransitionLink";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,31 +16,12 @@ import {
   useMusicTopArtists,
   useRefreshMusicPlays,
 } from "@/hooks/queries/musicAlbums";
-import { buildPlaylistHref, useLikedTracks, useOwnPlaylists } from "@/hooks/queries/musicTracks";
 import { useT } from "@/i18n";
-import {
-  buildMusicAlbumHref,
-  buildMusicAlbumsHref,
-  buildMusicArtistsHref,
-  type MusicAlbum,
-} from "@/lib/music/albums";
+import { buildMusicAlbumsHref, buildMusicArtistsHref, type MusicAlbum } from "@/lib/music/albums";
 import { buildMusicArtistHref } from "@/lib/music/tracks";
 import { cn } from "@/lib/utils";
 
-/** How many tiles Jump back in holds. */
-const JUMP_TILES = 8;
-
-interface JumpTile {
-  key: string;
-  to: string;
-  title: string;
-  subtitle: string;
-  /** When it was last played, or a playlist last changed; orders the tiles. */
-  at: number;
-  cover: { url?: string; thumbhash?: string; icon?: "playlist" | "liked" };
-}
-
-function JumpTileLink({ tile }: { tile: JumpTile }) {
+export function JumpTileLink({ tile }: { tile: JumpTile }) {
   return (
     <ViewTransitionLink
       to={tile.to}
@@ -105,47 +88,13 @@ function AlbumShelf({
  */
 export default function MusicHome({ libraryId }: { libraryId: number }) {
   const t = useT();
+  const resolve = useMusicHref();
   useRefreshMusicPlays();
   const played = useMusicAlbumShelf("played", libraryId);
   const added = useMusicAlbumShelf("added", libraryId);
   const rediscover = useMusicAlbumShelf("rediscover", libraryId);
   const artists = useMusicTopArtists(libraryId);
-  const playlists = useOwnPlaylists();
-  const likedCount = useLikedTracks().data?.length ?? 0;
-
-  const jump = useMemo(() => {
-    const tiles: JumpTile[] = (played.data ?? []).map((album) => ({
-      key: album.album_id,
-      to: buildMusicAlbumHref(album.album_id, libraryId),
-      title: album.title,
-      subtitle: album.artist ?? t("web.music.itemType.album"),
-      at: album.last_played_at ? Date.parse(album.last_played_at) : 0,
-      cover: { url: album.poster_url, thumbhash: album.poster_thumbhash },
-    }));
-    for (const playlist of playlists.data ?? []) {
-      tiles.push({
-        key: playlist.id,
-        to: buildPlaylistHref(playlist.id),
-        title: playlist.name,
-        subtitle: t("web.music.home.playlistTracks", { count: playlist.item_count ?? 0 }),
-        at: Date.parse(playlist.updated_at) || 0,
-        cover: { url: playlist.poster_url, thumbhash: playlist.poster_thumbhash, icon: "playlist" },
-      });
-    }
-    tiles.sort((a, b) => b.at - a.at);
-    const shown = tiles.slice(0, likedCount > 0 ? JUMP_TILES - 1 : JUMP_TILES);
-    if (likedCount > 0) {
-      shown.push({
-        key: "liked",
-        to: "/music/liked",
-        title: t("web.music.liked.title"),
-        subtitle: t("web.music.home.playlistTracks", { count: likedCount }),
-        at: 0,
-        cover: { icon: "liked" },
-      });
-    }
-    return shown;
-  }, [libraryId, likedCount, played.data, playlists.data, t]);
+  const jump = useMusicJumpTiles(libraryId);
 
   const loading = played.isLoading || added.isLoading;
   if (added.isError && !added.data) {
@@ -162,9 +111,12 @@ export default function MusicHome({ libraryId }: { libraryId: number }) {
   const nothingPlayed = !loading && (played.data?.length ?? 0) === 0;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-9 px-4 py-6 sm:px-6 lg:px-10 xl:px-12">
-      <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-        {t("web.music.home.title")}
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+        <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+          {t("web.music.home.title")}
+        </h1>
+        <OpenInMusicAppLink libraryId={libraryId} />
+      </div>
 
       {loading ? (
         <div aria-busy="true" className="grid gap-9">
@@ -226,7 +178,7 @@ export default function MusicHome({ libraryId }: { libraryId: number }) {
               {artists.data.map((artist) => (
                 <li key={artist.person_id} className={SHELF_CARD_CLASS}>
                   <ViewTransitionLink
-                    to={buildMusicArtistHref(artist.person_id, libraryId)}
+                    to={resolve(buildMusicArtistHref(artist.person_id, libraryId))}
                     className="group/artist grid content-start gap-0.5 rounded-xl text-center"
                   >
                     <span className="transition-transform duration-(--duration-fast) group-hover/artist:scale-[1.03]">

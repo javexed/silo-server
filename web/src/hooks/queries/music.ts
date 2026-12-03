@@ -9,7 +9,7 @@ import { fetchCatalogSeasonEpisodes, useCatalogSeriesSeasons } from "./catalogRe
 import { catalogKeys } from "./keys";
 
 export type MusicArtist = components["schemas"]["MusicArtist"];
-export type MusicArtistSort = "name" | "count";
+export type MusicArtistSort = "name" | "count" | "plays";
 
 const ARTISTS_PAGE_SIZE = 60;
 
