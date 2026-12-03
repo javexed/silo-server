@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/Silo-Server/silo-server/internal/models"
 )
 
 func TestMusicAlbumArtist(t *testing.T) {
@@ -75,8 +77,9 @@ func TestGroupMusicAlbumsSplitsFolderByAlbumTag(t *testing.T) {
 		t.Fatalf("got %d albums, want 3: %+v", len(albums), albums)
 	}
 	untagged, first, second := albums[0], albums[1], albums[2]
-	if untagged.Title != "Loose" || len(untagged.Tracks) != 1 {
-		t.Errorf("untagged album = %q with %d tracks, want the folder name with 1", untagged.Title, len(untagged.Tracks))
+	if untagged.Title != "Loose" || len(untagged.Tracks) != 1 || untagged.ReleaseType != models.MusicReleaseLoose {
+		t.Errorf("tracks without an album tag = %q (%q) with %d tracks, want loose tracks under the folder name with 1",
+			untagged.Title, untagged.ReleaseType, len(untagged.Tracks))
 	}
 	if first.Title != "First Album" || first.Artist != "A" {
 		t.Errorf("first album = %q by %q", first.Title, first.Artist)

@@ -509,3 +509,36 @@ func TestMusicRefreshStoresReleaseTypeOfUnchangedAlbum(t *testing.T) {
 		t.Fatalf("a full refresh stored release type %q, want live", got)
 	}
 }
+
+// Tracks whose files name no album are loose tracks, not an album called
+// after their folder: singles filed as "Artist/Non-Album/Title", say. The
+// scan keeps them under one item, as it keeps an album's tracks, and marks
+// the item so that no listing of albums shows it. A file with an album tag
+// in the same folder is an album as before.
+func TestMusicScanMarksTracksWithoutAnAlbumLoose(t *testing.T) {
+	f := newTrackLibraryFixture(t, "music")
+	single := addMusicTrack(t, f, "Artist/Non-Album/Sea of Love.mp3", map[string]string{"artist": "Artist", "title": "Sea of Love"})
+	other := addMusicTrack(t, f, "Artist/Non-Album/Downtown Train.mp3", map[string]string{"artist": "Artist", "title": "Downtown Train", "track": "3"})
+	tagged := addMusicTrack(t, f, "Artist/Non-Album/Stray.mp3", map[string]string{"artist": "Artist", "title": "Stray", "album": "An Album"})
+	requireCounts(t, "scan", f.scanFolder(t), 3, 0, 0, 0)
+
+	releaseType := func(path string) (stored string) {
+		t.Helper()
+		if err := f.pool.QueryRow(context.Background(),
+			`SELECT album_release_type FROM media_items WHERE content_id = $1`, f.fileRow(t, path).contentID).Scan(&stored); err != nil {
+			t.Fatalf("load release type of %s: %v", path, err)
+		}
+		return stored
+	}
+	loose, album := f.fileRow(t, single), f.fileRow(t, tagged)
+	if loose.contentID != f.fileRow(t, other).contentID || loose.contentID == album.contentID || loose.episodeID == "" {
+		t.Fatalf("loose tracks are in items %q and %q, the tagged track in %q; want the two together and apart from the album",
+			loose.contentID, f.fileRow(t, other).contentID, album.contentID)
+	}
+	if got := releaseType(single); got != "loose" {
+		t.Fatalf("the tracks without an album tag have release type %q, want loose", got)
+	}
+	if got := releaseType(tagged); got == "loose" {
+		t.Fatal("the track with an album tag is marked loose")
+	}
+}

@@ -128,8 +128,11 @@ func musicAlbumRootFolder(rootPath string) string {
 }
 
 // groupMusicAlbums splits the files of one album folder into albums by album
-// tag and numbers each album's tracks. Files without an album tag form one
-// album named after the folder. The result is ordered by album key, and
+// tag and numbers each album's tracks. Files without an album tag are loose
+// tracks: singles filed in a folder of their own, or files no one tagged.
+// They form one item named after the folder, which holds them as an album
+// holds its tracks and carries the release type models.MusicReleaseLoose, so
+// that nothing lists it as an album. The result is ordered by album key, and
 // depends only on the files, not on their order.
 func groupMusicAlbums(folderPath string, files []musicTrackFile) []parsedMusicAlbum {
 	byKey := make(map[string][]musicTrackFile)
@@ -157,7 +160,7 @@ func groupMusicAlbums(folderPath string, files []musicTrackFile) []parsedMusicAl
 			Title:       title,
 			Artist:      musicAlbumArtist(group),
 			Year:        musicAlbumYear(group),
-			ReleaseType: musicAlbumReleaseType(group),
+			ReleaseType: musicGroupReleaseType(key, group),
 			Tracks:      numberMusicTracks(group),
 		})
 	}
@@ -226,6 +229,16 @@ func musicAlbumYear(files []musicTrackFile) int {
 		}
 	}
 	return best
+}
+
+// musicGroupReleaseType is the release type of the files of one folder that
+// share the album key: loose for the files without an album tag, whatever
+// their other tags say, else the type the album's files name.
+func musicGroupReleaseType(albumKey string, files []musicTrackFile) string {
+	if albumKey == "" {
+		return models.MusicReleaseLoose
+	}
+	return musicAlbumReleaseType(files)
 }
 
 // musicAlbumReleaseType is the release type most of an album's files name,
