@@ -139989,6 +139989,12 @@
       "value": "\u200F\u202EShuffle all\u202C"
     }
   ],
+  "web.music.artist.singles": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESingles\u202C"
+    }
+  ],
   "web.music.artist.unavailableBody": [
     {
       "type": 0,

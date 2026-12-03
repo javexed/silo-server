@@ -13765,6 +13765,7 @@ export type MessageKey =
   | "web.music.artist.plays"
   | "web.music.artist.popular"
   | "web.music.artist.shuffleAll"
+  | "web.music.artist.singles"
   | "web.music.artist.unavailableBody"
   | "web.music.artist.unavailableTitle"
   | "web.music.artists.albumCount"

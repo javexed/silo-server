@@ -126,6 +126,28 @@ export function useMusicArtistTopTracks(personId: string | undefined, libraryId?
   });
 }
 
+/** An artist's loose tracks: the singles filed without an album, by title. */
+export function useMusicArtistLooseTracks(personId: string | undefined, libraryId?: number) {
+  return useQuery({
+    queryKey: catalogKeys.musicArtistLooseTracks(personId ?? "", libraryId),
+    queryFn: ({ signal }) =>
+      readAllTracks((cursor) =>
+        v2("GET /api/v2/catalog/music-tracks", {
+          query: {
+            artist_id: personId!,
+            library_id: libraryId ? String(libraryId) : undefined,
+            loose: true,
+            limit: PAGE_SIZE,
+            cursor,
+          },
+          signal,
+        }),
+      ),
+    enabled: !!personId,
+    staleTime: 60_000,
+  });
+}
+
 /** Every track of an artist's albums, album by album, as Play and Shuffle queue them. */
 export function fetchMusicArtistTracks(
   personId: string,

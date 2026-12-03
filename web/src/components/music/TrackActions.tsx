@@ -63,7 +63,8 @@ export function TrackMenu({
       onSelect: () => setAdding(true),
     },
   ];
-  if (albumLink) {
+  // A loose track has no album to go to.
+  if (albumLink && !track.loose) {
     items.push({
       key: "album",
       label: t("web.music.track.goToAlbum"),

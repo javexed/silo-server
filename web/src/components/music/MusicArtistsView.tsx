@@ -118,7 +118,9 @@ export default function MusicArtistsView({ libraryId }: { libraryId: number }) {
                     {artist.name}
                   </span>
                   <span className="text-muted-foreground truncate px-0.5 text-xs">
-                    {t("web.music.artists.albumCount", { count: artist.album_count })}
+                    {artist.album_count > 0
+                      ? t("web.music.artists.albumCount", { count: artist.album_count })
+                      : t("web.music.artist.singles")}
                   </span>
                 </ViewTransitionLink>
               </li>

@@ -236,7 +236,9 @@ export default function MusicHome({ libraryId }: { libraryId: number }) {
                       {artist.name}
                     </span>
                     <span className="text-muted-foreground truncate text-xs">
-                      {t("web.music.artists.albumCount", { count: artist.album_count })}
+                      {artist.album_count > 0
+                        ? t("web.music.artists.albumCount", { count: artist.album_count })
+                        : t("web.music.artist.singles")}
                     </span>
                   </ViewTransitionLink>
                 </li>

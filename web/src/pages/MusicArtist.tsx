@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { isNotFoundProblem } from "@/api/v2/request";
 import MusicCoverPlaceholder from "@/components/music/MusicCoverPlaceholder";
+import MusicTrackList from "@/components/music/MusicTrackList";
 import { loadErrorDescription } from "@/components/loadErrorDescription";
 import MusicAlbumCard from "@/components/music/MusicAlbumCard";
 import PlayingBars from "@/components/music/PlayingBars";
@@ -17,6 +18,7 @@ import { useMusicArtist } from "@/hooks/queries/music";
 import {
   fetchMusicArtistTracks,
   useMusicArtistAlbums,
+  useMusicArtistLooseTracks,
   useMusicArtistTopTracks,
   useRefreshMusicPlays,
 } from "@/hooks/queries/musicAlbums";
@@ -34,6 +36,8 @@ import {
   buildMusicArtistHref,
   playableTracks,
   randomTrackIndex,
+  trackAlbumTitle,
+  trackCoverTitle,
   type MusicTrack,
 } from "@/lib/music/tracks";
 import { cn } from "@/lib/utils";
@@ -71,6 +75,8 @@ export default function MusicArtist() {
   const artist = notFound ? undefined : cachedArtist;
   const albums = useMusicArtistAlbums(artist ? id : undefined, libraryId);
   const popular = useMusicArtistTopTracks(artist ? id : undefined, libraryId);
+  // The artist's loose tracks: singles filed without an album.
+  const singles = useMusicArtistLooseTracks(artist ? id : undefined, libraryId);
   const [pickedGroup, setPickedGroup] = useState<DiscographyGroup | null>(null);
   const [queueing, setQueueing] = useState<"play" | "shuffle" | null>(null);
 
@@ -154,7 +160,15 @@ export default function MusicArtist() {
     own.length > 0 ? t("web.music.artist.albumsInLibrary", { count: own.length }) : "",
     plays > 0 ? t("web.music.artist.plays", { count: plays }) : "",
   ].filter(Boolean);
-  const nothingToPlay = albums.isSuccess && own.length === 0;
+  const hasSingles = (singles.data?.length ?? 0) > 0;
+  const nothingToPlay = albums.isSuccess && own.length === 0 && singles.isSuccess && !hasSingles;
+  const singlesQueue = playableTracks(singles.data ?? []);
+  const playSingle = (track: MusicTrack) => {
+    const index = singlesQueue.findIndex((entry) => entry.contentId === track.contentId);
+    if (index >= 0) music?.playTracks(singlesQueue, index, { source });
+  };
+  // An artist the library has only singles of has no discography to show.
+  const onlySingles = albums.isSuccess && albums.data.length === 0 && hasSingles;
 
   return (
     <div>
@@ -260,7 +274,7 @@ export default function MusicArtist() {
                             className="h-full w-full object-cover"
                           />
                         ) : (
-                          <MusicCoverPlaceholder title={track.albumTitle} />
+                          <MusicCoverPlaceholder title={trackCoverTitle(track)} />
                         )}
                       </span>
                       <span className="grid min-w-0 gap-0.5">
@@ -271,7 +285,7 @@ export default function MusicArtist() {
                           {track.title}
                         </span>
                         <span dir="auto" className="text-muted-foreground truncate text-xs">
-                          {track.albumTitle}
+                          {trackAlbumTitle(track) || t("web.music.artist.singles")}
                         </span>
                       </span>
                       <span className="text-muted-foreground text-xs whitespace-nowrap">
@@ -291,74 +305,91 @@ export default function MusicArtist() {
           </section>
         )}
 
-        <section aria-labelledby="music-artist-discography" className="grid gap-4">
-          <h2
-            id="music-artist-discography"
-            className="font-display text-xl font-bold tracking-tight"
-          >
-            {t("web.music.artist.discography")}
-          </h2>
-          {albums.isError && !albums.data ? (
-            <PageUnavailable
-              title={t("web.music.artist.albumsLoadFailed")}
-              description={loadErrorDescription(albums.error)}
-              onRetry={() => void albums.refetch()}
-              retrying={albums.isFetching}
-            />
-          ) : !albums.data ? (
-            <div
-              aria-busy="true"
-              className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-5"
+        {!onlySingles && (
+          <section aria-labelledby="music-artist-discography" className="grid gap-4">
+            <h2
+              id="music-artist-discography"
+              className="font-display text-xl font-bold tracking-tight"
             >
-              {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="aspect-square rounded-lg" />
-              ))}
-            </div>
-          ) : !group ? (
-            <p className="text-muted-foreground py-6 text-sm">{t("web.music.artist.noAlbums")}</p>
-          ) : (
-            <>
-              <div className="flex flex-wrap gap-2">
-                {offered.map((entry) => (
-                  <button
-                    key={entry}
-                    type="button"
-                    aria-pressed={entry === group}
-                    onClick={() => setPickedGroup(entry)}
-                    className={cn(
-                      "flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors",
-                      entry === group
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-surface-raised text-foreground hover:bg-muted",
-                    )}
-                  >
-                    {t(GROUP_LABELS[entry])}
-                    <span className={entry === group ? "opacity-70" : "text-muted-foreground"}>
-                      {numberText(groups[entry].length)}
-                    </span>
-                  </button>
+              {t("web.music.artist.discography")}
+            </h2>
+            {albums.isError && !albums.data ? (
+              <PageUnavailable
+                title={t("web.music.artist.albumsLoadFailed")}
+                description={loadErrorDescription(albums.error)}
+                onRetry={() => void albums.refetch()}
+                retrying={albums.isFetching}
+              />
+            ) : !albums.data ? (
+              <div
+                aria-busy="true"
+                className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-5"
+              >
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <Skeleton key={i} className="aspect-square rounded-lg" />
                 ))}
               </div>
-              <ul className="grid list-none grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-5 gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
-                {groups[group].map((album) => (
-                  <li key={album.album_id} className="min-w-0">
-                    <MusicAlbumCard
-                      album={album}
-                      libraryId={libraryId}
-                      subtitle={
-                        group === "appearsOn"
-                          ? album.artist
-                          : album.year
-                            ? numberText(album.year)
-                            : ""
-                      }
-                    />
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </section>
+            ) : !group ? (
+              <p className="text-muted-foreground py-6 text-sm">{t("web.music.artist.noAlbums")}</p>
+            ) : (
+              <>
+                <div className="flex flex-wrap gap-2">
+                  {offered.map((entry) => (
+                    <button
+                      key={entry}
+                      type="button"
+                      aria-pressed={entry === group}
+                      onClick={() => setPickedGroup(entry)}
+                      className={cn(
+                        "flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors",
+                        entry === group
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-surface-raised text-foreground hover:bg-muted",
+                      )}
+                    >
+                      {t(GROUP_LABELS[entry])}
+                      <span className={entry === group ? "opacity-70" : "text-muted-foreground"}>
+                        {numberText(groups[entry].length)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <ul className="grid list-none grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-5 gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
+                  {groups[group].map((album) => (
+                    <li key={album.album_id} className="min-w-0">
+                      <MusicAlbumCard
+                        album={album}
+                        libraryId={libraryId}
+                        subtitle={
+                          group === "appearsOn"
+                            ? album.artist
+                            : album.year
+                              ? numberText(album.year)
+                              : ""
+                        }
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+        )}
+
+        {hasSingles && (
+          <section aria-labelledby="music-artist-singles" className="grid max-w-4xl gap-3">
+            <h2 id="music-artist-singles" className="font-display text-xl font-bold tracking-tight">
+              {t("web.music.artist.singles")}
+            </h2>
+            <MusicTrackList
+              tracks={singles.data ?? []}
+              label={t("web.music.artist.singles")}
+              currentTrackId={music?.currentTrack?.contentId}
+              playing={Boolean(music?.playing)}
+              onPlay={playSingle}
+            />
+          </section>
+        )}
       </div>
     </div>
   );

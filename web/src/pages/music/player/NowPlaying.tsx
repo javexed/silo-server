@@ -6,7 +6,7 @@ import { TrackLikeButton, TrackMenu } from "@/components/music/TrackActions";
 import ViewTransitionLink from "@/components/ViewTransitionLink";
 import { numberText, useT, type MessageKey } from "@/i18n";
 import { buildItemHref } from "@/lib/mediaNavigation";
-import type { MusicTrack } from "@/lib/music/tracks";
+import { trackCoverTitle, type MusicTrack } from "@/lib/music/tracks";
 import { musicTintStyle } from "@/lib/music/tint";
 import { cn } from "@/lib/utils";
 import { SeekBar } from "@/player/components/SeekBar";
@@ -87,7 +87,7 @@ export function NowPlaying({ track, playback, queue, onCollapse }: NowPlayingPro
       role="region"
       aria-label={t("web.music.player.nowPlaying")}
       className="music-now-playing fixed inset-0 z-50 flex flex-col overflow-y-auto"
-      style={musicTintStyle(track.posterThumbhash, track.albumTitle)}
+      style={musicTintStyle(track.posterThumbhash, trackCoverTitle(track))}
     >
       <div className="sticky top-0 z-10 grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 px-4 py-3 backdrop-blur-md sm:px-6">
         <button
@@ -124,7 +124,7 @@ export function NowPlaying({ track, playback, queue, onCollapse }: NowPlayingPro
             {track.posterUrl ? (
               <img src={track.posterUrl} alt="" className="h-full w-full object-cover" />
             ) : (
-              <MusicCoverPlaceholder title={track.albumTitle} />
+              <MusicCoverPlaceholder title={trackCoverTitle(track)} />
             )}
           </div>
 
@@ -141,7 +141,7 @@ export function NowPlaying({ track, playback, queue, onCollapse }: NowPlayingPro
                   {track.artist}
                 </p>
               )}
-              {source?.kind !== "album" && (
+              {source?.kind !== "album" && !track.loose && (
                 <p className="truncate text-sm">
                   <ViewTransitionLink
                     to={buildItemHref({ contentId: track.albumId, libraryId: track.libraryId })}

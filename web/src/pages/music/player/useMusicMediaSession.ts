@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { MusicTrack } from "@/lib/music/tracks";
+import { trackAlbumTitle, type MusicTrack } from "@/lib/music/tracks";
 import type { MusicPlayback } from "./useMusicPlayback";
 
 /** What a headset's or lock screen's seek buttons move by when the system names no amount. */
@@ -67,7 +67,7 @@ export function useMusicMediaSession(track: MusicTrack | null, playback: MusicPl
     navigator.mediaSession.metadata = new MediaMetadata({
       title: track.title,
       artist: track.artist ?? "",
-      album: track.albumTitle,
+      album: trackAlbumTitle(track),
       // The system fetches artwork itself, outside the page, so the URL is absolute.
       artwork: track.posterUrl
         ? [{ src: new URL(track.posterUrl, window.location.href).href }]

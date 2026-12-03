@@ -19,6 +19,25 @@ export interface MusicTrack {
   durationSeconds: number;
   posterUrl?: string;
   posterThumbhash?: string;
+  /**
+   * The track was filed without an album. `albumId` and `albumTitle` then name
+   * the item that holds its folder's loose tracks, which is no album to show.
+   */
+  loose?: boolean;
+}
+
+/** The album a track is shown with; none for a loose track. */
+export function trackAlbumTitle(track: MusicTrack): string {
+  return track.loose ? "" : track.albumTitle;
+}
+
+/**
+ * What a track's placeholder cover is drawn from when its album has no art:
+ * the album's title, or for a loose track its artist, so that an artist's
+ * singles look alike and not like every other artist's.
+ */
+export function trackCoverTitle(track: MusicTrack): string {
+  return track.loose ? (track.artist ?? track.title) : track.albumTitle;
 }
 
 /** The tracks of one disc, in track order. */
@@ -108,6 +127,7 @@ export function musicTrackFromV2(track: components["schemas"]["MusicTrack"]): Mu
     durationSeconds: track.duration_seconds ?? 0,
     posterUrl: track.poster_url || undefined,
     posterThumbhash: track.poster_thumbhash || undefined,
+    loose: track.loose || undefined,
   };
 }
 

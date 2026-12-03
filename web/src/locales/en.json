@@ -133277,6 +133277,12 @@
       "value": "Shuffle all"
     }
   ],
+  "web.music.artist.singles": [
+    {
+      "type": 0,
+      "value": "Singles"
+    }
+  ],
   "web.music.artist.unavailableBody": [
     {
       "type": 0,

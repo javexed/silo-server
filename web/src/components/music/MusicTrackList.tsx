@@ -15,7 +15,7 @@ import MusicCoverPlaceholder from "@/components/music/MusicCoverPlaceholder";
 import { TrackLikeButton, TrackMenu } from "@/components/music/TrackActions";
 import { useGripDragSensors, useMotionSafeSortable } from "@/hooks/useSortableList";
 import { useT } from "@/i18n";
-import type { MusicTrack } from "@/lib/music/tracks";
+import { trackAlbumTitle, trackCoverTitle, type MusicTrack } from "@/lib/music/tracks";
 import { cn } from "@/lib/utils";
 import { formatTime } from "@/player/utils/formatTime";
 
@@ -205,7 +205,7 @@ function TrackRow({
               className="h-full w-full object-cover"
             />
           ) : (
-            <MusicCoverPlaceholder title={track.albumTitle} />
+            <MusicCoverPlaceholder title={trackCoverTitle(track)} />
           )}
           {current && playing && (
             <span className="absolute inset-0 flex items-center justify-center bg-black/55">
@@ -227,7 +227,7 @@ function TrackRow({
           )}
         </span>
         <span dir="auto" className="text-muted-foreground truncate text-xs max-md:hidden">
-          {track.albumTitle}
+          {trackAlbumTitle(track)}
         </span>
         <span dir="ltr" className="text-muted-foreground text-xs tabular-nums">
           {track.durationSeconds > 0 ? formatTime(track.durationSeconds) : ""}
