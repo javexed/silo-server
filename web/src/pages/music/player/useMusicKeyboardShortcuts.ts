@@ -11,6 +11,11 @@ interface MusicKeyboardShortcutsOptions {
   expanded: boolean;
   onToggleExpanded: () => void;
   onCollapse: () => void;
+  /**
+   * In Silo Music the player is the app: ←/→ seek on every page,
+   * Shift+←/→ change track, and L likes the track playing.
+   */
+  app?: { onToggleLike: () => void };
 }
 
 /**
@@ -24,6 +29,8 @@ interface MusicKeyboardShortcutsOptions {
  *
  *   ←/→ seek · ↑/↓ volume · Esc collapse
  *
+ * In Silo Music, on every page: ←/→ seek · Shift+←/→ previous/next · L like.
+ *
  * Inert while a video watch session exists: the video player owns these keys.
  */
 export function useMusicKeyboardShortcuts({
@@ -31,6 +38,7 @@ export function useMusicKeyboardShortcuts({
   expanded,
   onToggleExpanded,
   onCollapse,
+  app,
 }: MusicKeyboardShortcutsOptions) {
   // Outside the provider (tests) the watch context is null, not an error.
   const watch = useContext(WatchPlaybackControllerContext);
@@ -58,7 +66,27 @@ export function useMusicKeyboardShortcuts({
         return;
       }
 
-      if (e.key.startsWith("Arrow") && !expanded) return;
+      const sideways = e.key === "ArrowLeft" || e.key === "ArrowRight";
+      if (e.key.startsWith("Arrow") && !expanded && !(app && sideways)) return;
+      // A focused slider, tab or menu item moves by the same keys.
+      if (
+        sideways &&
+        !expanded &&
+        target.closest("[role='slider'], [role='tab'], [role='menuitem'], [role='radio']")
+      ) {
+        return;
+      }
+      if (app && e.shiftKey && sideways) {
+        e.preventDefault();
+        if (e.key === "ArrowLeft") previous();
+        else next();
+        return;
+      }
+      if (app && (e.key === "l" || e.key === "L")) {
+        e.preventDefault();
+        app.onToggleLike();
+        return;
+      }
 
       switch (e.key) {
         case " ":
@@ -117,6 +145,7 @@ export function useMusicKeyboardShortcuts({
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [
+    app,
     expanded,
     muted,
     next,

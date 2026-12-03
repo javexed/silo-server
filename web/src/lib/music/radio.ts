@@ -14,7 +14,7 @@ const MAX_EXCLUDED = 2000;
 const MAX_SKIPPED = 200;
 
 export interface MusicRadioRequest {
-  seed: MusicRadioSeed | { kind: "tracks"; trackIds: string[] };
+  seed: MusicRadioSeed;
   libraryId?: number;
   /** Everything queued, in play order. */
   queued: readonly string[];
@@ -34,6 +34,8 @@ function seedBody(seed: MusicRadioRequest["seed"]) {
       return { album_id: seed.albumId };
     case "artist":
       return { artist_id: seed.artistId };
+    case "genre":
+      return { genre: seed.genre };
   }
 }
 

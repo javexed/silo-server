@@ -55,6 +55,11 @@ export interface UseMusicPlaybackOptions {
   onRestart: () => void;
   /** The server stopped playback. */
   onStopRequested: () => void;
+  /**
+   * The queue was brought back from the last visit at this start: stand at
+   * `seconds` into the track without a session until the listener plays.
+   */
+  restored?: { startCount: number; seconds: number };
 }
 
 export interface MusicPlayback {
@@ -109,6 +114,7 @@ export function useMusicPlayback({
   onPrevious,
   onRestart,
   onStopRequested,
+  restored,
 }: UseMusicPlaybackOptions): MusicPlayback {
   const config = usePlayerConfig();
   // The probe the video and audiobook players use; its audio codecs are
@@ -143,12 +149,15 @@ export function useMusicPlayback({
   // Whether the listener wants sound: true until they pause. A track that
   // loads plays only while it is, so a pause survives a track change that was
   // not theirs and a seek that reloads the stream.
-  const wantPlayingRef = useRef(true);
-  const [wantsPlaying, setWantsPlaying] = useState(true);
+  // A queue brought back stands silent; read once, when the player mounts.
+  const restoredRef = useRef(restored ?? null);
+  const wantPlayingRef = useRef(!restored);
+  const [wantsPlaying, setWantsPlaying] = useState(!restored);
   const setWant = useCallback((want: boolean) => {
     wantPlayingRef.current = want;
     setWantsPlaying(want);
   }, []);
+  const startedCountRef = useRef(startCount);
   // Set when the track stopped with nothing to follow it, or failed to start:
   // the element holds no playable source, and Play starts the track again.
   const idleRef = useRef(false);
@@ -231,6 +240,22 @@ export function useMusicPlayback({
   // Start the current track's session, or take the one started ahead of it.
   useEffect(() => {
     if (!track || !capabilitiesSettled) return;
+    if (restoredRef.current?.startCount === startCount) {
+      // Brought back from the last visit: no session, and so no stream slot
+      // held, until Play or a seek starts the track where it stood.
+      startPositionRef.current = restoredRef.current.seconds;
+      idleRef.current = true;
+      setPosition(restoredRef.current.seconds);
+      return;
+    }
+    // A new start is the listener's (a track picked, Next, a queue loaded) or
+    // follows a track that played out: either way the track plays, also after
+    // a pause or in a queue brought back silent. A seek that reloads the
+    // stream is the same start, and keeps a pause.
+    if (startedCountRef.current !== startCount) {
+      startedCountRef.current = startCount;
+      setWant(true);
+    }
 
     let canceled = false;
     let started: TrackSession | null = null;
@@ -310,6 +335,7 @@ export function useMusicPlayback({
     reportSession,
     seekRestart,
     setPosition,
+    setWant,
     startCount,
     startSession,
     stopSession,
@@ -556,6 +582,7 @@ export function useMusicPlayback({
       // A converted stream is anchored where it started, and a stopped track
       // has no stream: start the track again at the target.
       if (idleRef.current) setWant(true);
+      restoredRef.current = null;
       startPositionRef.current = target;
       setSeekRestart((count) => count + 1);
     },
@@ -565,6 +592,7 @@ export function useMusicPlayback({
   const play = useCallback((): Promise<void> => {
     setWant(true);
     if (idleRef.current) {
+      restoredRef.current = null;
       callbacksRef.current.onRestart();
       return Promise.resolve();
     }

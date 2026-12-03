@@ -4,9 +4,11 @@ import {
   Suspense,
   useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useReducer,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -22,6 +24,7 @@ import { loadErrorDescription } from "@/components/loadErrorDescription";
 import { LocalErrorBoundary } from "@/components/LocalErrorBoundary";
 import { useCurrentProfile } from "@/hooks/useCurrentProfile";
 import { useT } from "@/i18n";
+import { fetchMusicTracksById } from "@/hooks/queries/musicTracks";
 import { fetchMusicRadio } from "@/lib/music/radio";
 import type { MusicTrack } from "@/lib/music/tracks";
 import { useAudiobookPlaybackController } from "@/pages/audiobooks/player/audiobookPlaybackContext";
@@ -35,6 +38,7 @@ import {
   type MusicQueueSource,
   type MusicRadioSeed,
 } from "./musicQueue";
+import { clearMusicQueue, loadMusicQueue, refreshMusicQueue } from "./musicQueueStore";
 
 const MusicPlayer = lazy(() => import("./MusicPlayer"));
 
@@ -61,6 +65,11 @@ export interface MusicPlaybackControllerValue {
   startRadio: (radio: MusicRadioStart) => void;
   togglePlay: () => void;
   stopPlayback: () => void;
+  /**
+   * Bring back the queue the profile left in this browser, standing where it
+   * was, silent until played. Does nothing while something is queued.
+   */
+  restoreQueue: () => void;
 }
 
 /** What a radio is started from, and how the player names it. */
@@ -118,7 +127,40 @@ export function MusicPlaybackProvider({ children }: { children: ReactNode }) {
     dispatch({ type: "clear" });
   }
 
-  const stopPlayback = useCallback(() => dispatch({ type: "clear" }), []);
+  // Closing the player is the listener's: the kept queue goes with it. A
+  // queue dropped for another profile or a book stays kept for its profile.
+  const stopPlayback = useCallback(() => {
+    clearMusicQueue(queueProfileId);
+    dispatch({ type: "clear" });
+  }, [queueProfileId]);
+
+  const queued = queue.tracks.length > 0;
+  const profileRef = useRef(profileId);
+  useEffect(() => {
+    profileRef.current = profileId;
+  });
+  const restoreQueue = useCallback(() => {
+    if (queued || audiobookActive) return;
+    const kept = loadMusicQueue(profileId);
+    if (!kept) return;
+    // The tracks as they are now: covers are signed for hours, and a file
+    // may have gone. Unreachable, the queue comes back as it was kept.
+    void fetchMusicTracksById(kept.queue.tracks.map((track) => track.contentId))
+      .then(
+        (tracks) =>
+          refreshMusicQueue(kept.queue, new Map(tracks.map((track) => [track.contentId, track]))),
+        () => kept.queue,
+      )
+      .then((restored) => {
+        if (profileRef.current !== profileId) return;
+        if (!restored) {
+          clearMusicQueue(profileId);
+          return;
+        }
+        setQueueProfileId(profileId);
+        dispatch({ type: "restore", queue: restored, seconds: kept.seconds });
+      });
+  }, [audiobookActive, profileId, queued]);
 
   const stopAudiobook = audiobookPlayback?.stopPlayback;
   const playTracks = useCallback(
@@ -214,8 +256,19 @@ export function MusicPlaybackProvider({ children }: { children: ReactNode }) {
       startRadio,
       togglePlay,
       stopPlayback,
+      restoreQueue,
     }),
-    [active, addToQueue, playTracks, playing, startRadio, stopPlayback, togglePlay, track],
+    [
+      active,
+      addToQueue,
+      playTracks,
+      playing,
+      restoreQueue,
+      startRadio,
+      stopPlayback,
+      togglePlay,
+      track,
+    ],
   );
 
   return (

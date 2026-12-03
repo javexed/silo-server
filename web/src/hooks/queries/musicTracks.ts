@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { toast } from "sonner";
 
@@ -36,6 +36,21 @@ export async function readAllTracks(
     for (const track of page.items) tracks.push(musicTrackFromV2(track));
     cursor = page.page?.has_more ? page.page.next_cursor : undefined;
   } while (cursor);
+  return tracks;
+}
+
+/** The server takes at most this many track ids in one read. */
+const TRACK_IDS_BATCH = 100;
+
+/** The named tracks as the server has them now; the ones it no longer shows are left out. */
+export async function fetchMusicTracksById(ids: readonly string[]): Promise<MusicTrack[]> {
+  const tracks: MusicTrack[] = [];
+  for (let start = 0; start < ids.length; start += TRACK_IDS_BATCH) {
+    const page = await v2("GET /api/v2/catalog/music-tracks", {
+      query: { track_ids: ids.slice(start, start + TRACK_IDS_BATCH), limit: TRACK_IDS_BATCH },
+    });
+    for (const track of page.items) tracks.push(musicTrackFromV2(track));
+  }
   return tracks;
 }
 
@@ -111,6 +126,42 @@ export function useMusicTrackSearch(search: string, { enabled = true } = {}) {
         signal,
       }).then((page) => page.items.map(musicTrackFromV2)),
     enabled: enabled && q !== "",
+    staleTime: 60_000,
+  });
+}
+
+/** How many songs the app's library reads at a time. */
+const LIBRARY_TRACKS_PAGE_SIZE = 100;
+
+/**
+ * The songs of a music library a page at a time, by title: all of them, or
+ * the singles filed without an album. With `search`, the songs whose title
+ * matches, closest first.
+ */
+export function useMusicLibraryTracks(
+  libraryId: number,
+  view: "songs" | "singles",
+  search: string,
+  { enabled = true } = {},
+) {
+  const q = search.trim();
+  return useInfiniteQuery({
+    queryKey: catalogKeys.musicLibraryTracks(libraryId, view, q),
+    queryFn: ({ pageParam, signal }: { pageParam: string; signal: AbortSignal }) =>
+      v2("GET /api/v2/catalog/music-tracks", {
+        query: {
+          library_id: String(libraryId),
+          loose: view === "singles" ? true : undefined,
+          q: q || undefined,
+          limit: LIBRARY_TRACKS_PAGE_SIZE,
+          cursor: pageParam || undefined,
+        },
+        signal,
+      }),
+    initialPageParam: "",
+    getNextPageParam: (lastPage) =>
+      lastPage.page?.has_more && lastPage.page.next_cursor ? lastPage.page.next_cursor : undefined,
+    enabled: enabled && libraryId > 0,
     staleTime: 60_000,
   });
 }

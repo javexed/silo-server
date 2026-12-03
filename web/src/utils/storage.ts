@@ -28,6 +28,11 @@ const STORAGE_KEYS = {
   IMAGE_CAPABILITIES: "silo-image-capabilities",
   WEB_PUSH_OWNER: "silo-web-push-owner",
   MUSIC_AUTOPLAY_OFF: "silo-music-autoplay-off",
+  MUSIC_QUEUE: "silo-music-queue",
+  MUSIC_QUEUE_POSITION: "silo-music-queue-position",
+  MUSIC_APP_ROUTE: "silo-music-app-route",
+  MUSIC_APP_LIBRARY: "silo-music-app-library",
+  MUSIC_APP_LIBRARY_VIEW: "silo-music-app-library-view",
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];

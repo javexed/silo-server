@@ -93,6 +93,13 @@ export const catalogKeys = {
     ["catalog", "musicPlays", "artistTracks", personId, libraryId ?? "all"] as const,
   /** The acting profile's favorite tracks, newest first. */
   likedTracks: () => ["catalog", "musicTracks", "liked"] as const,
+  musicLibraryAlbums: (libraryId: number, sort: string, releaseType: string, search: string) =>
+    ["catalog", "musicPlays", "libraryAlbums", libraryId, sort, releaseType, search] as const,
+  musicLibraryTracks: (libraryId: number, view: string, search: string) =>
+    ["catalog", "musicTracks", "library", libraryId, view, search] as const,
+  musicRadioArtists: (libraryId: number) =>
+    ["catalog", "musicPlays", "radioArtists", libraryId] as const,
+  musicGenres: (libraryId: number) => ["catalog", "musicGenres", libraryId] as const,
   musicTrackSearch: (search: string) => ["catalog", "musicTracks", "search", search] as const,
   itemEpisodes: (id: string, libraryId?: number) =>
     ["catalog", "items", id, "episodes", libraryId ?? "default"] as const,

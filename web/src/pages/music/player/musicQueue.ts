@@ -3,13 +3,17 @@ import type { MusicTrack } from "@/lib/music/tracks";
 export type MusicRepeat = "off" | "all" | "one";
 
 /**
- * What a radio grows from: a track, an album or an artist. A queue started as
+ * What a radio grows from: a track, an album, an artist, a genre or a set of
+ * tracks. A queue started as
  * a radio keeps it, and is extended with similar tracks before it runs out.
  */
 export type MusicRadioSeed =
   | { kind: "track"; trackId: string }
   | { kind: "album"; albumId: string }
-  | { kind: "artist"; artistId: string };
+  | { kind: "artist"; artistId: string }
+  | { kind: "genre"; genre: string }
+  /** A set of tracks, as a radio from the profile's liked songs has. */
+  | { kind: "tracks"; trackIds: string[] };
 
 /** What a queue was started from: the album, playlist or artist the player names. */
 export interface MusicQueueSource {
@@ -45,7 +49,19 @@ export interface MusicQueueState {
    * the queue ended) changes nothing else, so the player restarts on this.
    */
   startCount: number;
+  /**
+   * Set on a queue brought back from the last visit: the start it was brought
+   * back at and the position in the track it stood at. The player stands
+   * there, silent, until the listener plays.
+   */
+  restored?: { startCount: number; seconds: number };
 }
+
+/** A queue as it is kept between visits: what the listener would find again. */
+export type MusicQueueSnapshot = Pick<
+  MusicQueueState,
+  "tracks" | "order" | "position" | "shuffle" | "repeat" | "source" | "radio"
+>;
 
 export type MusicQueueAction =
   /** Replace the queue and start at `startIndex`, an index into `tracks`. */
@@ -76,6 +92,8 @@ export type MusicQueueAction =
   | { type: "restart" }
   | { type: "toggleShuffle"; random?: () => number }
   | { type: "cycleRepeat" }
+  /** Bring back a kept queue, standing `seconds` into its track; only into an empty queue. */
+  | { type: "restore"; queue: MusicQueueSnapshot; seconds: number }
   | { type: "clear" };
 
 /** What the player's views need of the queue. */
@@ -243,6 +261,17 @@ export function musicQueueReducer(
     }
     case "cycleRepeat":
       return { ...state, repeat: REPEAT_CYCLE[state.repeat] };
+    case "restore": {
+      const { queue } = action;
+      if (state.tracks.length > 0 || queue.order[queue.position] === undefined) return state;
+      const startCount = state.startCount + 1;
+      return {
+        ...queue,
+        ended: false,
+        startCount,
+        restored: { startCount, seconds: Math.max(0, action.seconds) },
+      };
+    }
     case "clear":
       return { ...EMPTY_MUSIC_QUEUE, repeat: state.repeat };
   }

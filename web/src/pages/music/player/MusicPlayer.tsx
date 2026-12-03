@@ -1,4 +1,16 @@
-import { useContext, useEffect, useRef, useState, type Dispatch } from "react";
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+} from "react";
+import { useLocation } from "react-router";
+import { useLikedTrackIds, useToggleTrackLike } from "@/hooks/queries/musicTracks";
+import { MusicHrefContext } from "@/components/music/musicHref";
+import { isMusicAppPath, toMusicAppHref } from "@/lib/music/app";
 import { WatchPlaybackControllerContext } from "@/playback/watchPlaybackContext";
 import { MusicMiniBar } from "./MusicMiniBar";
 import {
@@ -11,10 +23,14 @@ import {
 } from "./musicQueue";
 import { EARLY_SKIP_SECONDS, setMusicAutoplay } from "@/lib/music/radio";
 import { NowPlaying } from "./NowPlaying";
+import { useKeptMusicQueue } from "./useKeptMusicQueue";
 import { useMusicKeyboardShortcuts } from "./useMusicKeyboardShortcuts";
 import { useMusicMediaSession } from "./useMusicMediaSession";
 import { useMusicPlayback } from "./useMusicPlayback";
 import { useMusicRadio } from "./useMusicRadio";
+
+/** The player is drawn outside the pages' frame, so it says itself where its links lead. */
+const sameHref = (href: string) => href;
 
 export interface MusicPlayerControls {
   togglePlay: () => void;
@@ -63,6 +79,13 @@ export default function MusicPlayer({
     onPrevious: () => dispatch({ type: "previous" }),
     onRestart: () => dispatch({ type: "restart" }),
     onStopRequested: onClose,
+    restored: queue.restored,
+  });
+  useKeptMusicQueue({
+    queue,
+    profileId,
+    playing: playback.playing,
+    currentTime: playback.currentTime,
   });
   const [mode, setMode] = useState<"mini" | "now-playing">("mini");
   // The bar unmounts while the now-playing view is open, so once the view has
@@ -70,12 +93,26 @@ export default function MusicPlayer({
   const [hasExpanded, setHasExpanded] = useState(false);
   if (mode === "now-playing" && !hasExpanded) setHasExpanded(true);
 
+  // In Silo Music the keys reach further; see useMusicKeyboardShortcuts.
+  const inApp = isMusicAppPath(useLocation().pathname);
+  const liked = useLikedTrackIds();
+  const { mutate: toggleLike } = useToggleTrackLike();
+  const likeRef = useRef(() => {});
+  useEffect(() => {
+    likeRef.current = () => {
+      if (track) toggleLike({ track, liked: !liked.has(track.contentId) });
+    };
+  });
+  const onToggleLike = useCallback(() => likeRef.current(), []);
+  const appKeys = useMemo(() => (inApp ? { onToggleLike } : undefined), [inApp, onToggleLike]);
+
   useMusicMediaSession(track, playback);
   useMusicKeyboardShortcuts({
     playback,
     expanded: mode === "now-playing",
     onToggleExpanded: () => setMode((m) => (m === "mini" ? "now-playing" : "mini")),
     onCollapse: () => setMode("mini"),
+    app: appKeys,
   });
 
   // A video that starts takes the sound.
@@ -107,7 +144,7 @@ export default function MusicPlayer({
   };
 
   return (
-    <>
+    <MusicHrefContext.Provider value={inApp ? toMusicAppHref : sameHref}>
       <audio
         ref={audioRef}
         src={playback.streamUrl || undefined}
@@ -133,6 +170,6 @@ export default function MusicPlayer({
           onCollapse={() => setMode("mini")}
         />
       )}
-    </>
+    </MusicHrefContext.Provider>
   );
 }
