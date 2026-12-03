@@ -755,6 +755,30 @@ viewer has no playable file for is listed without those three. It lists:
 artist. Alone, it lists them as an artist's whole catalog plays: album by
 album, oldest album first, in disc and track order.
 
+### Loose tracks
+
+A track whose file names no album in its tags is a loose track: a single filed
+in a folder of its own, as a tagger that files singletons under
+`Artist/Non-Album/Title` leaves it, or a file nobody tagged. A scan keeps the
+loose tracks of one folder under one item, as it keeps an album's tracks, so
+they have a library, an album artist and a place in playback, favorites,
+playlists and history like any track. That item is not an album and is listed
+as none: `listMusicAlbums`, `listCatalogItems` and `queryCatalogItems`, title
+search, section rows and an artist's `album_count` all leave it out, and it is
+on nobody's discography or appears-on list.
+
+`listMusicTracks` marks such a track `loose`. Its `album_id` then names the
+item that holds the folder's loose tracks and `album_title` the folder; a
+client shows neither as an album. `loose=true` keeps only loose tracks, and
+with `artist_id` lists an artist's singles. An artist the library has only
+loose tracks of is listed by `listMusicArtists` with `album_count` 0.
+`music_loose_tracks` on `getCatalogSearchCapabilities` reports this.
+
+A file is loose by its tags alone, whatever its folder is called: every file
+of a folder that has no album tag, whether or not other files there have one.
+An existing library gets the mark when a folder is indexed again or on a full
+`refreshLibraryMetadata`; an ordinary scan does not read an unchanged folder.
+
 `library_id` keeps the tracks of albums in one library. A track is visible
 when its album is. `music_tracks` on `getCatalogSearchCapabilities` reports
 the operation. A playlist's tracks have the same shape; see the

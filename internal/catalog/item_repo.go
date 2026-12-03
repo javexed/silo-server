@@ -2351,6 +2351,8 @@ func appendSearchScopeFilters(itemTypes []string, filter AccessFilter, condition
 	appendListedLibraryAccessConditions("mi.content_id", filter, conditions, args, argIdx)
 
 	applyAccessFilter("mi", AccessFilter{MaturityLimits: filter.MaturityLimits, ExcludedMediaTypes: filter.ExcludedMediaTypes}, conditions, args, argIdx)
+	// Loose music tracks are found as tracks, not through the item that holds them.
+	*conditions = append(*conditions, notLooseTracksSQL("mi"))
 
 	// Manga chapters (type='ebook' rows linked into a manga series) are internal
 	// sub-units and must never surface as standalone search results.

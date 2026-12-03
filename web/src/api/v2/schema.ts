@@ -30075,6 +30075,8 @@ export interface components {
        * @description Oldest ranking sessions expire when this retention bound is exceeded
        */
       max_sessions_per_account?: number;
+      /** @description Music tracks whose files name no album are kept out of every listing of albums and titles; listMusicTracks marks them loose and lists them with loose=true */
+      music_loose_tracks?: boolean;
       /** @description listMusicAlbums pages the albums of music libraries with each album's release type and the acting profile's plays, an artist's discography by artist_id, and the albums the profile played by sort; listMusicArtists accepts sort=plays, and listMusicTracks artist_id and sort=-plays */
       music_plays?: boolean;
       /** @description listCatalogItems and queryCatalogItems accept type=music (the albums of music libraries), and listPeople accepts it as media_scope, where it finds album artists */
@@ -36147,7 +36149,7 @@ export interface components {
     MusicArtist: {
       /**
        * Format: int64
-       * @description The artist's albums in the library that the viewer may see
+       * @description The artist's albums in the library that the viewer may see; 0 for an artist the library has only loose tracks of
        * @example 4
        */
       album_count: number;
@@ -36218,6 +36220,8 @@ export interface components {
        * @example 3
        */
       library_id?: string;
+      /** @description true for a track whose file names no album. album_id is then the item that holds its folder's loose tracks, which no listing shows, and album_title the folder's name: a client shows neither as an album */
+      loose?: boolean;
       /**
        * Format: int64
        * @description With sort=-plays: the acting profile's plays of the track
@@ -124004,6 +124008,8 @@ export interface operations {
         limit?: number;
         /** @description Width in device pixels the client draws logo_url at. Overrides image_size for logos */
         logo_width?: number;
+        /** @description true keeps the loose tracks: those whose file names no album. With artist_id, an artist's singles that belong to no album */
+        loose?: boolean;
         /** @description Width in device pixels the client draws a cast or crew photo_url at. Overrides image_size for headshots */
         photo_width?: number;
         /** @description Width in device pixels the client draws poster_url at. Overrides image_size for posters: the narrowest cached size at least this wide, else the original */

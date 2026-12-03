@@ -51,6 +51,8 @@ type MusicTracksQuery struct {
 	// artist. MusicTracksAll then lists them album by album, oldest album
 	// first, in disc and track order.
 	ArtistID int64
+	// Loose keeps only the loose tracks: those filed without an album.
+	Loose bool
 	// TrackIDs, when not nil, keeps only these tracks.
 	TrackIDs []string
 	Limit    int
@@ -88,6 +90,10 @@ type MusicTrack struct {
 	// PlayCount is the profile's plays of the track; read by
 	// MusicTracksPlayed only.
 	PlayCount int
+	// Loose is true for a track filed without an album. AlbumID then names
+	// the item that holds the loose tracks of its folder, and AlbumTitle the
+	// folder: neither is an album to show.
+	Loose bool
 }
 
 // MusicTracksResult is one page of tracks.
@@ -121,7 +127,7 @@ func ListMusicTracks(ctx context.Context, pool *pgxpool.Pool, q MusicTracksQuery
 	page, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (trackRow, error) {
 		var r trackRow
 		err := row.Scan(&r.ID, &r.Title, &r.Artist, &r.AlbumID, &r.AlbumTitle, &r.LibraryID, &r.DiscNumber, &r.TrackNumber,
-			&r.FileID, &r.DurationSeconds, &r.PosterPath, &r.PosterThumbhash, &r.PlayCount, &r.Rank, &r.Key)
+			&r.FileID, &r.DurationSeconds, &r.PosterPath, &r.PosterThumbhash, &r.PlayCount, &r.Loose, &r.Rank, &r.Key)
 		return r, err
 	})
 	if err != nil {
@@ -250,6 +256,9 @@ func buildMusicTracksSQL(q MusicTracksQuery, filter AccessFilter) (query string,
 			"EXISTS (SELECT 1 FROM item_people ip_by WHERE ip_by.content_id = mi.content_id AND ip_by.kind = $2 AND ip_by.person_id = $%d)",
 			bind(q.ArtistID)))
 	}
+	if q.Loose {
+		conditions = append(conditions, "NOT "+notLooseTracksSQL("mi"))
+	}
 	if q.TrackIDs != nil {
 		conditions = append(conditions, fmt.Sprintf("e.content_id = ANY($%d::text[])", bind(q.TrackIDs)))
 	}
@@ -289,6 +298,7 @@ func buildMusicTracksSQL(q MusicTracksQuery, filter AccessFilter) (query string,
 				COALESCE(mi.poster_path, '') AS poster_path,
 				COALESCE(mi.poster_thumbhash, '') AS poster_thumbhash,
 				%s AS play_count,
+				NOT `+notLooseTracksSQL("mi")+` AS loose,
 				%s AS sort_rank,
 				%s AS sort_key
 			FROM episodes e
@@ -312,7 +322,7 @@ func buildMusicTracksSQL(q MusicTracksQuery, filter AccessFilter) (query string,
 			WHERE %s
 		)
 		SELECT track_id, title, artist, album_id, album_title, library_id, season_number, episode_number,
-		       file_id, duration_seconds, poster_path, poster_thumbhash, play_count, sort_rank, sort_key
+		       file_id, duration_seconds, poster_path, poster_thumbhash, play_count, loose, sort_rank, sort_key
 		FROM tracks
 		%s
 		ORDER BY sort_rank, sort_key, track_id

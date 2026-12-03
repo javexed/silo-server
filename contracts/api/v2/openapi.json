@@ -35472,6 +35472,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "music_loose_tracks": {
+            "description": "Music tracks whose files name no album are kept out of every listing of albums and titles; listMusicTracks marks them loose and lists them with loose=true",
+            "type": "boolean"
+          },
           "music_plays": {
             "description": "listMusicAlbums pages the albums of music libraries with each album's release type and the acting profile's plays, an artist's discography by artist_id, and the albums the profile played by sort; listMusicArtists accepts sort=plays, and listMusicTracks artist_id and sort=-plays",
             "type": "boolean"
@@ -50098,7 +50102,7 @@
         "additionalProperties": false,
         "properties": {
           "album_count": {
-            "description": "The artist's albums in the library that the viewer may see",
+            "description": "The artist's albums in the library that the viewer may see; 0 for an artist the library has only loose tracks of",
             "examples": [
               4
             ],
@@ -50235,6 +50239,10 @@
             ],
             "minLength": 1,
             "type": "string"
+          },
+          "loose": {
+            "description": "true for a track whose file names no album. album_id is then the item that holds its folder's loose tracks, which no listing shows, and album_title the folder's name: a client shows neither as an album",
+            "type": "boolean"
           },
           "play_count": {
             "description": "With sort=-plays: the acting profile's plays of the track",
@@ -190217,6 +190225,16 @@
               ],
               "minLength": 1,
               "type": "string"
+            }
+          },
+          {
+            "description": "true keeps the loose tracks: those whose file names no album. With artist_id, an artist's singles that belong to no album",
+            "explode": false,
+            "in": "query",
+            "name": "loose",
+            "schema": {
+              "description": "true keeps the loose tracks: those whose file names no album. With artist_id, an artist's singles that belong to no album",
+              "type": "boolean"
             }
           },
           {

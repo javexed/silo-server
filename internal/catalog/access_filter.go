@@ -143,6 +143,18 @@ func applyAccessFilter(alias string, filter AccessFilter, conditions *[]string, 
 	applyAccessFilterKeyed(alias, alias+".content_id", filter, conditions, args, argIdx)
 }
 
+// notLooseTracksSQL is true for every media_items row at alias but the items
+// that hold a folder's loose music tracks (models.MusicReleaseLoose). Such an
+// item is not a title. The listings of titles leave it out with this
+// predicate: catalog queries over media_items, title search, and the rows
+// that go through ApplySectionAccessFilter. Reads that reach an item by its
+// ID, and the music track listings, do not apply it, so the tracks stay
+// playable, searchable and listed wherever tracks are. alias must name
+// media_items itself, not a relation built from a list of its columns.
+func notLooseTracksSQL(alias string) string {
+	return alias + ".album_release_type <> '" + models.MusicReleaseLoose + "'"
+}
+
 // applyEpisodeRelationAccessFilter is applyAccessFilter for rows of
 // episodeCatalogBaseRelation, whose content_id is the episode's and whose
 // ratings are its series': an episode passes through its series' allowance
@@ -372,9 +384,12 @@ func appendEpisodeParentLibraryAccessByEpisodeID(episodeIDExpr string, filter Ac
 	appendEpisodeParentLibraryAccess(episodeParentSeriesIDExpr(episodeIDExpr), filter, conditions, args, argIdx)
 }
 
-// ApplySectionAccessFilter applies non-library access constraints to section queries.
+// ApplySectionAccessFilter applies non-library access constraints to section
+// queries over media_items at alias, and keeps the items that hold loose music
+// tracks out of them: a row of titles never shows one.
 func ApplySectionAccessFilter(alias string, filter AccessFilter, conditions *[]string, args *[]any, argIdx *int) {
 	applyAccessFilter(alias, filter, conditions, args, argIdx)
+	*conditions = append(*conditions, notLooseTracksSQL(alias))
 }
 
 // FileAllowedByAccess reports whether a media file fits within the viewer's

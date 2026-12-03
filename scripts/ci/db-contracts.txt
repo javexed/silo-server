@@ -149,6 +149,10 @@
 # tracks by plays; another profile's plays and a hidden library stay out.
 ./internal/catalog TestMusicPlaysDB
 
+# Loose music tracks are in no listing of albums and in no album count, and
+# stay listed, found and counted as tracks.
+./internal/catalog TestMusicLooseTracksDB
+
 # Music tracks: a title search's matches and order, a profile's favorite
 # tracks, cursor pages, and library access.
 ./internal/catalog TestMusicTracksDB

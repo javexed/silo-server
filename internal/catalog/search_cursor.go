@@ -612,11 +612,13 @@ func (r *ItemRepository) searchCandidatesExecutor(def QueryDefinition, access Ac
 		if episode && len(conditions) > 1 {
 			conditions[len(conditions)-1] = strings.Replace(conditions[len(conditions)-1], "ece.episode_id IN (", "mi.content_id IN (", 1)
 		}
-		condition := strings.Join(conditions, " AND ")
 		relation := catalogBaseRelationForScope("")
 		if episode {
 			relation = episodeCatalogBaseRelation
+		} else {
+			conditions = append(conditions, notLooseTracksSQL("mi"))
 		}
+		condition := strings.Join(conditions, " AND ")
 		branches = append(branches, "SELECT "+qualifiedItemColumns("mi")+", mi.last_air_date_at, mi."+latestAvailableAirDateColumn+", mi."+latestEpisodeAddedColumn+", mi.content_rating_age FROM "+relation+" WHERE "+condition)
 	}
 	executor := &QueryExecutor{Pool: r.pool, BaseRelationSQL: "(" + strings.Join(branches, " UNION ALL ") + ") mi"}

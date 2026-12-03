@@ -24,6 +24,7 @@ type MusicTracksInput struct {
 	Favorite  bool   `query:"favorite" doc:"true lists the acting profile's favorite tracks, newest favorite first. Not combined with q. A key whose scopes lack watch:read receives 403"`
 	LibraryID ID     `query:"library_id" doc:"Keeps the tracks of albums in this music library" example:"3"`
 	ArtistID  ID     `query:"artist_id" doc:"A person id. Keeps the tracks of albums credited to this album artist. Without q, favorite or sort they come album by album, oldest album first, in disc and track order" example:"812"`
+	Loose     bool   `query:"loose" doc:"true keeps the loose tracks: those whose file names no album. With artist_id, an artist's singles that belong to no album"`
 	Sort      string `query:"sort" enum:"-plays" doc:"-plays keeps the tracks the acting profile played and orders them by its plays, most first; each carries play_count. Not combined with q or favorite. A key whose scopes lack watch:read receives 403"`
 	ArtworkQuery
 	LimitParam
@@ -46,6 +47,7 @@ type MusicTrack struct {
 	PosterURL       string `json:"poster_url,omitempty" format:"uri-reference" doc:"The album's cover, presigned and short-lived"`
 	PosterThumbhash string `json:"poster_thumbhash,omitempty"`
 	PlayCount       int    `json:"play_count,omitempty" doc:"With sort=-plays: the acting profile's plays of the track" example:"23"`
+	Loose           bool   `json:"loose,omitempty" doc:"true for a track whose file names no album. album_id is then the item that holds its folder's loose tracks, which no listing shows, and album_title the folder's name: a client shows neither as an album"`
 }
 
 // MusicTrackCollection is one page of music tracks.
@@ -173,7 +175,7 @@ func musicTrackOf(v handlers.MusicTrackView) MusicTrack {
 	track := MusicTrack{
 		TrackID: ID(v.ID), Title: v.Title, Artist: v.Artist, AlbumID: ID(v.AlbumID), AlbumTitle: v.AlbumTitle,
 		DiscNumber: v.DiscNumber, TrackNumber: v.TrackNumber, DurationSeconds: v.DurationSeconds,
-		PosterURL: v.PosterURL, PosterThumbhash: v.PosterThumbhash, PlayCount: v.PlayCount,
+		PosterURL: v.PosterURL, PosterThumbhash: v.PosterThumbhash, PlayCount: v.PlayCount, Loose: v.Loose,
 	}
 	if v.FileID > 0 {
 		track.FileID = IDFromInt(v.FileID)
@@ -245,7 +247,7 @@ func (reg *Registry) listMusicTracks(ctx context.Context, cursors *Cursors, in *
 	if p != nil {
 		return nil, p
 	}
-	query := catalogpkg.MusicTracksQuery{Search: strings.TrimSpace(in.Q), Limit: in.Limit}
+	query := catalogpkg.MusicTracksQuery{Search: strings.TrimSpace(in.Q), Limit: in.Limit, Loose: in.Loose}
 	// An artist's tracks come album by album; every track comes by title.
 	sort := "title"
 	if in.ArtistID != "" {
@@ -277,7 +279,7 @@ func (reg *Registry) listMusicTracks(ctx context.Context, cursors *Cursors, in *
 		query.LibraryID = libraryID
 	}
 	scope := reg.musicTracksScope(ctx, opListMusicTracks, viewer.ProfileID,
-		"q="+query.Search+"&library_id="+strconv.Itoa(query.LibraryID)+"&artist_id="+strconv.FormatInt(query.ArtistID, 10), sort, in.ArtworkQuery, in.Limit)
+		"q="+query.Search+"&library_id="+strconv.Itoa(query.LibraryID)+"&artist_id="+strconv.FormatInt(query.ArtistID, 10)+"&loose="+strconv.FormatBool(query.Loose), sort, in.ArtworkQuery, in.Limit)
 	return reg.musicTracksPage(ctx, cursors, scope, in.Cursor, viewer, query, "query.library_id")
 }
 

@@ -550,6 +550,10 @@ func (e *QueryExecutor) buildPreviewPagePlan(
 	} else {
 		applyAccessFilter("mi", access, &conditions, &args, &argIdx)
 	}
+	if baseRelation == mediaItemsBaseRelation {
+		// A relation given by the caller has decided what it lists.
+		conditions = append(conditions, notLooseTracksSQL("mi"))
+	}
 
 	if e.SnapshotAt != nil {
 		conditions = append(conditions, fmt.Sprintf("mi.created_at <= $%d", argIdx))

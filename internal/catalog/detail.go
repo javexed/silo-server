@@ -3207,7 +3207,9 @@ func appendLibraryAudiobookAccessConditions(
 		*args = append(*args, filter.DisabledLibraryIDs)
 		*argIdx = *argIdx + 1
 	}
-	ApplySectionAccessFilter(alias, AccessFilter{MaturityLimits: filter.MaturityLimits}, conditions, args, argIdx)
+	// Not ApplySectionAccessFilter: a music listing decides for itself whether
+	// loose tracks belong in it.
+	applyAccessFilter(alias, AccessFilter{MaturityLimits: filter.MaturityLimits}, conditions, args, argIdx)
 	return true
 }
 

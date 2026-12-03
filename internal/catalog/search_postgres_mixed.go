@@ -38,6 +38,7 @@ func (r *ItemRepository) GetSearchItemsByIDsWithAccess(
 		MaturityLimits:     filter.MaturityLimits,
 		ExcludedMediaTypes: filter.ExcludedMediaTypes,
 	}, &mediaConditions, &args, &argIdx)
+	mediaConditions = append(mediaConditions, notLooseTracksSQL("hydrated_mi"))
 
 	episodeConditions := []string{"mi.content_id = ANY($1)"}
 	appendEpisodeLibrarySearchAccess(
@@ -166,7 +167,7 @@ func (r *ItemRepository) buildMixedSearchCursorSQL(parsed parsedSearchQuery, ite
 			MaturityLimits:     filter.MaturityLimits,
 			ExcludedMediaTypes: filter.ExcludedMediaTypes,
 		}, &mediaConditions, &args, &argIdx)
-		mediaConditions = append(mediaConditions, MangaChapterExclusionWhere("mi"))
+		mediaConditions = append(mediaConditions, MangaChapterExclusionWhere("mi"), notLooseTracksSQL("mi"))
 	}
 
 	var episodeLibraries, episodePolicy []string

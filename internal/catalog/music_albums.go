@@ -258,7 +258,8 @@ func buildMusicAlbumsSQL(q MusicAlbumsQuery, filter AccessFilter) (query string,
 		argIdx++
 		return argIdx - 1
 	}
-	conditions := []string{"mi.type = $1"}
+	// Loose tracks are not an album.
+	conditions := []string{"mi.type = $1", notLooseTracksSQL("mi")}
 	if !appendLibraryAudiobookAccessConditions("mi", 0, filter, &conditions, &args, &argIdx) {
 		return "", nil, limit, false
 	}

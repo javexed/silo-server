@@ -51,8 +51,9 @@ type MusicArtistCursor struct {
 // MusicArtist is an album artist of a music library with the albums the
 // viewer may see.
 type MusicArtist struct {
-	PersonID   int64
-	Name       string
+	PersonID int64
+	Name     string
+	// AlbumCount is 0 for an artist the library has only loose tracks of.
 	AlbumCount int
 	// PosterPaths holds up to four raw album cover paths, in album title
 	// order; the API layer presigns them.
@@ -203,9 +204,9 @@ func buildMusicArtistsSQL(q MusicArtistsQuery, filter AccessFilter) (query strin
 				p.id AS person_id,
 				BTRIM(p.name) AS name,
 				LOWER(BTRIM(p.name)) AS name_key,
-				COUNT(*)::int AS album_count,
+				(COUNT(*) FILTER (WHERE `+notLooseTracksSQL("mi")+`))::int AS album_count,
 				COALESCE((array_agg(mi.poster_path ORDER BY COALESCE(NULLIF(mi.sort_title, ''), mi.title), mi.content_id)
-					FILTER (WHERE NULLIF(mi.poster_path, '') IS NOT NULL))[1:4], '{}'::text[]) AS poster_paths,
+					FILTER (WHERE NULLIF(mi.poster_path, '') IS NOT NULL AND `+notLooseTracksSQL("mi")+`))[1:4], '{}'::text[]) AS poster_paths,
 				%s AS play_count
 			FROM media_items mi
 			JOIN media_item_libraries mil ON mil.content_id = mi.content_id

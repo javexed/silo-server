@@ -170,3 +170,61 @@ func TestMusicPlaysDB(t *testing.T) {
 	expectTitles(t, "an artist's tracks, album by album", tracks, []string{
 		"Clap Hands", "Rain Dogs", "Time", "Downtown Train", "16 Shells", "Red Shoes", "Underground", "Cold Cold Ground", "Rain Dogs Reprise"})
 }
+
+// TestMusicLooseTracksDB checks loose tracks against real rows. Tracks filed
+// without an album are held by an item that no listing of albums shows: not
+// an artist's discography, not the albums a profile played, not the artist's
+// album count. The tracks stay: marked loose, found by title, counted in the
+// artist's plays and listed alone on request. Set SILO_TEST_DATABASE_URL to a
+// migrated disposable database.
+func TestMusicLooseTracksDB(t *testing.T) {
+	f := newMusicTracksFixture(t)
+	pool, viewer := f.pool, f.viewer
+	ctx := t.Context()
+	waits := seedMusicPlays(t, f)
+	titles := func(q MusicAlbumsQuery) []string {
+		t.Helper()
+		result, err := ListMusicAlbums(ctx, pool, q, viewer)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := make([]string, 0, len(result.Albums))
+		for _, album := range result.Albums {
+			out = append(out, album.Title)
+		}
+		return out
+	}
+	discography := titles(MusicAlbumsQuery{ArtistID: waits})
+
+	batchEquivExec(t, pool, `INSERT INTO media_items (content_id, type, title, sort_title, album_release_type) VALUES ($1, 'music_album', 'Non-Album', 'Non-Album', 'loose')`, f.id("loose"))
+	batchEquivExec(t, pool, `INSERT INTO media_item_libraries (content_id, media_folder_id) VALUES ($1, $2)`, f.id("loose"), f.library)
+	batchEquivExec(t, pool, `INSERT INTO item_people (id, content_id, person_id, kind) VALUES ($1, $2, $3, 10)`, time.Now().UnixNano(), f.id("loose"), waits)
+	batchEquivExec(t, pool, `INSERT INTO episodes (content_id, series_id, season_number, episode_number, title, artist) VALUES ($1, $2, 1, 1, 'Sea of Love', '')`,
+		f.id("sea"), f.id("loose"))
+	batchEquivExec(t, pool, `INSERT INTO episode_libraries (episode_id, media_folder_id) VALUES ($1, $2)`, f.id("sea"), f.library)
+	batchEquivExec(t, pool, `INSERT INTO user_watch_history (id, user_id, profile_id, media_item_id, watched_at, completed, source)
+		VALUES ($1, $2, 'p1', $3, now() - interval '100 days', true, 'playback')`, f.id("sea-play"), f.userID, f.id("sea"))
+
+	expectTitles(t, "discography beside loose tracks", titles(MusicAlbumsQuery{ArtistID: waits, Plays: true}), discography)
+	expectTitles(t, "played albums beside loose tracks", titles(MusicAlbumsQuery{Sort: MusicAlbumsByPlays, IdleFor: 56 * 24 * time.Hour}), []string{"Rain Dogs"})
+
+	loose, looseTracks := f.titles(t, MusicTracksQuery{ArtistID: waits, Loose: true}, viewer)
+	expectTitles(t, "an artist's loose tracks", loose, []string{"Sea of Love"})
+	if track := looseTracks.Tracks[0]; !track.Loose || track.Artist != "Tom Waits" {
+		t.Fatalf("a loose track: got loose = %v by %q, want a loose track by Tom Waits", track.Loose, track.Artist)
+	}
+	if found, all := f.titles(t, MusicTracksQuery{Search: "sea of"}, viewer); len(found) != 1 || !all.Tracks[0].Loose {
+		t.Fatalf("a loose track is found by title: got %v", found)
+	}
+	played, _ := f.titles(t, MusicTracksQuery{Source: MusicTracksPlayed, ArtistID: waits}, viewer)
+	expectTitles(t, "an artist's most played tracks", played, []string{"Clap Hands", "Downtown Train", "Rain Dogs", "Sea of Love"})
+
+	// The play of the loose track counts for the artist; its item is no album.
+	artists, err := ListMusicArtists(ctx, pool, MusicArtistsQuery{LibraryID: f.library, Sort: MusicArtistSortPlays}, viewer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(artists.Artists) != 1 || artists.Artists[0].PlayCount != 5 || artists.Artists[0].AlbumCount != 4 {
+		t.Fatalf("artists by plays: got %+v, want Tom Waits alone with 5 plays and 4 albums", artists.Artists)
+	}
+}

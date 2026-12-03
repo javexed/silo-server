@@ -297,7 +297,7 @@ type AudiobookGroupCollectionOutput struct {
 type MusicArtist struct {
 	PersonID   ID       `json:"person_id" doc:"The artist as a person. listCatalogItems with source=person and this person_id lists the artist's albums" example:"812"`
 	Name       string   `json:"name" doc:"The album artist the albums are filed under; Various Artists for compilations" example:"Tom Waits"`
-	AlbumCount int      `json:"album_count" doc:"The artist's albums in the library that the viewer may see" example:"4"`
+	AlbumCount int      `json:"album_count" doc:"The artist's albums in the library that the viewer may see; 0 for an artist the library has only loose tracks of" example:"4"`
 	PosterURLs []string `json:"poster_urls" format:"uri-reference" doc:"Up to four presigned album covers for a stack, in album title order; empty, never null"`
 	PlayCount  int      `json:"play_count,omitempty" doc:"With sort=plays: the acting profile's plays of tracks on the artist's albums" example:"41"`
 }
