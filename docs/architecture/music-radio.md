@@ -34,11 +34,16 @@ the top of that file.
 | In a genre skipped early this session | −1.5 | `skipped_track_ids` |
 | Random | 0 to 1.0 | so the same seeds vary |
 
-Never answered: the seeds themselves, `exclude_track_ids`, a track without a
-file the viewer can play, and a track this profile played in the last three
+A seed is tracks, an album, an artist or a genre. For an artist or a genre the
+seeds are up to 200 of its tracks, picked at random.
+
+Never answered: seed tracks and the tracks of a seed album (they were just
+heard), `exclude_track_ids`, a track without a file the viewer can play, and a track this profile played in the last three
 hours. The answer is ordered by score, except that no artist has more than two
 tracks in a row, counting `after_track_ids`, or more than a fifth of one
-answer. Access is the viewer's: libraries, maturity limits and playback
+answer. An artist's radio and a genre's play their own tracks under the same
+limits, so the artist a radio is named after is heard in it without filling
+it. Access is the viewer's: libraries, maturity limits and playback
 quality apply as in `listMusicTracks`. Loose tracks take part like any other.
 
 When fewer tracks resemble the seeds than were asked for (untagged files in a

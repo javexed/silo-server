@@ -34,6 +34,8 @@ const (
 	// MusicAlbumsByPlays lists the albums the profile played, the most played
 	// first.
 	MusicAlbumsByPlays
+	// MusicAlbumsByTitle lists albums by title.
+	MusicAlbumsByTitle
 )
 
 // MusicAlbumsQuery selects one page of music albums. The viewer's account and
@@ -47,6 +49,12 @@ type MusicAlbumsQuery struct {
 	// first or not, and the albums of other album artists that have a track
 	// by the person.
 	ArtistID int64
+	// ReleaseType, when set, keeps the albums of that release type: one of
+	// the models.MusicRelease values a listing answers.
+	ReleaseType string
+	// Search keeps the albums whose title or album artist has it, ignoring
+	// case.
+	Search string
 	// Plays reads the profile's plays of each album. The two played sorts
 	// read them whatever it says.
 	Plays bool
@@ -192,6 +200,8 @@ func musicAlbumSortSQL(sort MusicAlbumSort) (rank, key string) {
 		return "-(EXTRACT(EPOCH FROM pl.last_played_at) * 1000000)::bigint", musicAlbumTitleKeySQL
 	case MusicAlbumsByPlays:
 		return "-pl.play_count::bigint", musicAlbumTitleKeySQL
+	case MusicAlbumsByTitle:
+		return "0::bigint", musicAlbumTitleKeySQL
 	case MusicAlbumsByYear:
 	}
 	return "(CASE WHEN COALESCE(mi.year, 0) > 0 THEN mi.year ELSE 100000 END)::bigint", musicAlbumTitleKeySQL
@@ -199,7 +209,8 @@ func musicAlbumSortSQL(sort MusicAlbumSort) (rank, key string) {
 
 // musicAlbumsSQL is the albums page query. Its verbs are, in order: the
 // appears-on, play count and last-played expressions, the sort rank and key,
-// the plays join, the conditions, the seek clause and the limit's placeholder.
+// the plays join, the conditions, the conditions over the albums read (the
+// release type and the seek) and the limit's placeholder.
 // $1 to $5 are the item type, the album artist kind, the single and album
 // release types and the most tracks of an untagged single.
 const musicAlbumsSQL = `
@@ -298,11 +309,27 @@ func buildMusicAlbumsSQL(q MusicAlbumsQuery, filter AccessFilter) (query string,
 		}
 	}
 
+	if search := strings.TrimSpace(q.Search); search != "" {
+		// The album artist is the lateral join the page query reads.
+		pattern := bind("%" + escapeLikeLiteral(search) + "%")
+		conditions = append(conditions, fmt.Sprintf(
+			"(mi.title ILIKE $%[1]d OR COALESCE(album_artist.name, '') ILIKE $%[1]d)", pattern))
+	}
+
 	rank, key := musicAlbumSortSQL(q.Sort)
-	seek := ""
+	// The release type is worked out from the tracks read, so it and the
+	// seek filter the albums once they are.
+	var outer []string
+	if q.ReleaseType != "" {
+		outer = append(outer, fmt.Sprintf("release_type = $%d", bind(q.ReleaseType)))
+	}
 	if q.After != nil {
-		seek = fmt.Sprintf("WHERE (sort_rank, sort_key, album_id) > ($%d::bigint, $%d::text, $%d::text)",
-			bind(q.After.Rank), bind(q.After.Key), bind(q.After.AlbumID))
+		outer = append(outer, fmt.Sprintf("(sort_rank, sort_key, album_id) > ($%d::bigint, $%d::text, $%d::text)",
+			bind(q.After.Rank), bind(q.After.Key), bind(q.After.AlbumID)))
+	}
+	seek := ""
+	if len(outer) > 0 {
+		seek = "WHERE " + strings.Join(outer, " AND ")
 	}
 
 	query = fmt.Sprintf(musicAlbumsSQL,

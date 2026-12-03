@@ -3,7 +3,9 @@ package apiv2
 import (
 	"context"
 	"net/http"
+	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	catalogpkg "github.com/Silo-Server/silo-server/internal/catalog"
@@ -22,14 +24,17 @@ const (
 	musicAlbumSortAdded  = "-added"
 	musicAlbumSortPlayed = "-played"
 	musicAlbumSortPlays  = "-plays"
+	musicAlbumSortTitle  = "title"
 )
 
 // MusicAlbumsInput is the listMusicAlbums query.
 type MusicAlbumsInput struct {
-	LibraryID ID     `query:"library_id" doc:"Keeps the albums of this music library" example:"3"`
-	ArtistID  ID     `query:"artist_id" doc:"A person id. Keeps the albums credited to this album artist, and the albums of other album artists that have a track whose artist is this person's name; those carry appears_on" example:"812"`
-	Sort      string `query:"sort" enum:"year,-added,-played,-plays" doc:"year (default) orders by release year, oldest first, albums without a year last; -added by when the album was cataloged, newest first; -played keeps the albums the acting profile played and orders them by its last play, latest first; -plays keeps the same albums and orders them by its plays, most first. A key whose scopes lack watch:read receives 403 for -played and -plays"`
-	IdleDays  int    `query:"idle_days" minimum:"1" maximum:"3650" doc:"With -played or -plays, keeps the albums the profile last played at least this many days ago" example:"56"`
+	LibraryID   ID     `query:"library_id" doc:"Keeps the albums of this music library" example:"3"`
+	ArtistID    ID     `query:"artist_id" doc:"A person id. Keeps the albums credited to this album artist, and the albums of other album artists that have a track whose artist is this person's name; those carry appears_on" example:"812"`
+	Sort        string `query:"sort" enum:"year,title,-added,-played,-plays" doc:"year (default) orders by release year, oldest first, albums without a year last; title by title; -added by when the album was cataloged, newest first; -played keeps the albums the acting profile played and orders them by its last play, latest first; -plays keeps the same albums and orders them by its plays, most first. A key whose scopes lack watch:read receives 403 for -played and -plays"`
+	ReleaseType string `query:"release_type" enum:"album,live,compilation,single" doc:"Keeps the albums of this release type, as release_type answers it" example:"live"`
+	Q           string `query:"q" maxLength:"200" doc:"Keeps the albums whose title or album artist has this text, ignoring case"`
+	IdleDays    int    `query:"idle_days" minimum:"1" maximum:"3650" doc:"With -played or -plays, keeps the albums the profile last played at least this many days ago" example:"56"`
 	ArtworkQuery
 	LimitParam
 	Cursor string `query:"cursor" doc:"Opaque cursor from page.next_cursor"`
@@ -78,8 +83,10 @@ func (reg *Registry) listMusicAlbums(ctx context.Context, cursors *Cursors, in *
 	}
 	// A profile's plays are watch state, as its favorites are.
 	playsAllowed := favoriteTracksAllowed(ctx)
-	query := catalogpkg.MusicAlbumsQuery{Limit: in.Limit, Plays: playsAllowed}
+	query := catalogpkg.MusicAlbumsQuery{Limit: in.Limit, Plays: playsAllowed, ReleaseType: in.ReleaseType, Search: strings.TrimSpace(in.Q)}
 	switch in.Sort {
+	case musicAlbumSortTitle:
+		query.Sort = catalogpkg.MusicAlbumsByTitle
 	case musicAlbumSortAdded:
 		query.Sort = catalogpkg.MusicAlbumsByAdded
 	case musicAlbumSortPlayed:
@@ -116,7 +123,7 @@ func (reg *Registry) listMusicAlbums(ctx context.Context, cursors *Cursors, in *
 		OperationID: opListMusicAlbums,
 		Security:    strconv.Itoa(claimsFrom(ctx).UserID) + "/" + viewer.ProfileID + "/" + viewerScopeDigest(ctx),
 		Filter: "library_id=" + strconv.Itoa(query.LibraryID) + "&artist_id=" + strconv.FormatInt(query.ArtistID, 10) +
-			"&idle_days=" + strconv.Itoa(in.IdleDays) + "&image_size=" + in.ImageSize + in.widthsCursorFilter() + "&limit=" + strconv.Itoa(in.Limit),
+			"&release_type=" + in.ReleaseType + "&q=" + url.QueryEscape(query.Search) + "&idle_days=" + strconv.Itoa(in.IdleDays) + "&image_size=" + in.ImageSize + in.widthsCursorFilter() + "&limit=" + strconv.Itoa(in.Limit),
 		Sort:       in.Sort,
 		Tiebreaker: "album_id",
 	}

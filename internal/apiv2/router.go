@@ -1221,6 +1221,7 @@ type CatalogBrowseService interface {
 	MusicTracks(ctx context.Context, v handlers.ItemViewer, query mediacatalog.MusicTracksQuery) (handlers.MusicTracksView, error)
 	MusicAlbums(ctx context.Context, v handlers.ItemViewer, query mediacatalog.MusicAlbumsQuery) (handlers.MusicAlbumsView, error)
 	MusicRadio(ctx context.Context, v handlers.ItemViewer, query mediacatalog.MusicRadioQuery) (handlers.MusicTracksView, error)
+	MusicGenres(ctx context.Context, v handlers.ItemViewer, libraryID, limit int) ([]mediacatalog.MusicGenre, error)
 	LetterIndex(ctx context.Context, v handlers.ItemViewer, req mediacatalog.CatalogRequest) (mediacatalog.LetterIndex, error)
 }
 

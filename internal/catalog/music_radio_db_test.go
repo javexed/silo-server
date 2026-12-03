@@ -69,7 +69,7 @@ func TestMusicRadioDB(t *testing.T) {
 	pool, viewer := f.pool, f.viewer
 	ctx := t.Context()
 	const waitsMBID = radioTestWaitsMBID
-	cohenArtist := seedMusicRadio(t, f)
+	seedMusicRadio(t, f)
 
 	radio := func(q MusicRadioQuery) []string {
 		t.Helper()
@@ -145,14 +145,9 @@ func TestMusicRadioDB(t *testing.T) {
 		t.Fatalf("radio from a track that has only its artist: %v; want the artist's track, then the library", got)
 	}
 
-	// An album and an artist seed a radio too, and never answer their own tracks.
-	for name, q := range map[string]MusicRadioQuery{
-		"album":  {SeedAlbumID: f.id("cohen"), Limit: 20},
-		"artist": {SeedArtistID: cohenArtist, Limit: 20},
-	} {
-		if got := radio(q); len(got) == 0 || slices.ContainsFunc(got, isCohen) {
-			t.Fatalf("radio from an %s: %v; want other tracks than its own", name, got)
-		}
+	// An album seeds a radio too, and its own tracks, just heard, stay out.
+	if got := radio(MusicRadioQuery{SeedAlbumID: f.id("cohen"), Limit: 20}); len(got) == 0 || slices.ContainsFunc(got, isCohen) {
+		t.Fatalf("radio from an album: %v; want other tracks than its own", got)
 	}
 
 	// Seeds nothing resembles still get a radio, and no seed gets none.
@@ -163,5 +158,81 @@ func TestMusicRadioDB(t *testing.T) {
 	}
 	if got := radio(MusicRadioQuery{SeedTrackIDs: []string{f.id("hidden")}, Limit: 3}); len(got) != 0 {
 		t.Fatalf("radio from a track the viewer may not see: %v, want none", got)
+	}
+}
+
+// TestMusicRadioStartsDB checks what a radio is offered from against real
+// rows: the artists like an artist, by the kept similar-artists data and then
+// by genre; the genres of the tracks the viewer may see; and that an artist's
+// radio and a genre's play their own tracks among others. Set
+// SILO_TEST_DATABASE_URL to a migrated disposable database.
+func TestMusicRadioStartsDB(t *testing.T) {
+	f := newMusicTracksFixture(t)
+	pool, viewer := f.pool, f.viewer
+	ctx := t.Context()
+	cohenArtist := seedMusicRadio(t, f)
+	radio := func(q MusicRadioQuery) []string {
+		t.Helper()
+		result, err := MusicRadio(ctx, pool, q, viewer)
+		if err != nil {
+			t.Fatal(err)
+		}
+		titles := make([]string, 0, len(result.Tracks))
+		for _, track := range result.Tracks {
+			titles = append(titles, track.Title)
+		}
+		return titles
+	}
+	isCohen := func(title string) bool {
+		return slices.Contains([]string{"Everybody Knows", "First We Take Manhattan", "Tower of Song"}, title)
+	}
+
+	// The artists like Tom Waits: the one the kept data names, then none by
+	// genre, since no other artist is mostly rock. The genres of the tracks
+	// the viewer may see, the hidden library's track not counted.
+	artists, err := ListMusicArtists(ctx, pool, MusicArtistsQuery{LibraryID: f.library, Similar: 2}, viewer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	like := map[string][]string{}
+	for _, artist := range artists.Artists {
+		for _, other := range artist.Similar {
+			like[artist.Name] = append(like[artist.Name], other.Name)
+		}
+	}
+	expectTitles(t, "artists like Tom Waits", like["Tom Waits"], []string{"Leonard Cohen"})
+	expectTitles(t, "artists like Willie Colón", like["Willie Colón"], nil)
+	genres, err := ListMusicGenres(ctx, pool, f.library, 0, viewer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, genre := range genres {
+		names = append(names, genre.Genre)
+	}
+	expectTitles(t, "genres", names, []string{"rock", "folk", "salsa"})
+	if genres[1].TrackCount != 3 {
+		t.Fatalf("folk tracks: got %d, want 3", genres[1].TrackCount)
+	}
+	// An artist of the same main genre is like another when no data says more.
+	batchEquivExec(t, pool, `UPDATE episodes SET genres = '{folk,rock}' WHERE series_id = $1`, f.id("salsa"))
+	artists, err = ListMusicArtists(ctx, pool, MusicArtistsQuery{LibraryID: f.library, Similar: 2, SearchPrefix: "leonard"}, viewer)
+	if err != nil || len(artists.Artists) != 1 {
+		t.Fatalf("artists named leonard: %+v, %v", artists.Artists, err)
+	}
+	if similar := artists.Artists[0].Similar; len(similar) != 1 || similar[0].Name != "Willie Colón" {
+		t.Fatalf("artists like Leonard Cohen by genre: %+v, want Willie Colón", similar)
+	}
+	batchEquivExec(t, pool, `UPDATE episodes SET genres = '{salsa}' WHERE series_id = $1`, f.id("salsa"))
+
+	// An artist's radio and a genre's play their own tracks among others.
+	if got := radio(MusicRadioQuery{SeedArtistID: cohenArtist, Limit: 20}); !slices.ContainsFunc(got, isCohen) || !slices.Contains(got, "Rain Dogs") {
+		t.Fatalf("radio from an artist: %v; want the artist's tracks and others", got)
+	}
+	if got := radio(MusicRadioQuery{SeedGenre: "salsa", Limit: 20}); len(got) < 4 || !slices.Contains(got[:2], "Plástico") || !slices.Contains(got[:2], "Pedro Navaja") {
+		t.Fatalf("radio from a genre: %v; want the genre's two tracks first, then others", got)
+	}
+	if got := radio(MusicRadioQuery{SeedGenre: "polka", Limit: 20}); len(got) != 0 {
+		t.Fatalf("radio from a genre no track has: %v, want none", got)
 	}
 }

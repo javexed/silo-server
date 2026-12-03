@@ -2,13 +2,13 @@
   "type": "https://siloserver.org/docs/api/v2/problems/validation_failed",
   "title": "Validation failed",
   "status": 422,
-  "detail": "name track_ids, album_id or artist_id, and only one of them",
-  "instance": "urn:silo:request:000000000000000000000358",
+  "detail": "name track_ids, album_id, artist_id or genre, and only one of them",
+  "instance": "urn:silo:request:00000000000000000000035b",
   "errors": [
     {
       "location": "body.seed",
       "code": "invalid",
-      "detail": "name track_ids, album_id or artist_id, and only one of them"
+      "detail": "name track_ids, album_id, artist_id or genre, and only one of them"
     }
   ]
 }

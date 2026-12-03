@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "person_id": "812",
+      "name": "Tom Waits",
+      "album_count": 4,
+      "poster_urls": [
+        "/api/v2/artwork/local/poster-1.webp"
+      ],
+      "similar_artists": [
+        {
+          "person_id": "644",
+          "name": "Nick Cave & the Bad Seeds"
+        }
+      ]
+    }
+  ],
+  "page": {
+    "next_cursor": "eyJ2IjoxLCJwIjp7ImFsYnVtX2NvdW50Ijo0LCJuYW1lX2tleSI6InRvbSB3YWl0cyIsInBlcnNvbl9pZCI6ODEyfX0.BSKyO7ZaYni4G26Gf3lvMyqG3LZl9iS7YG99xqwSlQQ",
+    "has_more": true
+  },
+  "total": 2,
+  "total_exact": true
+}

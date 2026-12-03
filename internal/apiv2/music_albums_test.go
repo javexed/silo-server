@@ -26,6 +26,10 @@ func (f *fakeCatalog) MusicAlbums(_ context.Context, _ handlers.ItemViewer, q ca
 		{MusicAlbum: catalogpkg.MusicAlbum{ID: "music_album:one-from-the-heart", Title: "One From the Heart", Artist: "Various Artists", ArtistID: 813,
 			TrackCount: 12, ReleaseType: models.MusicReleaseCompilation, AppearsOn: true}},
 	}
+	if q.ReleaseType == models.MusicReleaseLive {
+		albums = []handlers.MusicAlbumView{{MusicAlbum: catalogpkg.MusicAlbum{ID: "music_album:big-time", Title: "Big Time", Year: 1988, Artist: "Tom Waits", ArtistID: 812,
+			TrackCount: 18, ReleaseType: models.MusicReleaseLive}}}
+	}
 	view := handlers.MusicAlbumsView{}
 	if q.After != nil {
 		albums = albums[1:]
@@ -46,6 +50,10 @@ func musicAlbumsFixtureCases() []fixtureCase {
 		{name: "list_music_albums_ok", operationID: opListMusicAlbums,
 			scenario: "An artist's discography: an album of theirs the profile played, and a compilation of another album artist they appear on.",
 			method:   http.MethodGet, path: "/api/v2/catalog/music-albums?artist_id=812", headers: viewer,
+			status: http.StatusOK, assertHeaders: headers, schema: "#/components/schemas/MusicAlbumCollection"},
+		{name: "list_music_albums_filtered", operationID: opListMusicAlbums,
+			scenario: "A library's live albums whose title or album artist has a text, by title: a library browse with its filter box.",
+			method:   http.MethodGet, path: "/api/v2/catalog/music-albums?library_id=3&sort=title&release_type=live&q=big", headers: viewer,
 			status: http.StatusOK, assertHeaders: headers, schema: "#/components/schemas/MusicAlbumCollection"},
 		{name: "list_music_albums_idle_days_without_played_sort", operationID: opListMusicAlbums,
 			scenario: "idle_days narrows the albums the profile played, so it needs one of the played sorts.",
@@ -103,6 +111,13 @@ func (f *fakeCatalog) MusicRadio(_ context.Context, _ handlers.ItemViewer, q cat
 	}}, nil
 }
 
+func (f *fakeCatalog) MusicGenres(_ context.Context, _ handlers.ItemViewer, _, _ int) ([]catalogpkg.MusicGenre, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	return []catalogpkg.MusicGenre{{Genre: "rock", TrackCount: 412}, {Genre: "folk", TrackCount: 96}}, nil
+}
+
 // musicRadioFixtureCases pin the music radio.
 func musicRadioFixtureCases() []fixtureCase {
 	viewer := with(bearer(memberToken), "X-Profile-Id", "p-owner")
@@ -118,6 +133,10 @@ func musicRadioFixtureCases() []fixtureCase {
 			method:   http.MethodPost, path: "/api/v2/catalog/music-radio", headers: viewer,
 			body:   `{"seed":{"track_ids":["episode:rain-dogs-1-2"],"album_id":"music_album:rain-dogs"}}`,
 			status: http.StatusUnprocessableEntity, assertHeaders: headers, schema: "#/components/schemas/Problem"},
+		{name: "list_music_genres_ok", operationID: opListMusicGenres,
+			scenario: "The genres of a music library's tracks, the one with the most tracks first.",
+			method:   http.MethodGet, path: "/api/v2/catalog/music-genres?library_id=3", headers: viewer,
+			status: http.StatusOK, assertHeaders: headers, schema: "#/components/schemas/MusicGenreCollection"},
 	}
 }
 
@@ -135,5 +154,11 @@ func TestQueryMusicRadioPassesTheSession(t *testing.T) {
 		t.Fatalf("radio request: %d %s, query %+v", rec.Code, rec.Body.String(), q)
 	}
 	rec = do(t, h, "POST", Prefix+"/catalog/music-radio", `{"seed":{}}`, with(bearer(memberToken), "X-Profile-Id", "p-owner"))
+	requireProblem(t, rec, TypeValidationFailed)
+	rec = do(t, h, "POST", Prefix+"/catalog/music-radio", `{"seed":{"genre":" Folk "}}`, with(bearer(memberToken), "X-Profile-Id", "p-owner"))
+	if rec.Code != http.StatusOK || catalog.lastRadio.SeedGenre != "folk" {
+		t.Fatalf("genre radio: %d %s, query %+v", rec.Code, rec.Body.String(), catalog.lastRadio)
+	}
+	rec = do(t, h, "POST", Prefix+"/catalog/music-radio", `{"seed":{"genre":"folk","artist_id":"812"}}`, with(bearer(memberToken), "X-Profile-Id", "p-owner"))
 	requireProblem(t, rec, TypeValidationFailed)
 }

@@ -146,7 +146,8 @@
 # A music library's home and an artist's page: albums by the profile's last
 # play and by its plays, the ones not played lately, a discography with the
 # albums the artist appears on and each album's release type, artists and
-# tracks by plays; another profile's plays and a hidden library stay out.
+# tracks by plays; albums by title, by release type and by a text in their
+# title or album artist; another profile's plays and a hidden library stay out.
 ./internal/catalog TestMusicPlaysDB
 
 # Loose music tracks are in no listing of albums and in no album count, and
@@ -157,6 +158,11 @@
 # just played and a hidden library; similar artists lead when their data is
 # kept and genres when it is not; an early skip moves an artist down.
 ./internal/catalog TestMusicRadioDB
+
+# What a music radio is offered from: the artists like an artist, by the kept
+# similar-artists data and then by genre, the genres of the tracks the viewer
+# may see, and an artist's and a genre's radio playing their own tracks too.
+./internal/catalog TestMusicRadioStartsDB
 
 # The local copy of similar music artists: which artists are due to be asked
 # about, a save replacing an artist's similar artists, and a failed fetch

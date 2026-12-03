@@ -23,6 +23,13 @@ const MusicArtistSortCount = "count"
 // orders them by those plays, most first.
 const MusicArtistSortPlays = "plays"
 
+// The artists listings bind the library as $1 and the item type as $2, and
+// keep the albums of that type in that library.
+const (
+	musicArtistsTypeCondition    = "mi.type = $2"
+	musicArtistsLibraryCondition = "mil.media_folder_id = $1"
+)
+
 // musicArtistsPageCap bounds a page of artists.
 const musicArtistsPageCap = 200
 
@@ -35,7 +42,10 @@ type MusicArtistsQuery struct {
 	Sort         string
 	Limit        int
 	IncludeTotal bool
-	After        *MusicArtistCursor
+	// Similar, when positive, reads up to that many similar artists of the
+	// library for each artist of the page.
+	Similar int
+	After   *MusicArtistCursor
 }
 
 // MusicArtistCursor is the place of the last artist of a page in the sorted
@@ -61,6 +71,9 @@ type MusicArtist struct {
 	// PlayCount is the profile's plays of tracks on the artist's albums;
 	// read by the plays sort only.
 	PlayCount int
+	// Similar are other album artists of the library like this one, the
+	// closest first; read when the query asked for them.
+	Similar []MusicSimilarArtist
 }
 
 // MusicArtistsResult is one page of artists.
@@ -127,6 +140,19 @@ func ListMusicArtists(ctx context.Context, pool *pgxpool.Pool, q MusicArtistsQue
 			result.Total++
 		}
 	}
+	if q.Similar > 0 {
+		ids := make([]int64, 0, len(result.Artists))
+		for _, artist := range result.Artists {
+			ids = append(ids, artist.PersonID)
+		}
+		similar, err := musicSimilarArtists(ctx, pool, q.LibraryID, ids, q.Similar, filter)
+		if err != nil {
+			return MusicArtistsResult{}, err
+		}
+		for i := range result.Artists {
+			result.Artists[i].Similar = similar[result.Artists[i].PersonID]
+		}
+	}
 	return result, nil
 }
 
@@ -144,7 +170,7 @@ func buildMusicArtistsSQL(q MusicArtistsQuery, filter AccessFilter) (query strin
 
 	args = []any{q.LibraryID, MusicAlbumItemType, int(models.PersonKindAlbumArtist)}
 	argIdx := len(args) + 1
-	conditions := []string{"mi.type = $2", "mil.media_folder_id = $1"}
+	conditions := []string{musicArtistsTypeCondition, musicArtistsLibraryCondition}
 	if !appendLibraryAudiobookAccessConditions("mi", q.LibraryID, filter, &conditions, &args, &argIdx) {
 		return "", nil, limit, false, nil
 	}

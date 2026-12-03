@@ -83,11 +83,14 @@ const (
 // MusicRadioQuery asks for tracks to play after the seeds. The viewer's
 // account and profile come from the access filter.
 type MusicRadioQuery struct {
-	// The seeds: tracks, the tracks of an album, or the tracks of the albums
-	// credited to an artist. At least one is set.
+	// The seeds: tracks, the tracks of an album, the tracks of the albums
+	// credited to an artist, or tracks of a genre. At least one is set.
 	SeedTrackIDs []string
 	SeedAlbumID  string
 	SeedArtistID int64
+	// SeedGenre seeds the radio with tracks of that genre, as a scan folds
+	// genres.
+	SeedGenre string
 	// LibraryID keeps the radio to one library; 0 covers every library the
 	// viewer may see.
 	LibraryID int
@@ -455,10 +458,10 @@ func (r *musicRadioReader) tracks(ctx context.Context, ids []string) ([]radioTra
 }
 
 // seeds reads the query's seed tracks: the named tracks, an album's, or up to
-// radioSeedCap of an artist's.
+// radioSeedCap of an artist's or of a genre's.
 func (r *musicRadioReader) seeds(ctx context.Context) ([]radioTrack, error) {
 	seeds, err := r.tracks(ctx, r.q.SeedTrackIDs)
-	if err != nil || (r.q.SeedAlbumID == "" && r.q.SeedArtistID <= 0) {
+	if err != nil || (r.q.SeedAlbumID == "" && r.q.SeedArtistID <= 0 && r.q.SeedGenre == "") {
 		return seeds, err
 	}
 	args, bind := r.binder()
@@ -470,6 +473,9 @@ func (r *musicRadioReader) seeds(ctx context.Context) ([]radioTrack, error) {
 		conditions = append(conditions, fmt.Sprintf(
 			"EXISTS (SELECT 1 FROM item_people ip_by WHERE ip_by.content_id = mi.content_id AND ip_by.kind = $2 AND ip_by.person_id = $%d)",
 			bind(r.q.SeedArtistID)))
+	}
+	if r.q.SeedGenre != "" {
+		conditions = append(conditions, fmt.Sprintf("e.genres @> ARRAY[$%d]::text[]", bind(r.q.SeedGenre)))
 	}
 	query := fmt.Sprintf(`SELECT %s %s WHERE %s ORDER BY random() LIMIT $%d`,
 		radioTrackColumns, radioTrackFrom, strings.Join(conditions, " AND "), bind(radioSeedCap))
@@ -538,8 +544,8 @@ func (r *musicRadioReader) likedArtists(ctx context.Context) (map[string]bool, e
 }
 
 // candidates reads up to radioCandidatePool tracks a radio may play: with a
-// file the viewer can play, not excluded, not a seed and not played a moment
-// ago. With alike set they also resemble the seeds in some way (a genre, an
+// file the viewer can play, not excluded, not a seed track or a track of a
+// seed album, and not played a moment ago. With alike set they also resemble the seeds in some way (a genre, an
 // artist, a similar artist, a play close to a seed's, a like), the tracks of
 // similar artists and co-plays first; without it they are any tracks.
 func (r *musicRadioReader) candidates(ctx context.Context, p radioProfile, seedIDs []string, alike bool) ([]radioTrack, error) {
@@ -550,9 +556,14 @@ func (r *musicRadioReader) candidates(ctx context.Context, p radioProfile, seedI
 	fileConditions := append([]string{"mf.episode_id = e.content_id", playableFileExists}, mediaFileAccessConditions("mf", r.filter, bind)...)
 	conditions := append(slices.Clone(r.access),
 		"EXISTS (SELECT 1 FROM media_files mf WHERE "+strings.Join(fileConditions, " AND ")+")",
-		fmt.Sprintf("NOT (e.content_id = ANY($%d::text[]))", seedArg),
 		fmt.Sprintf("NOT (e.content_id = ANY($%d::text[]))", bind(append([]string{}, r.q.ExcludeTrackIDs...))),
 	)
+	if r.q.SeedArtistID <= 0 && r.q.SeedGenre == "" {
+		// Seed tracks and an album's were just heard or are queued. An
+		// artist's and a genre's are what the radio is named after: they
+		// play, among the rest.
+		conditions = append(conditions, fmt.Sprintf("NOT (e.content_id = ANY($%d::text[]))", seedArg))
+	}
 	liked, plays, coPlays := sqlFalse, "0", "0"
 	joins := ""
 	if hasProfile {

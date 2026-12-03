@@ -11652,6 +11652,27 @@
       "body_file": "list_metadata_match_queues_ok.json"
     },
     {
+      "name": "list_music_albums_filtered",
+      "operation_id": "listMusicAlbums",
+      "scenario": "A library's live albums whose title or album artist has a text, by title: a library browse with its filter box.",
+      "request": {
+        "method": "GET",
+        "path": "/api/v2/catalog/music-albums?library_id=3&sort=title&release_type=live&q=big",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        }
+      },
+      "expected_status": 200,
+      "response_headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/MusicAlbumCollection",
+      "body_file": "list_music_albums_filtered.json"
+    },
+    {
       "name": "list_music_albums_idle_days_without_played_sort",
       "operation_id": "listMusicAlbums",
       "scenario": "idle_days narrows the albums the profile played, so it needs one of the played sorts.",
@@ -11733,6 +11754,69 @@
       "response_media_type": "application/problem+json",
       "schema": "#/components/schemas/Problem",
       "body_file": "list_music_artists_profile_header_required.json"
+    },
+    {
+      "name": "list_music_artists_similar",
+      "operation_id": "listMusicArtists",
+      "scenario": "The artists the profile played most, each with the artists of the library like it: what an artist radio is offered with.",
+      "request": {
+        "method": "GET",
+        "path": "/api/v2/catalog/music-artists?library_id=3&sort=plays&similar=2&limit=1",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        }
+      },
+      "expected_status": 200,
+      "response_headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/MusicArtistCollection",
+      "body_file": "list_music_artists_similar.json"
+    },
+    {
+      "name": "list_music_genres_ok",
+      "operation_id": "listMusicGenres",
+      "scenario": "The genres of a music library's tracks, the one with the most tracks first.",
+      "request": {
+        "method": "GET",
+        "path": "/api/v2/catalog/music-genres?library_id=3",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        }
+      },
+      "expected_status": 200,
+      "response_headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/MusicGenreCollection",
+      "body_file": "list_music_genres_ok.json"
+    },
+    {
+      "name": "list_music_tracks_by_id",
+      "operation_id": "listMusicTracks",
+      "scenario": "The tracks of a queue a client kept, read again by id for their current files and covers.",
+      "request": {
+        "method": "GET",
+        "path": "/api/v2/catalog/music-tracks?track_ids=episode:kind-of-blue-1-1&track_ids=episode:kind-of-blue-1-2",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        }
+      },
+      "expected_status": 200,
+      "response_headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/MusicTrackCollection",
+      "body_file": "list_music_tracks_by_id.json"
     },
     {
       "name": "list_music_tracks_favorite_with_q",

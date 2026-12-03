@@ -751,6 +751,12 @@ viewer has no playable file for is listed without those three. It lists:
   needs `watch:read` as `favorite=true` does.
 - with none of these, every track by title.
 
+`track_ids` (repeated, at most 100) keeps only the named tracks, by title, and
+leaves out the ones the viewer may not see: how a client that kept a queue
+reads its tracks again for their current files and covers. It is not combined
+with `q`, `favorite` or `sort`; `music_browse` on
+`getCatalogSearchCapabilities` reports it.
+
 `artist_id` (a person id) keeps the tracks of albums credited to that album
 artist. Alone, it lists them as an artist's whole catalog plays: album by
 album, oldest album first, in disc and track order.
@@ -788,16 +794,25 @@ the operation. A playlist's tracks have the same shape; see the
 
 `queryMusicRadio` (`POST /api/v2/catalog/music-radio`) answers tracks to play
 after a seed, best follow-up first, in the shape of `listMusicTracks` without
-a cursor. The body names one seed in `seed` (`track_ids`, `album_id` or
-`artist_id`) and, optionally, `library_id`, `exclude_track_ids` (what is
+a cursor. The body names one seed in `seed` (`track_ids`, `album_id`,
+`artist_id` or `genre`) and, optionally, `library_id`, `exclude_track_ids` (what is
 queued), `after_track_ids` (the queue's last tracks, oldest first),
 `skipped_track_ids` (tracks skipped within their first half minute in this
 session) and `limit` (default 25, at most 100). No seed or more than one kind
 is a `422`. The call stores nothing; a client extends a radio by calling again
 with its queue excluded. A seed the viewer may not see answers an empty list.
+Seed tracks and the tracks of a seed album are never answered; an artist's
+radio and a genre's play their own tracks among the rest.
 How tracks are chosen is in the
 [music radio document](architecture/music-radio.md). `music_radio` on
 `getCatalogSearchCapabilities` reports the operation.
+
+`listMusicGenres` (`GET /api/v2/catalog/music-genres`) lists the genres of the
+tracks the viewer may see, each with its `track_count`, the largest first:
+the values `seed.genre` takes. `library_id` keeps one library's tracks. A
+genre is what a scan folds from a file's genre tags: lower case, one spelling.
+`music_browse` on `getCatalogSearchCapabilities` reports it and the genre
+seed.
 
 ## Music artists
 
@@ -812,6 +827,13 @@ an empty page.
 `sort=plays` keeps the artists whose albums the acting profile played and
 orders them by `play_count`, its plays of tracks on the artist's albums; an
 API key with scopes needs `watch:read` for it.
+
+`similar` (1 to 5) adds `similar_artists` to each artist: other album artists
+of the library like it, the closest first. The ones the kept similar-artists
+data names for the artist come first; artists whose tracks are mostly of the
+artist's main genre fill the rest. An artist is known by the MusicBrainz
+artist ID and the genre most tracks on their albums carry. Various Artists has
+no similar artists and is never one. `music_browse` reports the parameter.
 
 An artist's albums are the person's credits: `listCatalogItems` with
 `source=person`, the artist's `person_id`, and the library's `library_id`.
@@ -833,8 +855,13 @@ way to browse, filter and search albums as catalog items.
   match is on the whole artist tag, so "Tom Waits & Crystal Gayle" is not an
   appearance of Tom Waits.
 - `sort` is `year` (the default: oldest first, albums without a year last),
-  `-added` (newest in the catalog first), `-played` (the albums the profile
-  played, last played first) or `-plays` (the same albums, most played first).
+  `title`, `-added` (newest in the catalog first), `-played` (the albums the
+  profile played, last played first) or `-plays` (the same albums, most played
+  first).
+- `release_type` keeps the albums of one release type.
+- `q` keeps the albums whose title or album artist has the text, ignoring
+  case. `music_browse` on `getCatalogSearchCapabilities` reports `title`,
+  `release_type` and `q`.
 - `idle_days`, with one of the two played sorts, keeps the albums whose last
   play is at least that many days old: the albums to rediscover.
 

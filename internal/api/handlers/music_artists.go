@@ -21,6 +21,9 @@ type MusicArtistView struct {
 	// PlayCount is the profile's plays of the artist's albums, when the
 	// query sorted by them.
 	PlayCount int
+	// Similar are other album artists like this one, when the query read
+	// them.
+	Similar []catalog.MusicSimilarArtist
 }
 
 // MusicArtistsView is one page of a music library's album artists.
@@ -67,7 +70,25 @@ func (h *CatalogHandler) MusicArtists(ctx context.Context, v ItemViewer, query c
 		}
 		view.Artists = append(view.Artists, MusicArtistView{
 			PersonID: artist.PersonID, Name: artist.Name, AlbumCount: artist.AlbumCount, PosterURLs: urls, PlayCount: artist.PlayCount,
+			Similar: artist.Similar,
 		})
 	}
 	return view, nil
+}
+
+// MusicGenres lists the genres of the music tracks the viewer may see, the
+// one with the most tracks first. libraryID 0 covers every library.
+func (h *CatalogHandler) MusicGenres(ctx context.Context, v ItemViewer, libraryID, limit int) ([]catalog.MusicGenre, error) {
+	if h == nil || h.itemsH == nil || h.itemsH.browseRepo == nil {
+		return nil, apiError(http.StatusInternalServerError, "internal_error", "Catalog is not configured")
+	}
+	genres, err := catalog.ListMusicGenres(ctx, h.itemsH.browseRepo.Pool(), libraryID, limit, v.Access)
+	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			return nil, err
+		}
+		slog.ErrorContext(ctx, "catalog: listing music genres failed", "component", "api", "library_id", libraryID, "error", err)
+		return nil, apiError(http.StatusInternalServerError, "internal_error", "Failed to list music genres")
+	}
+	return genres, nil
 }

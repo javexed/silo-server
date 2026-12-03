@@ -3,6 +3,7 @@ package apiv2
 import (
 	"context"
 	"net/http"
+	"slices"
 	"testing"
 
 	"github.com/Silo-Server/silo-server/internal/api/handlers"
@@ -24,6 +25,9 @@ func (f *fakeCatalog) MusicTracks(_ context.Context, _ handlers.ItemViewer, q ca
 		{MusicTrack: catalogpkg.MusicTrack{ID: "episode:lilith-fair-2-4", Title: "Sorry", AlbumID: "music_album:lilith-fair", AlbumTitle: "Lilith Fair", DiscNumber: 2, TrackNumber: 4}},
 	}
 	view := handlers.MusicTracksView{}
+	if q.TrackIDs != nil {
+		tracks = slices.DeleteFunc(tracks, func(track handlers.MusicTrackView) bool { return !slices.Contains(q.TrackIDs, track.ID) })
+	}
 	if q.After != nil {
 		tracks = tracks[1:]
 	}
@@ -68,6 +72,10 @@ func musicTracksFixtureCases() []fixtureCase {
 		{name: "list_music_tracks_ok", operationID: opListMusicTracks,
 			scenario: "The closest track to a title search, with its album, file and a cursor to the next.",
 			method:   http.MethodGet, path: "/api/v2/catalog/music-tracks?q=so+what&limit=1", headers: viewer,
+			status: http.StatusOK, assertHeaders: headers, schema: "#/components/schemas/MusicTrackCollection"},
+		{name: "list_music_tracks_by_id", operationID: opListMusicTracks,
+			scenario: "The tracks of a queue a client kept, read again by id for their current files and covers.",
+			method:   http.MethodGet, path: "/api/v2/catalog/music-tracks?track_ids=episode:kind-of-blue-1-1&track_ids=episode:kind-of-blue-1-2", headers: viewer,
 			status: http.StatusOK, assertHeaders: headers, schema: "#/components/schemas/MusicTrackCollection"},
 		{name: "list_music_tracks_favorite_with_q", operationID: opListMusicTracks,
 			scenario: "favorite lists the profile's favorite tracks by recency and is not combined with a search.",

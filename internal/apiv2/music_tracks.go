@@ -25,6 +25,7 @@ type MusicTracksInput struct {
 	LibraryID ID     `query:"library_id" doc:"Keeps the tracks of albums in this music library" example:"3"`
 	ArtistID  ID     `query:"artist_id" doc:"A person id. Keeps the tracks of albums credited to this album artist. Without q, favorite or sort they come album by album, oldest album first, in disc and track order" example:"812"`
 	Loose     bool   `query:"loose" doc:"true keeps the loose tracks: those whose file names no album. With artist_id, an artist's singles that belong to no album"`
+	TrackIDs  []ID   `query:"track_ids,explode" maxItems:"100" doc:"Only these tracks, one track_ids parameter per id, by title: how a client reads again the tracks of a queue it kept. Ids the viewer may not see are left out. Not combined with q, favorite or sort" example:"[\"episode:kind-of-blue-1-1\"]"`
 	Sort      string `query:"sort" enum:"-plays" doc:"-plays keeps the tracks the acting profile played and orders them by its plays, most first; each carries play_count. Not combined with q or favorite. A key whose scopes lack watch:read receives 403"`
 	ArtworkQuery
 	LimitParam
@@ -257,6 +258,13 @@ func (reg *Registry) listMusicTracks(ctx context.Context, cursors *Cursors, in *
 		}
 		query.ArtistID, sort = artistID, "album"
 	}
+	if len(in.TrackIDs) > 0 {
+		if in.Favorite || byPlays || query.Search != "" {
+			return nil, NewProblem(TypeValidationFailed, "The request did not pass validation; see errors.").
+				WithErrors(ProblemError{Location: "query.track_ids", Code: codeInvalid, Detail: "track_ids is not combined with q, favorite or sort"})
+		}
+		query.TrackIDs = stringsOfIDs(in.TrackIDs)
+	}
 	switch {
 	case in.Favorite && query.Search != "":
 		return nil, NewProblem(TypeValidationFailed, "The request did not pass validation; see errors.").
@@ -279,7 +287,7 @@ func (reg *Registry) listMusicTracks(ctx context.Context, cursors *Cursors, in *
 		query.LibraryID = libraryID
 	}
 	scope := reg.musicTracksScope(ctx, opListMusicTracks, viewer.ProfileID,
-		"q="+query.Search+"&library_id="+strconv.Itoa(query.LibraryID)+"&artist_id="+strconv.FormatInt(query.ArtistID, 10)+"&loose="+strconv.FormatBool(query.Loose), sort, in.ArtworkQuery, in.Limit)
+		"q="+query.Search+"&library_id="+strconv.Itoa(query.LibraryID)+"&artist_id="+strconv.FormatInt(query.ArtistID, 10)+"&loose="+strconv.FormatBool(query.Loose)+"&track_ids="+strings.Join(query.TrackIDs, ","), sort, in.ArtworkQuery, in.Limit)
 	return reg.musicTracksPage(ctx, cursors, scope, in.Cursor, viewer, query, "query.library_id")
 }
 

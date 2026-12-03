@@ -132,6 +132,19 @@ func TestMusicPlaysDB(t *testing.T) {
 		t.Fatalf("an album shared by two album artists: got appears_on = %v under %q, want an own album under Tom Waits", live.AppearsOn, live.Artist)
 	}
 
+	// The same albums by title, one release type of them, and the ones a
+	// text is in the title or the album artist of.
+	byTitle, _ := albums(MusicAlbumsQuery{ArtistID: waits, Sort: MusicAlbumsByTitle}, viewer)
+	expectTitles(t, "discography by title", byTitle, []string{"Big Time", "Downtown Train", "Lilith Fair", "One From the Heart", "Rain Dogs"})
+	singles, _ := albums(MusicAlbumsQuery{ArtistID: waits, ReleaseType: "single"}, viewer)
+	expectTitles(t, "an artist's singles", singles, []string{"Downtown Train", "Lilith Fair"})
+	found, _ := albums(MusicAlbumsQuery{Search: "FROM the"}, viewer)
+	expectTitles(t, "albums by a part of the title", found, []string{"One From the Heart"})
+	found, _ = albums(MusicAlbumsQuery{Search: "various", Sort: MusicAlbumsByTitle}, viewer)
+	expectTitles(t, "albums by a part of the album artist", found, []string{"One From the Heart"})
+	found, _ = albums(MusicAlbumsQuery{Search: "100%_"}, viewer)
+	expectTitles(t, "a search for LIKE's own characters", found, nil)
+
 	// Pages follow the cursor.
 	var paged []string
 	var after *MusicAlbumCursor

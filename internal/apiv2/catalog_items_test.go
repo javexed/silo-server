@@ -127,6 +127,9 @@ func (f *fakeCatalog) MusicArtists(_ context.Context, _ handlers.ItemViewer, q c
 		{PersonID: 812, Name: "Tom Waits", AlbumCount: 4, PosterURLs: []string{"/api/v2/artwork/local/poster-1.webp"}},
 		{PersonID: 97, Name: "Various Artists", AlbumCount: 8},
 	}
+	if q.Similar > 0 {
+		artists[0].Similar = []catalogpkg.MusicSimilarArtist{{PersonID: 644, Name: "Nick Cave & the Bad Seeds"}}
+	}
 	view := handlers.MusicArtistsView{Total: len(artists), TotalExact: q.IncludeTotal}
 	if q.After != nil {
 		artists = artists[1:]
@@ -145,6 +148,10 @@ func musicArtistsFixtureCases() []fixtureCase {
 		{name: "list_music_artists_ok", operationID: opListMusicArtists,
 			scenario: "The first album artist of a music library with its album count, a cover and a cursor to the next.",
 			method:   http.MethodGet, path: "/api/v2/catalog/music-artists?library_id=3&limit=1", headers: with(bearer(memberToken), "X-Profile-Id", "p-owner"),
+			status: http.StatusOK, assertHeaders: []string{"Content-Type", "Cache-Control"}, schema: "#/components/schemas/MusicArtistCollection"},
+		{name: "list_music_artists_similar", operationID: opListMusicArtists,
+			scenario: "The artists the profile played most, each with the artists of the library like it: what an artist radio is offered with.",
+			method:   http.MethodGet, path: "/api/v2/catalog/music-artists?library_id=3&sort=plays&similar=2&limit=1", headers: with(bearer(memberToken), "X-Profile-Id", "p-owner"),
 			status: http.StatusOK, assertHeaders: []string{"Content-Type", "Cache-Control"}, schema: "#/components/schemas/MusicArtistCollection"},
 		{name: "list_music_artists_profile_header_required", operationID: opListMusicArtists,
 			scenario: "A profile-scoped catalog read without X-Profile-Id.",

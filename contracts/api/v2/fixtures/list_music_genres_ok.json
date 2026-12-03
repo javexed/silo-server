@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "genre": "rock",
+      "track_count": 412
+    },
+    {
+      "genre": "folk",
+      "track_count": 96
+    }
+  ],
+  "page": {
+    "has_more": false
+  }
+}

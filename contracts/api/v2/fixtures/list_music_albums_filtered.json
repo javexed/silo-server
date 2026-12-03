@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "album_id": "music_album:big-time",
+      "title": "Big Time",
+      "year": 1988,
+      "artist": "Tom Waits",
+      "artist_id": "812",
+      "track_count": 18,
+      "release_type": "live"
+    }
+  ],
+  "page": {
+    "has_more": false
+  }
+}

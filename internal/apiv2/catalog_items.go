@@ -98,6 +98,7 @@ type MusicArtistsInput struct {
 	Sort      string `query:"sort" enum:"name,count,plays" doc:"name (default) orders by artist name; count by album count, most first; plays keeps the artists whose albums the acting profile played and orders them by its plays, most first. A key whose scopes lack watch:read receives 403 for plays"`
 	Q         string `query:"q" doc:"Case-insensitive prefix on the artist name"`
 	SkipTotal bool   `query:"skip_total" doc:"true skips the exact count; the total is then an estimate"`
+	Similar   int    `query:"similar" minimum:"0" maximum:"5" doc:"Reads up to this many similar artists of the library for each artist, as similar_artists; 0 (default) reads none" example:"2"`
 	ArtworkQuery
 	LimitParam
 	Cursor string `query:"cursor" doc:"Opaque cursor from page.next_cursor"`
@@ -300,6 +301,14 @@ type MusicArtist struct {
 	AlbumCount int      `json:"album_count" doc:"The artist's albums in the library that the viewer may see; 0 for an artist the library has only loose tracks of" example:"4"`
 	PosterURLs []string `json:"poster_urls" format:"uri-reference" doc:"Up to four presigned album covers for a stack, in album title order; empty, never null"`
 	PlayCount  int      `json:"play_count,omitempty" doc:"With sort=plays: the acting profile's plays of tracks on the artist's albums" example:"41"`
+	// SimilarArtists is read on request only.
+	SimilarArtists []MusicSimilarArtist `json:"similar_artists,omitempty" nullable:"false" doc:"With similar: other album artists of the library like this one, the closest first. First the ones the kept similar-artists data names for the artist (see getCatalogSearchCapabilities.music_radio), then artists whose tracks are mostly of the artist's main genre. Absent when there are none; Various Artists has none and is never one"`
+}
+
+// MusicSimilarArtist is an album artist of the library that is like another.
+type MusicSimilarArtist struct {
+	PersonID ID     `json:"person_id" doc:"The artist as a person: the id artist_id and listMusicArtists use" example:"644"`
+	Name     string `json:"name" example:"Nick Cave & the Bad Seeds"`
 }
 
 // MusicArtistCollection is one page of album artists.
@@ -1237,7 +1246,7 @@ func (reg *Registry) listMusicArtists(ctx context.Context, cursors *Cursors, in 
 	scope := CursorScope{
 		OperationID: opListMusicArtists,
 		Security:    strconv.Itoa(claims.UserID) + "/" + viewer.ProfileID + "/" + viewerScopeDigest(ctx),
-		Filter:      "library_id=" + strconv.Itoa(libraryID) + "&q=" + in.Q + "&image_size=" + in.ImageSize + in.widthsCursorFilter() + "&limit=" + strconv.Itoa(in.Limit),
+		Filter:      "library_id=" + strconv.Itoa(libraryID) + "&q=" + in.Q + "&similar=" + strconv.Itoa(in.Similar) + "&image_size=" + in.ImageSize + in.widthsCursorFilter() + "&limit=" + strconv.Itoa(in.Limit),
 		Sort:        in.Sort,
 		Tiebreaker:  "person_id",
 	}
@@ -1250,7 +1259,7 @@ func (reg *Registry) listMusicArtists(ctx context.Context, cursors *Cursors, in 
 	}
 	view, err := svc.MusicArtists(ctx, viewer, catalogpkg.MusicArtistsQuery{
 		LibraryID: libraryID, SearchPrefix: strings.TrimSpace(in.Q), Sort: in.Sort,
-		Limit: in.Limit, IncludeTotal: !in.SkipTotal, After: after,
+		Limit: in.Limit, IncludeTotal: !in.SkipTotal, Similar: in.Similar, After: after,
 	})
 	if err != nil {
 		return nil, catalogProblem(err, "query.library_id")
@@ -1263,7 +1272,11 @@ func (reg *Registry) listMusicArtists(ctx context.Context, cursors *Cursors, in 
 	}
 	artists := make([]MusicArtist, 0, len(view.Artists))
 	for _, a := range view.Artists {
-		artists = append(artists, MusicArtist{PersonID: IDFromInt(a.PersonID), Name: a.Name, AlbumCount: a.AlbumCount, PosterURLs: NonNil(a.PosterURLs), PlayCount: a.PlayCount})
+		artist := MusicArtist{PersonID: IDFromInt(a.PersonID), Name: a.Name, AlbumCount: a.AlbumCount, PosterURLs: NonNil(a.PosterURLs), PlayCount: a.PlayCount}
+		for _, like := range a.Similar {
+			artist.SimilarArtists = append(artist.SimilarArtists, MusicSimilarArtist{PersonID: IDFromInt(like.PersonID), Name: like.Name})
+		}
+		artists = append(artists, artist)
 	}
 	return &MusicArtistCollectionOutput{Body: MusicArtistCollection{Collection: Paginated(artists, next), Total: view.Total, TotalExact: view.TotalExact}}, nil
 }

@@ -9180,6 +9180,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v2/catalog/music-genres": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List the genres of the tracks of music libraries, the one with the most tracks first: what a genre radio can start from. */
+    get: operations["listMusicGenres"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v2/catalog/music-radio": {
     parameters: {
       query?: never;
@@ -9189,7 +9206,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Answer tracks of the music libraries to play after a seed track, album or artist, best follow-up first. A read: nothing is stored, and repeating it answers another selection. */
+    /** Answer tracks of the music libraries to play after a seed track, album, artist or genre, best follow-up first. A read: nothing is stored, and repeating it answers another selection. */
     post: operations["queryMusicRadio"];
     delete?: never;
     options?: never;
@@ -30092,6 +30109,8 @@ export interface components {
        * @description Oldest ranking sessions expire when this retention bound is exceeded
        */
       max_sessions_per_account?: number;
+      /** @description What a music app's library and radio pages read: listMusicAlbums accepts sort=title, release_type and q; listMusicArtists accepts similar; listMusicGenres answers; listMusicTracks accepts track_ids; and queryMusicRadio accepts seed.genre and plays an artist's own tracks in that artist's radio */
+      music_browse?: boolean;
       /** @description Music tracks whose files name no album are kept out of every listing of albums and titles; listMusicTracks marks them loose and lists them with loose=true */
       music_loose_tracks?: boolean;
       /** @description listMusicAlbums pages the albums of music libraries with each album's release type and the acting profile's plays, an artist's discography by artist_id, and the albums the profile played by sort; listMusicArtists accepts sort=plays, and listMusicTracks artist_id and sort=-plays */
@@ -36190,6 +36209,8 @@ export interface components {
       play_count?: number;
       /** @description Up to four presigned album covers for a stack, in album title order; empty, never null */
       poster_urls: string[];
+      /** @description With similar: other album artists of the library like this one, the closest first. First the ones the kept similar-artists data names for the artist (see getCatalogSearchCapabilities.music_radio), then artists whose tracks are mostly of the artist's main genre. Absent when there are none; Various Artists has none and is never one */
+      similar_artists?: components["schemas"]["MusicSimilarArtist"][];
     };
     MusicArtistCollection: {
       /** @description The page's items; empty, never null */
@@ -36204,6 +36225,25 @@ export interface components {
       total: number;
       /** @example true */
       total_exact: boolean;
+    };
+    MusicGenre: {
+      /**
+       * @description The genre as a scan folds it from the files' tags: lower case, one spelling. The value seed.genre of queryMusicRadio takes
+       * @example folk
+       */
+      genre: string;
+      /**
+       * Format: int64
+       * @description The tracks the viewer may see that carry it
+       * @example 412
+       */
+      track_count: number;
+    };
+    MusicGenreCollection: {
+      /** @description The page's items; empty, never null */
+      items: components["schemas"]["MusicGenre"][];
+      /** @description Cursor state; absent for bounded unpaginated collections */
+      page?: components["schemas"]["PageInfo"];
     };
     MusicRadioRequest: {
       /** @description The last tracks of the queue, oldest first, so that the answer does not go on with an artist who just had two in a row */
@@ -36236,8 +36276,22 @@ export interface components {
        * @example 1
        */
       artist_id?: string;
+      /**
+       * @description A genre as listMusicGenres answers it; tracks that carry it are the seeds
+       * @example folk
+       */
+      genre?: string;
       /** @description Tracks: the track a radio was started from, or the last few tracks played when a queue ran out */
       track_ids?: string[];
+    };
+    MusicSimilarArtist: {
+      /** @example Nick Cave & the Bad Seeds */
+      name: string;
+      /**
+       * @description The artist as a person: the id artist_id and listMusicArtists use
+       * @example 644
+       */
+      person_id: string;
     };
     MusicTrack: {
       /**
@@ -123803,8 +123857,12 @@ export interface operations {
         photo_width?: number;
         /** @description Width in device pixels the client draws poster_url at. Overrides image_size for posters: the narrowest cached size at least this wide, else the original */
         poster_width?: number;
-        /** @description year (default) orders by release year, oldest first, albums without a year last; -added by when the album was cataloged, newest first; -played keeps the albums the acting profile played and orders them by its last play, latest first; -plays keeps the same albums and orders them by its plays, most first. A key whose scopes lack watch:read receives 403 for -played and -plays */
-        sort?: "year" | "-added" | "-played" | "-plays";
+        /** @description Keeps the albums whose title or album artist has this text, ignoring case */
+        q?: string;
+        /** @description Keeps the albums of this release type, as release_type answers it */
+        release_type?: "album" | "live" | "compilation" | "single";
+        /** @description year (default) orders by release year, oldest first, albums without a year last; title by title; -added by when the album was cataloged, newest first; -played keeps the albums the acting profile played and orders them by its last play, latest first; -plays keeps the same albums and orders them by its plays, most first. A key whose scopes lack watch:read receives 403 for -played and -plays */
+        sort?: "year" | "title" | "-added" | "-played" | "-plays";
         /** @description Width in device pixels the client draws an episode's or a local extra's still_url at. Overrides image_size for those stills */
         still_width?: number;
       };
@@ -123932,6 +123990,8 @@ export interface operations {
         poster_width?: number;
         /** @description Case-insensitive prefix on the artist name */
         q?: string;
+        /** @description Reads up to this many similar artists of the library for each artist, as similar_artists; 0 (default) reads none */
+        similar?: number;
         /** @description true skips the exact count; the total is then an estimate */
         skip_total?: boolean;
         /** @description name (default) orders by artist name; count by album count, most first; plays keeps the artists whose albums the acting profile played and orders them by its plays, most first. A key whose scopes lack watch:read receives 403 for plays */
@@ -123957,6 +124017,117 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["MusicArtistCollection"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Acceptable */
+      406: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  listMusicGenres: {
+    parameters: {
+      query?: {
+        /** @description Keeps the genres of tracks in this music library */
+        library_id?: string;
+        /** @description Page size; default 50, maximum 200 */
+        limit?: number;
+      };
+      header: {
+        /** @description The household profile acting for this request; it must belong to the authenticated account. */
+        "X-Profile-Id": string;
+        /** @description Verification proof for a PIN-locked profile, issued by POST /api/v2/profiles/{id}/verify-pin; required only when the declared profile is locked */
+        "X-Profile-Token"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MusicGenreCollection"];
         };
       };
       /** @description Bad Request */
@@ -124223,6 +124394,8 @@ export interface operations {
         sort?: "-plays";
         /** @description Width in device pixels the client draws an episode's or a local extra's still_url at. Overrides image_size for those stills */
         still_width?: number;
+        /** @description Only these tracks, one track_ids parameter per id, by title: how a client reads again the tracks of a queue it kept. Ids the viewer may not see are left out. Not combined with q, favorite or sort */
+        track_ids?: string[];
       };
       header: {
         /** @description The household profile acting for this request; it must belong to the authenticated account. */
