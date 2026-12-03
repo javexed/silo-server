@@ -153,6 +153,11 @@
 # stay listed, found and counted as tracks.
 ./internal/catalog TestMusicLooseTracksDB
 
+# A music radio leaves out the seed, the queue, tracks without a file, tracks
+# just played and a hidden library; similar artists lead when their data is
+# kept and genres when it is not; an early skip moves an artist down.
+./internal/catalog TestMusicRadioDB
+
 # The local copy of similar music artists: which artists are due to be asked
 # about, a save replacing an artist's similar artists, and a failed fetch
 # keeping them.

@@ -1,5 +1,5 @@
 {
-  "revision": "b79afa39f8fd910d9d6749f320c365cbde0957b1877965339b194710ef93b018",
+  "revision": "c78563e12f270bb6d154832f1846711525435e5a9c67b7e7070355378996b731",
   "state": "available",
   "allowed": true,
   "people_media_scope": true,
@@ -13,6 +13,7 @@
   "music_tracks": true,
   "music_plays": true,
   "music_loose_tracks": true,
+  "music_radio": true,
   "item_collections": true,
   "provider": "meilisearch",
   "result_window_limit": 1000,

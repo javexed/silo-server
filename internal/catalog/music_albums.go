@@ -151,6 +151,14 @@ func ListMusicAlbums(ctx context.Context, pool *pgxpool.Pool, q MusicAlbumsQuery
 	return result, nil
 }
 
+// musicAlbumTypeCondition keeps the items of type music_album; the music
+// listings bind the type as $1.
+const musicAlbumTypeCondition = "mi.type = $1"
+
+// sqlFalse is the SQL literal a listing selects in place of a sign it does
+// not read.
+const sqlFalse = "false"
+
 // musicAlbumTitleKeySQL is the folded title albums sort by.
 const musicAlbumTitleKeySQL = `LOWER(COALESCE(NULLIF(BTRIM(mi.sort_title), ''), NULLIF(BTRIM(mi.title), ''), ''))`
 
@@ -259,7 +267,7 @@ func buildMusicAlbumsSQL(q MusicAlbumsQuery, filter AccessFilter) (query string,
 		return argIdx - 1
 	}
 	// Loose tracks are not an album.
-	conditions := []string{"mi.type = $1", notLooseTracksSQL("mi")}
+	conditions := []string{musicAlbumTypeCondition, notLooseTracksSQL("mi")}
 	if !appendLibraryAudiobookAccessConditions("mi", 0, filter, &conditions, &args, &argIdx) {
 		return "", nil, limit, false
 	}
@@ -269,7 +277,7 @@ func buildMusicAlbumsSQL(q MusicAlbumsQuery, filter AccessFilter) (query string,
 			bind(q.LibraryID)))
 	}
 
-	appearsOn := "false"
+	appearsOn := sqlFalse
 	if q.ArtistID > 0 {
 		artistArg := bind(q.ArtistID)
 		appearsOn = musicAppearsOnSQL(artistArg)

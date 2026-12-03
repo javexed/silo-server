@@ -242,7 +242,7 @@ func buildMusicTracksSQL(q MusicTracksQuery, filter AccessFilter) (query string,
 		argIdx++
 		return argIdx - 1
 	}
-	conditions := []string{"mi.type = $1"}
+	conditions := []string{musicAlbumTypeCondition}
 	if !appendLibraryAudiobookAccessConditions("mi", 0, filter, &conditions, &args, &argIdx) {
 		return "", nil, limit, false
 	}

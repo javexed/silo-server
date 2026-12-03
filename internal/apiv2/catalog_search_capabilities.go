@@ -22,6 +22,7 @@ type CatalogSearchCapabilities struct {
 	MusicTracks           bool   `json:"music_tracks,omitzero" doc:"listMusicTracks pages the tracks of music albums: by title, those matching q, or the acting profile's favorite tracks"`
 	MusicPlays            bool   `json:"music_plays,omitzero" doc:"listMusicAlbums pages the albums of music libraries with each album's release type and the acting profile's plays, an artist's discography by artist_id, and the albums the profile played by sort; listMusicArtists accepts sort=plays, and listMusicTracks artist_id and sort=-plays"`
 	MusicLooseTracks      bool   `json:"music_loose_tracks,omitzero" doc:"Music tracks whose files name no album are kept out of every listing of albums and titles; listMusicTracks marks them loose and lists them with loose=true"`
+	MusicRadio            bool   `json:"music_radio,omitzero" doc:"queryMusicRadio answers tracks that follow a seed track, album or artist: a radio, and what plays on when a queue ends"`
 	ItemCollections       bool   `json:"item_collections,omitzero" doc:"listCatalogItemCollections answers the collections a title's page lists under \"Also in\""`
 	Provider              string `json:"provider,omitempty" enum:"postgres,meilisearch"`
 	ResultWindowLimit     int    `json:"result_window_limit,omitzero" doc:"Maximum candidates in a Meilisearch ranked window; absent for PostgreSQL live queries"`
@@ -64,6 +65,7 @@ func registerCatalogSearchCapabilities(reg *Registry) {
 				MusicTracks:        true,
 				MusicPlays:         true,
 				MusicLooseTracks:   true,
+				MusicRadio:         true,
 				ExtendedQueryRules: true,
 				ShowTitleRules:     true,
 				LetterIndex:        true,

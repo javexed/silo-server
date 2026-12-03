@@ -784,6 +784,21 @@ when its album is. `music_tracks` on `getCatalogSearchCapabilities` reports
 the operation. A playlist's tracks have the same shape; see the
 [collections document](collections-api.md#playlists).
 
+### Radio
+
+`queryMusicRadio` (`POST /api/v2/catalog/music-radio`) answers tracks to play
+after a seed, best follow-up first, in the shape of `listMusicTracks` without
+a cursor. The body names one seed in `seed` (`track_ids`, `album_id` or
+`artist_id`) and, optionally, `library_id`, `exclude_track_ids` (what is
+queued), `after_track_ids` (the queue's last tracks, oldest first),
+`skipped_track_ids` (tracks skipped within their first half minute in this
+session) and `limit` (default 25, at most 100). No seed or more than one kind
+is a `422`. The call stores nothing; a client extends a radio by calling again
+with its queue excluded. A seed the viewer may not see answers an empty list.
+How tracks are chosen is in the
+[music radio document](architecture/music-radio.md). `music_radio` on
+`getCatalogSearchCapabilities` reports the operation.
+
 ## Music artists
 
 `listMusicArtists` (`GET /api/v2/catalog/music-artists`) pages the album

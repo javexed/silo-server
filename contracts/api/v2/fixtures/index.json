@@ -14809,6 +14809,50 @@
       "body_file": "query_catalog_letters_ok.json"
     },
     {
+      "name": "query_music_radio_ok",
+      "operation_id": "queryMusicRadio",
+      "scenario": "A radio from one track: the tracks to queue after it, with what is queued left out.",
+      "request": {
+        "method": "POST",
+        "path": "/api/v2/catalog/music-radio",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        },
+        "body": "{\"seed\":{\"track_ids\":[\"episode:rain-dogs-1-2\"]},\"exclude_track_ids\":[\"episode:rain-dogs-1-2\"],\"limit\":1}"
+      },
+      "expected_status": 200,
+      "response_headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/MusicTrackCollection",
+      "body_file": "query_music_radio_ok.json"
+    },
+    {
+      "name": "query_music_radio_two_seeds",
+      "operation_id": "queryMusicRadio",
+      "scenario": "A radio has one kind of seed.",
+      "request": {
+        "method": "POST",
+        "path": "/api/v2/catalog/music-radio",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        },
+        "body": "{\"seed\":{\"track_ids\":[\"episode:rain-dogs-1-2\"],\"album_id\":\"music_album:rain-dogs\"}}"
+      },
+      "expected_status": 422,
+      "response_headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/problem+json"
+      },
+      "response_media_type": "application/problem+json",
+      "schema": "#/components/schemas/Problem",
+      "body_file": "query_music_radio_two_seeds.json"
+    },
+    {
       "name": "rate_limited",
       "operation_id": null,
       "scenario": "The authenticated-route limiter refused the request; Retry-After is the only rate-limit header on v2.",

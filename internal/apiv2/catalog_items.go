@@ -701,6 +701,7 @@ func registerCatalogItems(reg *Registry) {
 		})
 	registerMusicTracks(reg, cursors)
 	registerMusicAlbums(reg, cursors)
+	registerMusicRadio(reg)
 	Register(reg, viewerOperation(humaOp(http.MethodGet, Prefix+"/catalog/filters", "getCatalogFilters", "catalog",
 		"The facet values available in a scope, for filter menus.")), reg.getCatalogFilters)
 	Register(reg, viewerOperation(humaOp(http.MethodGet, Prefix+"/catalog/filters/search", "searchCatalogFacet", "catalog",

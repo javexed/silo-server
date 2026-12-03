@@ -714,6 +714,7 @@ GET /api/v2/catalog/items/{id}/versions	non-media
 POST /api/v2/catalog/letters	non-media
 GET /api/v2/catalog/music-albums	non-media
 GET /api/v2/catalog/music-artists	non-media
+POST /api/v2/catalog/music-radio	non-media
 GET /api/v2/catalog/music-tracks	non-media
 GET /api/v2/catalog/people	non-media
 GET /api/v2/catalog/people/{id}	non-media
@@ -1918,6 +1919,7 @@ GET /api/v2/catalog/items/{id}/versions	non-media
 POST /api/v2/catalog/letters	non-media
 GET /api/v2/catalog/music-albums	non-media
 GET /api/v2/catalog/music-artists	non-media
+POST /api/v2/catalog/music-radio	non-media
 GET /api/v2/catalog/music-tracks	non-media
 GET /api/v2/catalog/people	non-media
 GET /api/v2/catalog/people/{id}	non-media

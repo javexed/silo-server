@@ -39,6 +39,11 @@ func (h *CatalogHandler) MusicTracks(ctx context.Context, v ItemViewer, query ca
 		slog.ErrorContext(ctx, "catalog: listing music tracks failed", "component", "api", "error", err)
 		return MusicTracksView{}, apiError(http.StatusInternalServerError, "internal_error", "Failed to list music tracks")
 	}
+	return h.musicTracksView(ctx, v, result), nil
+}
+
+// musicTracksView presigns the album cover of each track of a listing.
+func (h *CatalogHandler) musicTracksView(ctx context.Context, v ItemViewer, result catalog.MusicTracksResult) MusicTracksView {
 	size := v.Access.ImageSizeFor(imagesize.SlotPoster)
 	covers := make([][]string, 0, len(result.Tracks))
 	for _, track := range result.Tracks {
@@ -52,5 +57,23 @@ func (h *CatalogHandler) MusicTracks(ctx context.Context, v ItemViewer, query ca
 			PosterURL:  resolved[sizedCardPath(track.PosterPath, artworkkey.ImagePoster, size)].URL,
 		})
 	}
-	return view, nil
+	return view
+}
+
+// MusicRadio answers the tracks to play after the query's seeds under the
+// viewer's access, each with its album cover presigned. The query is already
+// validated by the caller.
+func (h *CatalogHandler) MusicRadio(ctx context.Context, v ItemViewer, query catalog.MusicRadioQuery) (MusicTracksView, error) {
+	if h == nil || h.itemsH == nil || h.itemsH.browseRepo == nil {
+		return MusicTracksView{}, apiError(http.StatusInternalServerError, "internal_error", "Catalog is not configured")
+	}
+	result, err := catalog.MusicRadio(ctx, h.itemsH.browseRepo.Pool(), query, v.Access)
+	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			return MusicTracksView{}, err
+		}
+		slog.ErrorContext(ctx, "catalog: music radio failed", "component", "api", "error", err)
+		return MusicTracksView{}, apiError(http.StatusInternalServerError, "internal_error", "Failed to build the radio")
+	}
+	return h.musicTracksView(ctx, v, result), nil
 }

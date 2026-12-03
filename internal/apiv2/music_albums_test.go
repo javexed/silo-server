@@ -91,3 +91,49 @@ func TestWatchReadScopeGatesMusicPlays(t *testing.T) {
 		t.Fatalf("with watch:read, albums by year: got %d with plays read = %v, want 200 with plays", code, catalog.lastAlbums.Plays)
 	}
 }
+
+func (f *fakeCatalog) MusicRadio(_ context.Context, _ handlers.ItemViewer, q catalogpkg.MusicRadioQuery) (handlers.MusicTracksView, error) {
+	if f.err != nil {
+		return handlers.MusicTracksView{}, f.err
+	}
+	f.lastRadio = q
+	return handlers.MusicTracksView{Tracks: []handlers.MusicTrackView{
+		{MusicTrack: catalogpkg.MusicTrack{ID: "episode:im-your-man-1-2", Title: "Everybody Knows", Artist: "Leonard Cohen", AlbumID: "music_album:im-your-man", AlbumTitle: "I'm Your Man",
+			LibraryID: 3, DiscNumber: 1, TrackNumber: 2, FileID: 4502, DurationSeconds: 337}},
+	}}, nil
+}
+
+// musicRadioFixtureCases pin the music radio.
+func musicRadioFixtureCases() []fixtureCase {
+	viewer := with(bearer(memberToken), "X-Profile-Id", "p-owner")
+	headers := []string{"Content-Type", "Cache-Control"}
+	return []fixtureCase{
+		{name: "query_music_radio_ok", operationID: opQueryMusicRadio,
+			scenario: "A radio from one track: the tracks to queue after it, with what is queued left out.",
+			method:   http.MethodPost, path: "/api/v2/catalog/music-radio", headers: viewer,
+			body:   `{"seed":{"track_ids":["episode:rain-dogs-1-2"]},"exclude_track_ids":["episode:rain-dogs-1-2"],"limit":1}`,
+			status: http.StatusOK, assertHeaders: headers, schema: "#/components/schemas/MusicTrackCollection"},
+		{name: "query_music_radio_two_seeds", operationID: opQueryMusicRadio,
+			scenario: "A radio has one kind of seed.",
+			method:   http.MethodPost, path: "/api/v2/catalog/music-radio", headers: viewer,
+			body:   `{"seed":{"track_ids":["episode:rain-dogs-1-2"],"album_id":"music_album:rain-dogs"}}`,
+			status: http.StatusUnprocessableEntity, assertHeaders: headers, schema: "#/components/schemas/Problem"},
+	}
+}
+
+// The radio's request reaches the catalog as it was sent, with the default
+// size when none is named.
+func TestQueryMusicRadioPassesTheSession(t *testing.T) {
+	deps, catalog := catalogDeps(t)
+	h := NewHandler(deps)
+	rec := do(t, h, "POST", Prefix+"/catalog/music-radio",
+		`{"seed":{"artist_id":"812"},"library_id":"3","exclude_track_ids":["a","b"],"skipped_track_ids":["c"],"after_track_ids":["a","b"]}`,
+		with(bearer(memberToken), "X-Profile-Id", "p-owner"))
+	q := catalog.lastRadio
+	if rec.Code != http.StatusOK || q.SeedArtistID != 812 || q.LibraryID != 3 || q.Limit != musicRadioDefaultLimit ||
+		len(q.ExcludeTrackIDs) != 2 || len(q.SkippedTrackIDs) != 1 || len(q.AfterTrackIDs) != 2 {
+		t.Fatalf("radio request: %d %s, query %+v", rec.Code, rec.Body.String(), q)
+	}
+	rec = do(t, h, "POST", Prefix+"/catalog/music-radio", `{"seed":{}}`, with(bearer(memberToken), "X-Profile-Id", "p-owner"))
+	requireProblem(t, rec, TypeValidationFailed)
+}
