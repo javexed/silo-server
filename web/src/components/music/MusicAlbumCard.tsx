@@ -1,4 +1,5 @@
 import MediaCardArtwork from "@/components/MediaCardArtwork";
+import { useMusicHref } from "@/components/music/musicHref";
 import ViewTransitionLink from "@/components/ViewTransitionLink";
 import { buildMusicAlbumHref, type MusicAlbum } from "@/lib/music/albums";
 import { cn } from "@/lib/utils";
@@ -16,10 +17,11 @@ export default function MusicAlbumCard({
   subtitle?: string;
   className?: string;
 }) {
+  const resolve = useMusicHref();
   const line = subtitle ?? album.artist;
   return (
     <ViewTransitionLink
-      to={buildMusicAlbumHref(album.album_id, libraryId)}
+      to={resolve(buildMusicAlbumHref(album.album_id, libraryId))}
       className={cn("group/album grid min-w-0 content-start gap-0.5 rounded-lg", className)}
     >
       <span className="overflow-hidden rounded-lg transition-transform duration-(--duration-fast) group-hover/album:scale-[1.02]">

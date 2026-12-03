@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 
 import { ActionMenu, type ActionMenuItem } from "@/components/calm/ActionMenu";
 import AddToPlaylistDialog from "@/components/music/AddToPlaylistDialog";
+import { useMusicHref } from "@/components/music/musicHref";
 import { useLikedTrackIds, useToggleTrackLike } from "@/hooks/queries/musicTracks";
 import { useT } from "@/i18n";
 import { buildItemHref } from "@/lib/mediaNavigation";
@@ -57,6 +58,7 @@ export function TrackMenu({
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
   const music = useMusicPlaybackController();
+  const resolve = useMusicHref();
   const items: ActionMenuItem[] = [
     {
       key: "add-to-playlist",
@@ -88,7 +90,9 @@ export function TrackMenu({
       icon: Disc3,
       onSelect: () => {
         onNavigate?.();
-        void navigate(buildItemHref({ contentId: track.albumId, libraryId: track.libraryId }));
+        void navigate(
+          resolve(buildItemHref({ contentId: track.albumId, libraryId: track.libraryId })),
+        );
       },
     });
   }

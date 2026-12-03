@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import ArtistCovers from "@/components/music/ArtistCovers";
+import { useMusicHref } from "@/components/music/musicHref";
 import { useMusicArtists, type MusicArtistSort } from "@/hooks/queries/music";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useIntersectionObserver } from "@/hooks/useIntersectionObserver";
@@ -23,6 +24,7 @@ import { cardGridClasses } from "@/lib/uiCustomization";
 /** The Artists tab of a music library: its album artists, each linking to their albums. */
 export default function MusicArtistsView({ libraryId }: { libraryId: number }) {
   const t = useT();
+  const resolve = useMusicHref();
   const { cardPresentation } = useUICustomization();
   const gridClasses = cardGridClasses(cardPresentation.poster_size);
   const [sort, setSort] = useState<MusicArtistSort>("name");
@@ -105,7 +107,7 @@ export default function MusicArtistsView({ libraryId }: { libraryId: number }) {
             {artists.map((artist) => (
               <li key={artist.person_id} className="min-w-0">
                 <ViewTransitionLink
-                  to={buildMusicArtistHref(artist.person_id, libraryId)}
+                  to={resolve(buildMusicArtistHref(artist.person_id, libraryId))}
                   className="group/artist grid content-start gap-0.5 rounded-xl text-center"
                 >
                   <span className="transition-transform duration-(--duration-fast) group-hover/artist:scale-[1.03]">

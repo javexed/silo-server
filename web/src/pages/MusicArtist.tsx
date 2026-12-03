@@ -9,6 +9,7 @@ import MusicTrackList from "@/components/music/MusicTrackList";
 import { ActionMenu } from "@/components/calm/ActionMenu";
 import { loadErrorDescription } from "@/components/loadErrorDescription";
 import MusicAlbumCard from "@/components/music/MusicAlbumCard";
+import { useMusicHref } from "@/components/music/musicHref";
 import PlayingBars from "@/components/music/PlayingBars";
 import PageBack from "@/components/PageBack";
 import PageUnavailable from "@/components/PageUnavailable";
@@ -68,6 +69,7 @@ export default function MusicArtist() {
   const [searchParams] = useSearchParams();
   const libraryId = parseOptionalLibraryId(searchParams.get("libraryId"));
   const t = useT();
+  const resolve = useMusicHref();
   const music = useMusicPlaybackController();
   useRefreshMusicPlays();
   const { data: cachedArtist, isLoading, isFetching, error, refetch } = useMusicArtist(id);
@@ -194,7 +196,7 @@ export default function MusicArtist() {
           )}
         </div>
         <div aria-hidden="true" className="music-banner-scrim absolute inset-0 -z-10" />
-        <PageBack to={libraryId ? buildMusicArtistsHref(libraryId) : "/"} />
+        <PageBack to={resolve(libraryId ? buildMusicArtistsHref(libraryId) : "/")} />
         <div className="page-shell grid grid-cols-[minmax(0,1fr)] gap-2 pt-20 pb-6">
           <p className="hero-eyebrow">{t("web.music.artist.eyebrow")}</p>
           <h1

@@ -1,5 +1,6 @@
 import { ChevronRight, Heart } from "lucide-react";
 
+import { useMusicHref } from "@/components/music/musicHref";
 import ViewTransitionLink from "@/components/ViewTransitionLink";
 import { useLikedTracks } from "@/hooks/queries/musicTracks";
 import { useT } from "@/i18n";
@@ -7,11 +8,12 @@ import { useT } from "@/i18n";
 /** On the Favorites page: the way to Liked songs, once the profile has liked a track. */
 export default function LikedSongsLink() {
   const t = useT();
+  const resolve = useMusicHref();
   const count = useLikedTracks().data?.length ?? 0;
   if (count === 0) return null;
   return (
     <ViewTransitionLink
-      to="/music/liked"
+      to={resolve("/music/liked")}
       className="surface-panel hover:bg-muted/50 flex items-center gap-4 rounded-2xl border-0 p-4 transition-colors"
     >
       <span className="bg-muted flex size-12 shrink-0 items-center justify-center rounded-xl">

@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from "react";
 
+import { useMusicHref } from "@/components/music/musicHref";
 import ViewTransitionLink from "@/components/ViewTransitionLink";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +21,7 @@ export default function MusicShelf({
   children: ReactNode;
 }) {
   const headingId = useId();
+  const resolve = useMusicHref();
   return (
     <section aria-labelledby={headingId} className={cn("grid min-w-0 gap-3", className)}>
       <div className="flex items-baseline justify-between gap-3">
@@ -28,7 +30,7 @@ export default function MusicShelf({
         </h2>
         {action && (
           <ViewTransitionLink
-            to={action.to}
+            to={resolve(action.to)}
             className="text-muted-foreground hover:text-foreground -my-3 flex min-h-11 shrink-0 items-center text-sm font-semibold"
           >
             {action.label}

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Pause, Play, Shuffle } from "lucide-react";
 
+import { useMusicHref } from "@/components/music/musicHref";
 import PageBack from "@/components/PageBack";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -55,6 +56,7 @@ export default function MusicTrackListPage({
   // The total length comes from a plain helper; follow language changes.
   useAppLanguage();
   const music = useMusicPlaybackController();
+  const resolve = useMusicHref();
   const queue = playableTracks(tracks ?? []);
   const totalSeconds = queue.reduce((total, track) => total + track.durationSeconds, 0);
   const loaded = music?.currentTrack
@@ -82,7 +84,7 @@ export default function MusicTrackListPage({
   return (
     <div>
       <section className="page-shell relative pt-8 pb-6 sm:pt-10 sm:pb-8">
-        <PageBack to={backTo} />
+        <PageBack to={resolve(backTo)} />
         <div className="mt-10 flex items-center gap-5 sm:mt-12 sm:gap-6">
           <div
             aria-hidden="true"

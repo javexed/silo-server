@@ -7,6 +7,7 @@ import { loadErrorDescription } from "@/components/loadErrorDescription";
 import MediaCardArtwork from "@/components/MediaCardArtwork";
 import AddToPlaylistDialog from "@/components/music/AddToPlaylistDialog";
 import MusicAlbumCard from "@/components/music/MusicAlbumCard";
+import { useMusicHref } from "@/components/music/musicHref";
 import MusicShelf, { SHELF_CARD_CLASS } from "@/components/music/MusicShelf";
 import PlayingBars from "@/components/music/PlayingBars";
 import { TrackLikeButton, TrackMenu } from "@/components/music/TrackActions";
@@ -118,6 +119,7 @@ export default function MusicAlbumContent({
 }) {
   const t = useT();
   const navigate = useNavigate();
+  const resolve = useMusicHref();
   // The album's length comes from a plain helper; follow language changes.
   useAppLanguage();
   const music = useMusicPlaybackController();
@@ -132,7 +134,7 @@ export default function MusicAlbumContent({
 
   const albumArtist = albumArtistOf(item);
   const artistHref = albumArtist?.personId
-    ? buildMusicArtistHref(albumArtist.personId, libraryId)
+    ? resolve(buildMusicArtistHref(albumArtist.personId, libraryId))
     : null;
   const artistAlbums = useMusicArtistAlbums(albumArtist?.personId || undefined, libraryId);
   const moreBy = useMemo(
@@ -233,7 +235,7 @@ export default function MusicAlbumContent({
   return (
     <div className="relative isolate">
       <header className="music-hero" style={musicTintStyle(item.poster_thumbhash, item.title)}>
-        <PageBack to={libraryId ? buildMusicHomeHref(libraryId) : "/"} />
+        <PageBack to={resolve(libraryId ? buildMusicHomeHref(libraryId) : "/")} />
         <div className="page-shell-wide flex flex-wrap items-end gap-x-7 gap-y-5 pt-16 pb-7 sm:pt-20">
           <div className="w-40 shrink-0 overflow-hidden rounded-lg shadow-[0_24px_48px_-20px_rgb(0_0_0/0.85)] sm:w-52 lg:w-60">
             <MediaCardArtwork
