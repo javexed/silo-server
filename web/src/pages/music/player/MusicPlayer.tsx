@@ -9,7 +9,9 @@ import {
 } from "react";
 import { useLocation } from "react-router";
 import { useLikedTrackIds, useToggleTrackLike } from "@/hooks/queries/musicTracks";
+import MusicLyrics from "@/components/music/MusicLyrics";
 import { MusicHrefContext } from "@/components/music/musicHref";
+import { useMusicTrackLyrics } from "@/hooks/queries/musicLyrics";
 import { isMusicAppPath, toMusicAppHref } from "@/lib/music/app";
 import { WatchPlaybackControllerContext } from "@/playback/watchPlaybackContext";
 import { MusicMiniBar } from "./MusicMiniBar";
@@ -106,6 +108,10 @@ export default function MusicPlayer({
   const onToggleLike = useCallback(() => likeRef.current(), []);
   const appKeys = useMemo(() => (inApp ? { onToggleLike } : undefined), [inApp, onToggleLike]);
 
+  // The Lyrics tab is there for a track that has lyrics.
+  const lyrics = useMusicTrackLyrics(track?.contentId).data;
+  const hasLyrics = (lyrics?.lines.length ?? 0) > 0;
+
   useMusicMediaSession(track, playback);
   useMusicKeyboardShortcuts({
     playback,
@@ -168,6 +174,17 @@ export default function MusicPlayer({
           autoplay={autoplay}
           onAutoplayChange={(on) => setMusicAutoplay(profileId, on)}
           onCollapse={() => setMode("mini")}
+          lyrics={
+            lyrics && hasLyrics ? (
+              <MusicLyrics
+                lyrics={lyrics}
+                currentTime={playback.currentTime}
+                onSeek={playback.seekTo}
+                className="max-h-[60vh] px-1 lg:max-h-[min(62vh,38rem)]"
+                lineClassName="text-base sm:text-lg"
+              />
+            ) : undefined
+          }
         />
       )}
     </MusicHrefContext.Provider>

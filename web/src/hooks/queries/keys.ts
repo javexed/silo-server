@@ -100,6 +100,7 @@ export const catalogKeys = {
   musicRadioArtists: (libraryId: number) =>
     ["catalog", "musicPlays", "radioArtists", libraryId] as const,
   musicGenres: (libraryId: number) => ["catalog", "musicGenres", libraryId] as const,
+  musicLyrics: (trackId: string) => ["catalog", "musicLyrics", trackId] as const,
   musicTrackSearch: (search: string) => ["catalog", "musicTracks", "search", search] as const,
   itemEpisodes: (id: string, libraryId?: number) =>
     ["catalog", "items", id, "episodes", libraryId ?? "default"] as const,
