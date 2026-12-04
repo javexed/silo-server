@@ -1,0 +1,264 @@
+import { useEffect, useRef, useState } from "react";
+
+import { fetchMusicTracksById } from "@/hooks/queries/musicTracks";
+import { useCurrentProfile } from "@/hooks/useCurrentProfile";
+import { isMusicAutoplayOn, setMusicAutoplay, useMusicAutoplay } from "@/lib/music/radio";
+import {
+  MUSIC_REMOTE_PROTOCOL,
+  SCREEN_REPORT_MS,
+  sendMusicRemoteMessage,
+  setMusicScreenHandler,
+  type MusicScreenCommand,
+} from "@/lib/music/remote";
+import { musicScreenQueueOf } from "@/lib/music/remoteQueue";
+import type { MusicTrack } from "@/lib/music/tracks";
+import { useMusicPlaybackController } from "@/pages/music/player/musicPlaybackContext";
+import { currentTrack } from "@/pages/music/player/musicQueue";
+
+/** How long a handed-over queue's place in its track waits for the player to come up. */
+const SEEK_WAIT_MS = 15_000;
+
+/** The tracks named, in the order named; the ones the server no longer shows are left out. */
+async function tracksInOrder(ids: readonly string[]): Promise<MusicTrack[]> {
+  const read = await fetchMusicTracksById(ids);
+  const byId = new Map(read.map((track) => [track.contentId, track]));
+  return ids.flatMap((id) => {
+    const track = byId.get(id);
+    return track && track.fileId > 0 ? [track] : [];
+  });
+}
+
+/**
+ * Whether a key was pressed on this page yet. A browser lets a page make
+ * sound only after that, so a screen says so, and a remote can tell the
+ * listener to press one.
+ */
+function useKeyWasPressed(): boolean {
+  const [pressed, setPressed] = useState(() => navigator.userActivation?.hasBeenActive ?? false);
+  useEffect(() => {
+    if (pressed) return;
+    const arm = () => setPressed(true);
+    window.addEventListener("keydown", arm, { once: true });
+    window.addEventListener("pointerdown", arm, { once: true });
+    return () => {
+      window.removeEventListener("keydown", arm);
+      window.removeEventListener("pointerdown", arm);
+    };
+  }, [pressed]);
+  return pressed;
+}
+
+/**
+ * Makes this page a screen of the music remote while it is mounted: it says
+ * it is there, reports what it plays, and does what the profile's other
+ * music clients tell it. `name` is what they call it.
+ */
+export function useMusicScreen(name: string): { ready: boolean } {
+  const music = useMusicPlaybackController();
+  const { profile } = useCurrentProfile();
+  const profileId = profile?.id ?? null;
+  const autoplay = useMusicAutoplay(profileId);
+  const ready = useKeyWasPressed();
+
+  // The newest of everything, for the handlers and timers below.
+  const latest = useRef({ music, name, ready, profileId });
+  useEffect(() => {
+    latest.current = { music, name, ready, profileId };
+  });
+  // Counts the queue's changes, as the reports see them; a report carries
+  // the queue when it has one the remotes have not been sent.
+  const queue = music?.queue;
+  const queueRev = useRef(0);
+  const sentRev = useRef(-1);
+  const countedQueue = useRef(queue);
+  const pendingSeek = useRef<{ trackId: string; position: number; until: number } | null>(null);
+
+  const report = useRef((_kind: "hello" | "state", _withQueue: boolean) => {});
+  useEffect(() => {
+    report.current = (kind, withQueue) => {
+      const {
+        music: now,
+        name: screenName,
+        ready: isReady,
+        profileId: profileNow,
+      } = latest.current;
+      if (!now) return;
+      if (countedQueue.current !== now.queue) {
+        countedQueue.current = now.queue;
+        queueRev.current += 1;
+      }
+      const moment = now.player?.now();
+      const track = currentTrack(now.queue);
+      const sendQueue = withQueue || sentRev.current !== queueRev.current;
+      if (sendQueue) sentRev.current = queueRev.current;
+      void sendMusicRemoteMessage({
+        kind,
+        data: {
+          protocol: MUSIC_REMOTE_PROTOCOL,
+          name: screenName,
+          ready: isReady,
+          playing: Boolean(moment?.playing && track),
+          position: moment?.position ?? 0,
+          duration: moment?.duration || track?.durationSeconds || 0,
+          volume: moment?.volume ?? 1,
+          muted: moment?.muted ?? false,
+          autoplay: isMusicAutoplayOn(profileNow),
+          track_id: track?.contentId ?? null,
+          queue_rev: queueRev.current,
+          ...(sendQueue ? { queue: musicScreenQueueOf(now.queue) } : {}),
+        },
+      }).catch(() => {
+        // The next report says it again.
+      });
+    };
+  });
+
+  // Here, and gone.
+  useEffect(() => {
+    report.current("hello", true);
+    const beat = window.setInterval(() => report.current("state", false), SCREEN_REPORT_MS);
+    const bye = () => void sendMusicRemoteMessage({ kind: "bye" }).catch(() => {});
+    window.addEventListener("pagehide", bye);
+    return () => {
+      window.clearInterval(beat);
+      window.removeEventListener("pagehide", bye);
+      bye();
+    };
+  }, []);
+
+  // What changed is reported at once: the track, playing or paused, the
+  // queue, the name, and that a key was pressed.
+  const trackId = music?.currentTrack?.contentId ?? null;
+  const playing = music?.playing ?? false;
+  useEffect(() => {
+    // Let the player take the change in before it is asked about it.
+    const soon = window.setTimeout(() => report.current("state", false), 150);
+    return () => window.clearTimeout(soon);
+  }, [autoplay, name, playing, queue, ready, trackId]);
+
+  // A queue handed over starts where the remote was in its track. The seek
+  // waits until the track is playing here: one made while its stream is
+  // still being set up would be lost with that setup.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const seek = pendingSeek.current;
+      if (!seek) return;
+      const now = latest.current.music;
+      if (Date.now() > seek.until) {
+        pendingSeek.current = null;
+        return;
+      }
+      const moment = now?.player?.now();
+      if (
+        now?.currentTrack?.contentId !== seek.trackId ||
+        !moment?.playing ||
+        moment.position < 0.2
+      ) {
+        return;
+      }
+      pendingSeek.current = null;
+      now.player?.seekTo(seek.position);
+    }, 250);
+    return () => window.clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    const run = (command: MusicScreenCommand) => {
+      const { music: now, profileId: profileNow } = latest.current;
+      if (!now) return;
+      const controls = now.player;
+      switch (command.name) {
+        case "play":
+          void tracksInOrder(command.track_ids).then((tracks) => {
+            if (tracks.length === 0) return;
+            const first = command.track_ids[command.start_index];
+            const start = Math.max(
+              0,
+              tracks.findIndex((track) => track.contentId === first),
+            );
+            if (command.position && command.position > 1) {
+              pendingSeek.current = {
+                trackId: tracks[start]!.contentId,
+                position: command.position,
+                until: Date.now() + SEEK_WAIT_MS,
+              };
+            }
+            latest.current.music?.playTracks(tracks, start, {
+              shuffle: command.shuffle,
+              source: command.source ?? undefined,
+            });
+          });
+          return;
+        case "add":
+          void tracksInOrder(command.track_ids).then((tracks) => {
+            if (tracks.length > 0) latest.current.music?.addToQueue(tracks);
+          });
+          return;
+        case "radio":
+          void (command.track_id ? tracksInOrder([command.track_id]) : Promise.resolve([])).then(
+            (tracks) =>
+              latest.current.music?.startRadio({
+                seed: command.seed,
+                title: command.title,
+                href: command.href,
+                track: tracks[0],
+                libraryId: command.library_id,
+              }),
+          );
+          return;
+        case "toggle":
+          controls?.togglePlay();
+          return;
+        case "resume":
+          controls?.play();
+          return;
+        case "pause":
+          controls?.pause();
+          return;
+        case "next":
+          controls?.next();
+          return;
+        case "previous":
+          controls?.previous();
+          return;
+        case "seek":
+          controls?.seekTo(command.position);
+          return;
+        case "volume":
+          controls?.setVolume(Math.min(1, Math.max(0, command.volume)));
+          if (command.muted !== undefined) controls?.setMuted(command.muted);
+          return;
+        case "jump":
+          controls?.jump(command.position);
+          return;
+        case "remove":
+          controls?.remove(command.position);
+          return;
+        case "shuffle":
+          controls?.toggleShuffle();
+          return;
+        case "repeat":
+          controls?.cycleRepeat();
+          return;
+        case "autoplay":
+          setMusicAutoplay(profileNow, command.on);
+          return;
+        case "stop":
+          now.stopPlayback();
+          return;
+      }
+    };
+    setMusicScreenHandler({
+      onDiscover: () => report.current("hello", true),
+      onCommand: (command) => {
+        run(command);
+        // What it did shows in the report that the change itself sets off;
+        // one more covers a command that changed only the place in the track.
+        window.setTimeout(() => report.current("state", false), 400);
+      },
+    });
+    return () => setMusicScreenHandler(null);
+  }, []);
+
+  return { ready };
+}

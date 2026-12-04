@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, ListMusic, X } from "lucide-react";
+import { Cast, ChevronDown, ListMusic, X } from "lucide-react";
 import { useMusicHref } from "@/components/music/musicHref";
 import MusicCoverPlaceholder from "@/components/music/MusicCoverPlaceholder";
 import PlayingBars from "@/components/music/PlayingBars";
@@ -45,6 +45,8 @@ interface NowPlayingProps {
    * two tabs, Up next and Lyrics. Without them it is the queue alone.
    */
   lyrics?: ReactNode;
+  /** The screen the view controls, when the music plays there and not here. */
+  screenName?: string;
 }
 
 /**
@@ -60,6 +62,7 @@ export function NowPlaying({
   onAutoplayChange,
   onCollapse,
   lyrics,
+  screenName,
 }: NowPlayingProps) {
   const t = useT();
   const [panel, setPanel] = useState<"queue" | "lyrics">("queue");
@@ -161,6 +164,14 @@ export function NowPlaying({
               {track.artist && (
                 <p dir="auto" className="text-foreground/80 truncate text-base">
                   {track.artist}
+                </p>
+              )}
+              {screenName !== undefined && (
+                <p className="text-primary flex min-w-0 items-center gap-1.5 text-sm font-semibold">
+                  <Cast aria-hidden="true" className="size-4 shrink-0" />
+                  <span dir="auto" className="truncate">
+                    {t("web.music.remote.playingOn", { name: screenName })}
+                  </span>
                 </p>
               )}
               {source?.kind !== "album" && !track.loose && (

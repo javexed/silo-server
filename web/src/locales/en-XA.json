@@ -146143,6 +146143,64 @@
       "value": "⟦Šţåŕţ ŕåđîö~~~~~⟧"
     }
   ],
+  "web.music.remote.choose": [
+    {
+      "type": 0,
+      "value": "⟦Þļåý öñ å šçŕééñ~~~~~~~⟧"
+    }
+  ],
+  "web.music.remote.failed": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥé šçŕééñ đîđ ñöţ ĝéţ ţĥåţ~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.remote.heading": [
+    {
+      "type": 0,
+      "value": "⟦Þļåý öñ~~~⟧"
+    }
+  ],
+  "web.music.remote.notReady": [
+    {
+      "type": 0,
+      "value": "⟦Þŕéšš å ķéý öñ îţ ƒîŕšţ~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.remote.playingOn": [
+    {
+      "type": 0,
+      "value": "⟦Þļåýîñĝ öñ "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "~~~~~⟧"
+    }
+  ],
+  "web.music.remote.release": [
+    {
+      "type": 0,
+      "value": "⟦Šţöþ çöñţŕöļļîñĝ "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "~~~~~~~⟧"
+    }
+  ],
+  "web.music.remote.thisDevice": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥîš đéṽîçé~~~~~⟧"
+    }
+  ],
   "web.music.search.artists": [
     {
       "type": 0,
@@ -146219,6 +146277,100 @@
     {
       "type": 0,
       "value": "⟦Ŕéɱöṽé ƒŕöɱ Ļîķéđ šöñĝš~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.tv.ambient": [
+    {
+      "type": 0,
+      "value": "⟦Åɱƀîéñţ~~~⟧"
+    }
+  ],
+  "web.music.tv.ambientWhenIdle": [
+    {
+      "type": 0,
+      "value": "⟦Šţåŕţ ƀý îţšéļƒ~~~~~~⟧"
+    }
+  ],
+  "web.music.tv.backToNowPlaying": [
+    {
+      "type": 0,
+      "value": "⟦Ñöŵ þļåýîñĝ: "
+    },
+    {
+      "type": 1,
+      "value": "title"
+    },
+    {
+      "type": 0,
+      "value": "~~~~~~⟧"
+    }
+  ],
+  "web.music.tv.browse": [
+    {
+      "type": 0,
+      "value": "⟦Ɓŕöŵšé~~~⟧"
+    }
+  ],
+  "web.music.tv.closeAmbient": [
+    {
+      "type": 0,
+      "value": "⟦Çļöšé ţĥé åɱƀîéñţ ṽîéŵ~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.tv.defaultName": [
+    {
+      "type": 0,
+      "value": "⟦ŢṼ~⟧"
+    }
+  ],
+  "web.music.tv.fullscreen": [
+    {
+      "type": 0,
+      "value": "⟦Ƒûļļ šçŕééñ~~~~~⟧"
+    }
+  ],
+  "web.music.tv.idleBody": [
+    {
+      "type": 0,
+      "value": "⟦Þîçķ ɱûšîç ĥéŕé, öŕ öñ å þĥöñé: öþéñ Šîļö Ṁûšîç ŵîţĥ ţĥîš þŕöƒîļé åñđ çĥööšé "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": ".~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.tv.idleTitle": [
+    {
+      "type": 0,
+      "value": "⟦Ñöţĥîñĝ îš þļåýîñĝ~~~~~~~~⟧"
+    }
+  ],
+  "web.music.tv.open": [
+    {
+      "type": 0,
+      "value": "⟦ŢṼ ɱöđé~~~⟧"
+    }
+  ],
+  "web.music.tv.pressAKey": [
+    {
+      "type": 0,
+      "value": "⟦Þŕéšš ÖĶ öñçé šö ţĥîš šçŕééñ çåñ þļåý šöûñđ.~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.tv.seek": [
+    {
+      "type": 0,
+      "value": "⟦Þöšîţîöñ îñ ţĥé ţŕåçķ~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.tv.visualizer": [
+    {
+      "type": 0,
+      "value": "⟦Ṽîšûåļîžéŕ~~~~⟧"
     }
   ],
   "web.notifications.inbox.dayOlder": [

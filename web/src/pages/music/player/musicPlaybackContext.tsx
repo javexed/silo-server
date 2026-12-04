@@ -26,6 +26,17 @@ import { useCurrentProfile } from "@/hooks/useCurrentProfile";
 import { useT } from "@/i18n";
 import { fetchMusicTracksById } from "@/hooks/queries/musicTracks";
 import { fetchMusicRadio } from "@/lib/music/radio";
+import {
+  REMOTE_QUEUE_LIMIT,
+  rememberMusicRemoteTracks,
+  sendMusicScreenCommand,
+  setMusicRemoteTarget,
+  useMusicRemoteTarget,
+  useMusicRemoteTracks,
+  type MusicScreen,
+  type MusicScreenCommand,
+} from "@/lib/music/remote";
+import { cutMusicRemoteQueue } from "@/lib/music/remoteQueue";
 import type { MusicTrack } from "@/lib/music/tracks";
 import { useAudiobookPlaybackController } from "@/pages/audiobooks/player/audiobookPlaybackContext";
 import { PlayerConfigProvider, type PlayerConfig } from "@/player/context/PlayerConfigContext";
@@ -35,12 +46,14 @@ import {
   currentTrack,
   EMPTY_MUSIC_QUEUE,
   musicQueueReducer,
+  type MusicQueueState,
   type MusicQueueSource,
   type MusicRadioSeed,
 } from "./musicQueue";
 import { clearMusicQueue, loadMusicQueue, refreshMusicQueue } from "./musicQueueStore";
 
 const MusicPlayer = lazy(() => import("./MusicPlayer"));
+const MusicRemotePlayer = lazy(() => import("./MusicRemotePlayer"));
 
 /** The root property the music bar publishes its height on, and the provider clears. */
 export const MUSIC_BAR_HEIGHT_PROPERTY = "--music-bar-height";
@@ -65,6 +78,17 @@ export interface MusicPlaybackControllerValue {
   startRadio: (radio: MusicRadioStart) => void;
   togglePlay: () => void;
   stopPlayback: () => void;
+  /** The queue this page plays; empty while it plays nothing, or controls a screen. */
+  queue: MusicQueueState;
+  /** The controls of the player that is up on this page; null without one. */
+  player: MusicPlayerControls | null;
+  /** The screen this page controls in place of playing itself; null when it plays itself. */
+  remoteScreen: MusicScreen | null;
+  /**
+   * Play on a screen of the profile and control it from here, handing over
+   * what plays here; or, with null, stop controlling it. The screen plays on.
+   */
+  playOnScreen: (screenId: string | null) => void;
   /**
    * Bring back the queue the profile left in this browser, standing where it
    * was, silent until played. Does nothing while something is queued.
@@ -162,6 +186,21 @@ export function MusicPlaybackProvider({ children }: { children: ReactNode }) {
       });
   }, [audiobookActive, profileId, queued]);
 
+  // While this page controls a screen, what is played here is played there.
+  const remoteScreen = useMusicRemoteTarget();
+  const remoteTracks = useMusicRemoteTracks();
+  const remote = remoteScreen !== null;
+  const remoteTrackId = remoteScreen?.state?.trackId ?? null;
+  const remoteTrack = remoteTrackId ? (remoteTracks.get(remoteTrackId) ?? null) : null;
+  const sendToScreen = useCallback(
+    (command: MusicScreenCommand) => {
+      sendMusicScreenCommand(command).catch((error: unknown) => {
+        toast.error(t("web.music.remote.failed"), { description: loadErrorDescription(error) });
+      });
+    },
+    [t],
+  );
+
   const stopAudiobook = audiobookPlayback?.stopPlayback;
   const playTracks = useCallback(
     (
@@ -169,6 +208,18 @@ export function MusicPlaybackProvider({ children }: { children: ReactNode }) {
       startIndex: number,
       options?: { shuffle?: boolean; source?: MusicQueueSource },
     ) => {
+      if (remote) {
+        const cut = cutMusicRemoteQueue(tracks, startIndex);
+        rememberMusicRemoteTracks(cut.tracks);
+        sendToScreen({
+          name: "play",
+          track_ids: cut.tracks.map((entry) => entry.contentId),
+          start_index: cut.startIndex,
+          shuffle: options?.shuffle,
+          source: options?.source ?? null,
+        });
+        return;
+      }
       stopAudiobook?.();
       setQueueProfileId(profileId);
       dispatch({
@@ -179,19 +230,37 @@ export function MusicPlaybackProvider({ children }: { children: ReactNode }) {
         source: options?.source,
       });
     },
-    [profileId, stopAudiobook],
+    [profileId, remote, sendToScreen, stopAudiobook],
   );
   const addToQueue = useCallback(
     (tracks: MusicTrack[]) => {
+      if (remote) {
+        const added = tracks.slice(0, REMOTE_QUEUE_LIMIT);
+        rememberMusicRemoteTracks(added);
+        sendToScreen({ name: "add", track_ids: added.map((entry) => entry.contentId) });
+        return;
+      }
       stopAudiobook?.();
       setQueueProfileId(profileId);
       dispatch({ type: "append", tracks });
     },
-    [profileId, stopAudiobook],
+    [profileId, remote, sendToScreen, stopAudiobook],
   );
 
   const startRadio = useCallback(
     (radio: MusicRadioStart) => {
+      if (remote) {
+        if (radio.track) rememberMusicRemoteTracks([radio.track]);
+        sendToScreen({
+          name: "radio",
+          seed: radio.seed,
+          title: radio.title,
+          href: radio.href,
+          track_id: radio.track?.contentId,
+          library_id: radio.libraryId,
+        });
+        return;
+      }
       const first = radio.track && radio.track.fileId > 0 ? [radio.track] : [];
       void fetchMusicRadio({
         seed: radio.seed,
@@ -221,7 +290,27 @@ export function MusicPlaybackProvider({ children }: { children: ReactNode }) {
         },
       );
     },
-    [profileId, stopAudiobook, t],
+    [profileId, remote, sendToScreen, stopAudiobook, t],
+  );
+
+  const playOnScreen = useCallback(
+    (screenId: string | null) => {
+      setMusicRemoteTarget(screenId);
+      if (!screenId || queue.tracks.length === 0) return;
+      // What plays here goes on there, from where it is.
+      const inOrder = queue.order.map((index) => queue.tracks[index]!);
+      const cut = cutMusicRemoteQueue(inOrder, queue.position);
+      rememberMusicRemoteTracks(cut.tracks);
+      sendToScreen({
+        name: "play",
+        track_ids: cut.tracks.map((entry) => entry.contentId),
+        start_index: cut.startIndex,
+        source: queue.source,
+        position: controls?.now().position ?? 0,
+      });
+      dispatch({ type: "clear" });
+    },
+    [controls, queue, sendToScreen],
   );
 
   // React.lazy keeps a failed chunk import failed, so the player can't start
@@ -244,13 +333,20 @@ export function MusicPlaybackProvider({ children }: { children: ReactNode }) {
     document.documentElement.style.removeProperty(MUSIC_BAR_HEIGHT_PROPERTY);
   }, [active]);
 
-  const togglePlay = useCallback(() => controls?.togglePlay(), [controls]);
+  const togglePlay = useCallback(() => {
+    if (remote) sendToScreen({ name: "toggle" });
+    else controls?.togglePlay();
+  }, [controls, remote, sendToScreen]);
 
   const value = useMemo<MusicPlaybackControllerValue>(
     () => ({
-      currentTrack: track,
-      playing: active && playing,
-      isBackgroundBarVisible: active,
+      currentTrack: remote ? remoteTrack : track,
+      playing: remote ? Boolean(remoteScreen.state?.playing && remoteTrack) : active && playing,
+      isBackgroundBarVisible: remote ? remoteTrack !== null : active,
+      queue,
+      player: controls,
+      remoteScreen,
+      playOnScreen,
       playTracks,
       addToQueue,
       startRadio,
@@ -261,8 +357,14 @@ export function MusicPlaybackProvider({ children }: { children: ReactNode }) {
     [
       active,
       addToQueue,
+      controls,
+      playOnScreen,
       playTracks,
       playing,
+      queue,
+      remote,
+      remoteScreen,
+      remoteTrack,
       restoreQueue,
       startRadio,
       stopPlayback,
@@ -274,7 +376,14 @@ export function MusicPlaybackProvider({ children }: { children: ReactNode }) {
   return (
     <MusicPlaybackControllerContext.Provider value={value}>
       {children}
-      {active && (
+      {remote && (
+        <LocalErrorBoundary onError={() => setMusicRemoteTarget(null)}>
+          <Suspense fallback={null}>
+            <MusicRemotePlayer screen={remoteScreen} />
+          </Suspense>
+        </LocalErrorBoundary>
+      )}
+      {active && !remote && (
         <PlayerConfigProvider config={playerConfig}>
           {/* The player renders over every page: if its chunk fails to load,
             end this playback and say so instead of taking the page down. */}

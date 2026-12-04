@@ -1,0 +1,211 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const sent: unknown[] = [];
+vi.mock("@/api/v2/request", () => ({
+  v2: vi.fn((_key: string, options: { body: unknown }) => {
+    sent.push(options.body);
+    return Promise.resolve(undefined);
+  }),
+}));
+
+import {
+  MUSIC_REMOTE_CLIENT_ID,
+  musicRemoteTarget,
+  musicScreenPosition,
+  receiveMusicRemoteMessage,
+  resetMusicRemote,
+  sendMusicScreenCommand,
+  setMusicRemoteListening,
+  setMusicRemoteTarget,
+  setMusicScreenHandler,
+  type MusicScreenState,
+} from "./remote";
+import { cutMusicRemoteQueue, musicQueueOfScreen } from "./remoteQueue";
+import type { MusicTrack } from "./tracks";
+import { guessMusicTvName } from "./tvSettings";
+
+const hello = (from: string, data: Record<string, unknown> = {}) => ({
+  from,
+  kind: "hello",
+  data: { name: "TV", ready: true, queue_rev: 1, track_id: null, ...data },
+});
+
+function track(id: string): MusicTrack {
+  return {
+    contentId: id,
+    fileId: 1,
+    title: id,
+    albumId: "album",
+    albumTitle: "Album",
+    disc: 1,
+    number: 1,
+    durationSeconds: 100,
+  };
+}
+
+describe("the music remote", () => {
+  beforeEach(() => {
+    resetMusicRemote();
+    sent.length = 0;
+  });
+
+  it("asks who is there when it starts listening, and knows a screen by its hello", () => {
+    setMusicRemoteListening(true);
+    expect(sent).toEqual([{ from: MUSIC_REMOTE_CLIENT_ID, kind: "discover" }]);
+
+    receiveMusicRemoteMessage(hello("tv-1", { playing: true, position: 12, duration: 100 }));
+    setMusicRemoteTarget("tv-1");
+    const target = musicRemoteTarget();
+    expect(target?.name).toBe("TV");
+    expect(target?.ready).toBe(true);
+    expect(target?.state?.playing).toBe(true);
+  });
+
+  it("ignores its own messages and the ones meant for another client", () => {
+    setMusicRemoteListening(true);
+    receiveMusicRemoteMessage(hello(MUSIC_REMOTE_CLIENT_ID));
+    receiveMusicRemoteMessage({ ...hello("tv-1"), to: "someone-else" });
+    setMusicRemoteTarget("tv-1");
+    expect(musicRemoteTarget()).toBeNull();
+  });
+
+  it("keeps the queue a screen sent while its reports name the same one, and asks for a new one", () => {
+    setMusicRemoteListening(true);
+    receiveMusicRemoteMessage(
+      hello("tv-1", { track_id: "a", queue: { ids: ["a", "b"], position: 0, repeat: "all" } }),
+    );
+    setMusicRemoteTarget("tv-1");
+    sent.length = 0;
+
+    receiveMusicRemoteMessage({
+      from: "tv-1",
+      kind: "state",
+      data: { queue_rev: 1, track_id: "b" },
+    });
+    expect(musicRemoteTarget()?.state?.queue?.ids).toEqual(["a", "b"]);
+    expect(musicRemoteTarget()?.state?.queue?.repeat).toBe("all");
+    expect(sent).toEqual([]);
+
+    receiveMusicRemoteMessage({
+      from: "tv-1",
+      kind: "state",
+      data: { queue_rev: 2, track_id: "c" },
+    });
+    expect(musicRemoteTarget()?.state?.queue).toBeNull();
+    expect(sent).toEqual([{ from: MUSIC_REMOTE_CLIENT_ID, kind: "discover", to: "tv-1" }]);
+  });
+
+  it("sends commands to the screen it controls, and to none when it controls none", async () => {
+    setMusicRemoteListening(true);
+    receiveMusicRemoteMessage(hello("tv-1"));
+    sent.length = 0;
+    await sendMusicScreenCommand({ name: "pause" });
+    expect(sent).toEqual([]);
+    setMusicRemoteTarget("tv-1");
+    sent.length = 0;
+    await sendMusicScreenCommand({ name: "seek", position: 30 });
+    expect(sent).toEqual([
+      {
+        from: MUSIC_REMOTE_CLIENT_ID,
+        kind: "command",
+        to: "tv-1",
+        data: { name: "seek", position: 30 },
+      },
+    ]);
+  });
+
+  it("lets go of a screen that says bye, and of every screen when it stops listening", () => {
+    setMusicRemoteListening(true);
+    receiveMusicRemoteMessage(hello("tv-1"));
+    setMusicRemoteTarget("tv-1");
+    receiveMusicRemoteMessage({ from: "tv-1", kind: "bye" });
+    expect(musicRemoteTarget()).toBeNull();
+
+    receiveMusicRemoteMessage(hello("tv-2"));
+    setMusicRemoteTarget("tv-2");
+    setMusicRemoteListening(false);
+    expect(musicRemoteTarget()).toBeNull();
+  });
+
+  it("hands a screen's handler the discovery and the commands", () => {
+    const onDiscover = vi.fn();
+    const onCommand = vi.fn();
+    setMusicScreenHandler({ onDiscover, onCommand });
+    receiveMusicRemoteMessage({ from: "phone-1", kind: "discover" });
+    receiveMusicRemoteMessage({ from: "phone-1", kind: "command", data: { name: "next" } });
+    receiveMusicRemoteMessage({ from: "phone-1", kind: "command", data: {} });
+    expect(onDiscover).toHaveBeenCalledTimes(1);
+    expect(onCommand).toHaveBeenCalledTimes(1);
+    expect(onCommand).toHaveBeenCalledWith({ name: "next" }, "phone-1");
+  });
+});
+
+describe("a screen's place in its track", () => {
+  const state = (change: Partial<MusicScreenState>): MusicScreenState => ({
+    playing: true,
+    position: 10,
+    duration: 60,
+    volume: 1,
+    muted: false,
+    autoplay: true,
+    trackId: "a",
+    queueRev: 1,
+    queue: null,
+    receivedAt: 1000,
+    ...change,
+  });
+
+  it("runs on while it plays, stands while paused, and stops at the end", () => {
+    expect(musicScreenPosition(state({}), 6000)).toBe(15);
+    expect(musicScreenPosition(state({ playing: false }), 6000)).toBe(10);
+    expect(musicScreenPosition(state({}), 900_000)).toBe(60);
+  });
+});
+
+describe("queues over the remote", () => {
+  it("cuts a long queue around the track that starts", () => {
+    const ids = Array.from({ length: 800 }, (_, index) => index);
+    const cut = cutMusicRemoteQueue(ids, 400, 500);
+    expect(cut.tracks).toHaveLength(500);
+    expect(cut.tracks[cut.startIndex]).toBe(400);
+    expect(cut.tracks[0]).toBe(300);
+    expect(cutMusicRemoteQueue(ids, 790, 500).tracks.at(-1)).toBe(799);
+    expect(cutMusicRemoteQueue([1, 2, 3], 9)).toEqual({ tracks: [1, 2, 3], startIndex: 2 });
+  });
+
+  it("pictures a screen's queue from the tracks known, once the one playing is", () => {
+    const reported = {
+      ids: ["a", "b", "c"],
+      position: 1,
+      shuffle: false,
+      repeat: "off" as const,
+      source: null,
+      radio: null,
+      autoplayIds: ["c"],
+    };
+    expect(musicQueueOfScreen(reported, new Map([["a", track("a")]]))).toBeNull();
+    const queue = musicQueueOfScreen(
+      reported,
+      new Map([
+        ["b", track("b")],
+        ["c", track("c")],
+      ]),
+    );
+    expect(queue?.tracks.map((entry) => entry.contentId)).toEqual(["b", "c"]);
+    expect(queue?.position).toBe(0);
+    expect(queue?.tracks[1]?.autoplay).toBe(true);
+  });
+});
+
+describe("guessMusicTvName", () => {
+  it("names the televisions that say what they are", () => {
+    expect(
+      guessMusicTvName("Mozilla/5.0 (Linux; Android 11; SHIELD Android TV Build/RQ1A) Chrome/120"),
+    ).toBe("Shield TV");
+    expect(guessMusicTvName("Mozilla/5.0 (SMART-TV; Linux; Tizen 7.0) AppleWebKit/537.36")).toBe(
+      "Samsung TV",
+    );
+    expect(guessMusicTvName("Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36")).toBe("LG TV");
+    expect(guessMusicTvName("Mozilla/5.0 (X11; Linux x86_64) Chrome/120 Safari/537.36")).toBe("");
+  });
+});

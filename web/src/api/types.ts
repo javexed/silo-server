@@ -3160,7 +3160,10 @@ export type EventChannel =
   // Admin-only changes to the offline-download preparation queue.
   | "download_preparations"
   // Admin-only download.changed for managed device downloads.
-  | "downloads";
+  | "downloads"
+  // What a profile's music clients tell each other: a screen that plays and
+  // the clients that control it. See lib/music/remote.
+  | "music_remote";
 
 export interface NotificationReasonFlags {
   // episode.available reasons

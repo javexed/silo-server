@@ -1,4 +1,4 @@
-import { Maximize2, X } from "lucide-react";
+import { Cast, Maximize2, X } from "lucide-react";
 import MusicCoverPlaceholder from "@/components/music/MusicCoverPlaceholder";
 import { TrackLikeButton } from "@/components/music/TrackActions";
 import { useRootHeightProperty } from "@/hooks/useRootHeightProperty";
@@ -27,6 +27,11 @@ interface MusicMiniBarProps {
   onExpand: () => void;
   /** Focus the expand tile on mount (set once the now-playing view has been opened). */
   autoFocusExpand?: boolean;
+  /**
+   * The screen the bar controls, when the music plays there and not here.
+   * Closing the bar then stops controlling it; the screen plays on.
+   */
+  screenName?: string;
 }
 
 /** The bar that stays at the bottom of every page while music is queued. */
@@ -37,6 +42,7 @@ export function MusicMiniBar({
   onClose,
   onExpand,
   autoFocusExpand,
+  screenName,
 }: MusicMiniBarProps) {
   const t = useT();
   // The now-playing view unmounts the bar while it covers the page. The height
@@ -108,6 +114,14 @@ export function MusicMiniBar({
                 {track.artist}
               </div>
             ) : null}
+            {screenName !== undefined && (
+              <div className="text-primary flex min-w-0 items-center gap-1 text-[0.6875rem] leading-tight font-semibold">
+                <Cast aria-hidden="true" className="size-3 shrink-0" />
+                <span dir="auto" className="truncate">
+                  {t("web.music.remote.playingOn", { name: screenName })}
+                </span>
+              </div>
+            )}
             <span
               dir="ltr"
               className="text-muted-foreground font-mono text-[0.6875rem] leading-tight tracking-[0.12em] tabular-nums max-sm:hidden"
@@ -135,8 +149,16 @@ export function MusicMiniBar({
           <button
             type="button"
             onClick={onClose}
-            aria-label={t("web.music.player.close")}
-            title={t("web.music.player.close")}
+            aria-label={
+              screenName === undefined
+                ? t("web.music.player.close")
+                : t("web.music.remote.release", { name: screenName })
+            }
+            title={
+              screenName === undefined
+                ? t("web.music.player.close")
+                : t("web.music.remote.release", { name: screenName })
+            }
             className="text-muted-foreground hover:text-foreground rounded p-1.5"
           >
             <X className="h-4 w-4" />

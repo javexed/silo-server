@@ -141147,6 +141147,56 @@
       "value": "\u200F\u202EStart radio\u202C"
     }
   ],
+  "web.music.remote.choose": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPlay on a screen\u202C"
+    }
+  ],
+  "web.music.remote.failed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThe screen did not get that\u202C"
+    }
+  ],
+  "web.music.remote.heading": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPlay on\u202C"
+    }
+  ],
+  "web.music.remote.notReady": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPress a key on it first\u202C"
+    }
+  ],
+  "web.music.remote.playingOn": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPlaying on \u202C"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
+  "web.music.remote.release": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EStop controlling \u202C"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
+  "web.music.remote.thisDevice": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThis device\u202C"
+    }
+  ],
   "web.music.search.artists": [
     {
       "type": 0,
@@ -141211,6 +141261,96 @@
     {
       "type": 0,
       "value": "\u200F\u202ERemove from Liked songs\u202C"
+    }
+  ],
+  "web.music.tv.ambient": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EAmbient\u202C"
+    }
+  ],
+  "web.music.tv.ambientWhenIdle": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EStart by itself\u202C"
+    }
+  ],
+  "web.music.tv.backToNowPlaying": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENow playing: \u202C"
+    },
+    {
+      "type": 1,
+      "value": "title"
+    }
+  ],
+  "web.music.tv.browse": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EBrowse\u202C"
+    }
+  ],
+  "web.music.tv.closeAmbient": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EClose the ambient view\u202C"
+    }
+  ],
+  "web.music.tv.defaultName": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ETV\u202C"
+    }
+  ],
+  "web.music.tv.fullscreen": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFull screen\u202C"
+    }
+  ],
+  "web.music.tv.idleBody": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPick music here, or on a phone: open Silo Music with this profile and choose \u202C"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "\u202E.\u202C"
+    }
+  ],
+  "web.music.tv.idleTitle": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENothing is playing\u202C"
+    }
+  ],
+  "web.music.tv.open": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ETV mode\u202C"
+    }
+  ],
+  "web.music.tv.pressAKey": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPress OK once so this screen can play sound.\u202C"
+    }
+  ],
+  "web.music.tv.seek": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPosition in the track\u202C"
+    }
+  ],
+  "web.music.tv.visualizer": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EVisualizer\u202C"
     }
   ],
   "web.notifications.inbox.dayOlder": [

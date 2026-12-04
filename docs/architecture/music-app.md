@@ -34,8 +34,8 @@ resolver while the address is in the app. The queue belongs to the one
 `MusicPlaybackProvider` above both frames, so music plays on across "Open in
 Silo Music" and "Back to Silo".
 
-A TV layout is not built. It would be a third frame around the same pages and
-player: another shell component under `pages/musicApp/`, chosen by the device.
+A third frame, for a television, is at `/listen/tv`: see the
+[music television document](music-tv.md).
 
 ## Installing
 

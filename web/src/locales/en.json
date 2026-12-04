@@ -134403,6 +134403,56 @@
       "value": "Start radio"
     }
   ],
+  "web.music.remote.choose": [
+    {
+      "type": 0,
+      "value": "Play on a screen"
+    }
+  ],
+  "web.music.remote.failed": [
+    {
+      "type": 0,
+      "value": "The screen did not get that"
+    }
+  ],
+  "web.music.remote.heading": [
+    {
+      "type": 0,
+      "value": "Play on"
+    }
+  ],
+  "web.music.remote.notReady": [
+    {
+      "type": 0,
+      "value": "Press a key on it first"
+    }
+  ],
+  "web.music.remote.playingOn": [
+    {
+      "type": 0,
+      "value": "Playing on "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
+  "web.music.remote.release": [
+    {
+      "type": 0,
+      "value": "Stop controlling "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
+  "web.music.remote.thisDevice": [
+    {
+      "type": 0,
+      "value": "This device"
+    }
+  ],
   "web.music.search.artists": [
     {
       "type": 0,
@@ -134467,6 +134517,96 @@
     {
       "type": 0,
       "value": "Remove from Liked songs"
+    }
+  ],
+  "web.music.tv.ambient": [
+    {
+      "type": 0,
+      "value": "Ambient"
+    }
+  ],
+  "web.music.tv.ambientWhenIdle": [
+    {
+      "type": 0,
+      "value": "Start by itself"
+    }
+  ],
+  "web.music.tv.backToNowPlaying": [
+    {
+      "type": 0,
+      "value": "Now playing: "
+    },
+    {
+      "type": 1,
+      "value": "title"
+    }
+  ],
+  "web.music.tv.browse": [
+    {
+      "type": 0,
+      "value": "Browse"
+    }
+  ],
+  "web.music.tv.closeAmbient": [
+    {
+      "type": 0,
+      "value": "Close the ambient view"
+    }
+  ],
+  "web.music.tv.defaultName": [
+    {
+      "type": 0,
+      "value": "TV"
+    }
+  ],
+  "web.music.tv.fullscreen": [
+    {
+      "type": 0,
+      "value": "Full screen"
+    }
+  ],
+  "web.music.tv.idleBody": [
+    {
+      "type": 0,
+      "value": "Pick music here, or on a phone: open Silo Music with this profile and choose "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "."
+    }
+  ],
+  "web.music.tv.idleTitle": [
+    {
+      "type": 0,
+      "value": "Nothing is playing"
+    }
+  ],
+  "web.music.tv.open": [
+    {
+      "type": 0,
+      "value": "TV mode"
+    }
+  ],
+  "web.music.tv.pressAKey": [
+    {
+      "type": 0,
+      "value": "Press OK once so this screen can play sound."
+    }
+  ],
+  "web.music.tv.seek": [
+    {
+      "type": 0,
+      "value": "Position in the track"
+    }
+  ],
+  "web.music.tv.visualizer": [
+    {
+      "type": 0,
+      "value": "Visualizer"
     }
   ],
   "web.notifications.inbox.dayOlder": [

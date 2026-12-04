@@ -1,0 +1,564 @@
+/*
+ * Silo Music's television frame: a screen read from across the room and
+ * stepped through with a remote's arrow keys.
+ *
+ * Everything is sized in em from the frame's own font size, which follows the
+ * window: a television's browser reports anything from 960 to 3840 pixels
+ * across for the same screen, and the layout has to fill it the same way.
+ * Focus is always drawn, on every control: the remote has no pointer to
+ * hover with.
+ */
+
+@layer components {
+  .music-tv {
+    --tv-focus: var(--foreground);
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: var(--background);
+    color: var(--foreground);
+    font-size: clamp(14px, 1.25vw, 48px);
+    line-height: 1.3;
+  }
+  /* A laptop feeding a television: the pointer goes away while it rests. */
+  .music-tv[data-pointer-idle="true"] {
+    cursor: none;
+  }
+
+  .music-tv :is(button, a, [role="slider"], [tabindex="0"]) {
+    outline: none;
+    transition:
+      transform 120ms ease-out,
+      box-shadow 120ms ease-out,
+      background-color 120ms ease-out;
+  }
+  .music-tv :is(button, a, [role="slider"], [tabindex="0"]):focus {
+    box-shadow:
+      0 0 0 0.18em var(--background),
+      0 0 0 0.4em var(--tv-focus);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .music-tv :is(button, a, [role="slider"], [tabindex="0"]) {
+      transition: none;
+    }
+  }
+
+  .tv-screen {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 2.2em 3.2em 2.6em;
+    scrollbar-width: none;
+    scroll-padding: 5em 3.2em;
+  }
+  .tv-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+  }
+  .tv-stage:empty,
+  .tv-strip:empty {
+    display: none;
+  }
+  .tv-strip {
+    flex: none;
+  }
+
+  /* --- controls --------------------------------------------------------- */
+
+  .tv-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6em;
+    min-height: 3.2em;
+    min-width: 3.2em;
+    padding: 0 1.3em;
+    border-radius: 1.6em;
+    background: color-mix(in srgb, var(--foreground) 12%, transparent);
+    color: var(--foreground);
+    font-size: 1em;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .tv-button:focus {
+    background: var(--foreground);
+    color: var(--background);
+  }
+  .tv-button[aria-pressed="true"],
+  .tv-button[aria-current="page"],
+  .tv-button[aria-selected="true"] {
+    background: color-mix(in srgb, var(--primary) 45%, transparent);
+  }
+  .tv-button[aria-pressed="true"]:focus,
+  .tv-button[aria-current="page"]:focus,
+  .tv-button[aria-selected="true"]:focus {
+    background: var(--foreground);
+  }
+  .tv-button-round {
+    width: 3.6em;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .tv-button-play {
+    width: 5em;
+    min-height: 5em;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--foreground);
+    color: var(--background);
+  }
+  .tv-button svg {
+    width: 1.4em;
+    height: 1.4em;
+    flex: none;
+  }
+  .tv-button-play svg {
+    width: 2em;
+    height: 2em;
+  }
+
+  .tv-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9em;
+  }
+
+  .tv-heading {
+    font-family: var(--font-display, inherit);
+    font-size: 2.4em;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .tv-subheading {
+    font-family: var(--font-display, inherit);
+    font-size: 1.5em;
+    font-weight: 700;
+  }
+  .tv-eyebrow {
+    font-size: 0.85em;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--foreground) 70%, transparent);
+  }
+  .tv-muted {
+    color: color-mix(in srgb, var(--foreground) 72%, transparent);
+  }
+  .tv-truncate {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* --- now playing ------------------------------------------------------ */
+
+  .tv-now {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: 3.5em;
+    padding: 2.6em 3.6em;
+  }
+  .tv-cover {
+    position: relative;
+    aspect-ratio: 1;
+    width: 100%;
+    max-width: min(100%, 72vh);
+    margin-inline: auto;
+    overflow: hidden;
+    border-radius: 1.2em;
+    background: var(--muted);
+    box-shadow: 0 2.4em 5em -1.6em rgb(0 0 0 / 0.9);
+  }
+  .tv-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .tv-now-side {
+    min-width: 0;
+    display: grid;
+    gap: 1.5em;
+    align-content: center;
+  }
+  .tv-title {
+    font-family: var(--font-display, inherit);
+    font-size: 3.4em;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .tv-artist {
+    font-size: 1.7em;
+    font-weight: 500;
+  }
+
+  .tv-seek {
+    display: grid;
+    gap: 0.5em;
+  }
+  /* The slider is as tall as a button, for the focus ring and for a pointer;
+     the rail drawn in it is thin. */
+  .tv-seek-track {
+    display: flex;
+    align-items: center;
+    height: 3.2em;
+    margin-block: -1em;
+    padding-inline: 0.6em;
+    margin-inline: -0.6em;
+    border-radius: 0.8em;
+    cursor: pointer;
+  }
+  .tv-seek-rail {
+    position: relative;
+    flex: 1;
+    height: 0.55em;
+    border-radius: 0.3em;
+    background: color-mix(in srgb, var(--foreground) 25%, transparent);
+  }
+  .tv-seek-track:focus .tv-seek-rail {
+    height: 0.9em;
+  }
+  .tv-seek-fill {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border-radius: inherit;
+    background: var(--foreground);
+  }
+  .tv-seek-times {
+    display: flex;
+    justify-content: space-between;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tv-next {
+    display: grid;
+    gap: 0.4em;
+  }
+  .tv-track {
+    display: grid;
+    grid-template-columns: 2.6em minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1em;
+    width: 100%;
+    min-height: 3.6em;
+    padding: 0.4em 1em;
+    border-radius: 0.8em;
+    text-align: start;
+  }
+  .tv-track:focus {
+    background: var(--foreground);
+    color: var(--background);
+  }
+  .tv-track:focus .tv-muted {
+    color: inherit;
+  }
+  .tv-track[aria-current="true"] {
+    background: color-mix(in srgb, var(--primary) 30%, transparent);
+  }
+  .tv-track[aria-current="true"]:focus {
+    background: var(--foreground);
+  }
+  .tv-track-cover {
+    position: relative;
+    width: 2.6em;
+    height: 2.6em;
+    overflow: hidden;
+    border-radius: 0.35em;
+    background: var(--muted);
+  }
+  .tv-track-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* The line under a browse screen that says what plays. */
+  .tv-strip-bar {
+    display: flex;
+    align-items: center;
+    gap: 1.2em;
+    width: 100%;
+    padding: 0.8em 3.2em;
+    border-top: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
+    background: color-mix(in srgb, var(--background) 92%, var(--foreground));
+    text-align: start;
+  }
+  .tv-strip-bar:focus {
+    background: var(--foreground);
+    color: var(--background);
+    box-shadow: none;
+  }
+  .tv-strip-bar:focus .tv-muted {
+    color: inherit;
+  }
+
+  /* --- lyrics ----------------------------------------------------------- */
+
+  .tv-lyrics {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 18em) minmax(0, 1fr);
+    gap: 3em;
+    padding: 2.6em 3.6em;
+  }
+  .tv-lyrics-side {
+    display: grid;
+    gap: 1.2em;
+    align-content: center;
+  }
+  .tv-lyrics-box {
+    min-height: 0;
+    max-height: 100%;
+    align-self: center;
+    mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+  }
+  .tv-lyrics-line {
+    font-size: 2.1em;
+    font-weight: 600;
+    padding-block: 0.25em;
+  }
+
+  /* --- ambient ---------------------------------------------------------- */
+
+  .tv-ambient {
+    position: relative;
+    flex: 1 1 auto;
+    overflow: hidden;
+    background: #000;
+  }
+  .tv-collage {
+    position: absolute;
+    inset: -4%;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0;
+    align-content: center;
+    animation: tv-drift 120s ease-in-out infinite alternate;
+  }
+  .tv-collage-tile {
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    background: #111;
+  }
+  .tv-collage-cover {
+    position: absolute;
+    inset: 0;
+    animation: tv-appear 2.4s ease-out both;
+  }
+  .tv-collage-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .tv-ambient-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.85), transparent 45%), rgb(0 0 0 / 0.42);
+  }
+  .tv-visualizer {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    width: 100%;
+    height: 38%;
+    opacity: 0.85;
+    pointer-events: none;
+  }
+  .tv-ambient-info {
+    position: absolute;
+    inset-inline-start: 3.2em;
+    bottom: 2.6em;
+    display: flex;
+    align-items: center;
+    gap: 1.2em;
+    max-width: 60%;
+    color: #fff;
+  }
+  .tv-ambient-info .tv-track-cover {
+    width: 5em;
+    height: 5em;
+    border-radius: 0.5em;
+    flex: none;
+  }
+  .tv-ambient-controls {
+    position: absolute;
+    inset-inline-end: 3.2em;
+    bottom: 2.6em;
+    display: flex;
+    gap: 0.8em;
+    opacity: 0.55;
+    color: #fff;
+  }
+  .tv-ambient-controls:focus-within {
+    opacity: 1;
+  }
+  .tv-ambient .tv-button {
+    --foreground: #fff;
+    --background: #000;
+  }
+  .tv-ambient-progress {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 0.25em;
+    background: rgb(255 255 255 / 0.18);
+  }
+  .tv-ambient-progress > div {
+    height: 100%;
+    background: rgb(255 255 255 / 0.85);
+  }
+  @keyframes tv-drift {
+    from {
+      transform: scale(1) translate3d(0, 0, 0);
+    }
+    to {
+      transform: scale(1.07) translate3d(-1.5%, 1.5%, 0);
+    }
+  }
+  @keyframes tv-appear {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tv-collage,
+    .tv-collage-cover {
+      animation: none;
+    }
+  }
+
+  /* --- browse ----------------------------------------------------------- */
+
+  .tv-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9em;
+    margin-bottom: 1.8em;
+  }
+  .tv-section {
+    display: grid;
+    gap: 0.9em;
+    margin-bottom: 2.2em;
+  }
+  .tv-shelf {
+    display: flex;
+    gap: 1.4em;
+    overflow-x: auto;
+    padding: 0.6em;
+    margin: -0.6em;
+    scrollbar-width: none;
+    scroll-padding-inline: 3em;
+  }
+  .tv-shelf > * {
+    flex: none;
+    width: 12em;
+  }
+  .tv-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11.5em, 1fr));
+    gap: 1.8em 1.4em;
+  }
+  .tv-tile {
+    display: grid;
+    gap: 0.5em;
+    align-content: start;
+    width: 100%;
+    padding: 0.5em;
+    border-radius: 0.9em;
+    text-align: start;
+  }
+  .tv-tile:focus {
+    transform: scale(1.06);
+    background: color-mix(in srgb, var(--foreground) 14%, transparent);
+  }
+  .tv-tile-art {
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 0.6em;
+    background: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tv-tile-art[data-round="true"] {
+    border-radius: 50%;
+  }
+  .tv-tile-art svg {
+    width: 34%;
+    height: 34%;
+  }
+  .tv-tile[data-centered="true"] {
+    text-align: center;
+  }
+  .tv-tile-title {
+    font-weight: 700;
+  }
+  .tv-genre {
+    display: grid;
+    gap: 0.2em;
+    align-content: center;
+    min-height: 5em;
+    padding: 0.9em 1.2em;
+    border-radius: 0.9em;
+    background: color-mix(in srgb, var(--foreground) 10%, transparent);
+    text-align: start;
+    text-transform: capitalize;
+    font-weight: 700;
+  }
+  .tv-genre:focus {
+    background: var(--foreground);
+    color: var(--background);
+  }
+  .tv-genre:focus .tv-muted {
+    color: inherit;
+  }
+
+  .tv-hero {
+    display: flex;
+    align-items: flex-end;
+    gap: 2.2em;
+    margin-bottom: 1.8em;
+  }
+  .tv-hero-art {
+    flex: none;
+    width: 14em;
+  }
+
+  /* --- nothing playing -------------------------------------------------- */
+
+  .tv-idle {
+    flex: 1 1 auto;
+    display: grid;
+    gap: 1.6em;
+    align-content: center;
+    justify-items: center;
+    padding: 3em;
+    text-align: center;
+  }
+  .tv-idle p {
+    max-width: 34em;
+    font-size: 1.3em;
+  }
+}

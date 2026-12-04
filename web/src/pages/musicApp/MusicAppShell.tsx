@@ -7,10 +7,13 @@ import {
   Music,
   Radio,
   Search,
+  Tv,
   type LucideIcon,
 } from "lucide-react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 
+import MusicRemoteBridge from "@/components/music/MusicRemoteBridge";
+import MusicScreenPicker from "@/components/music/MusicScreenPicker";
 import { MusicSidebarRows } from "@/components/music/MusicSidebarLibrary";
 import { RouteLoading } from "@/components/RouteLoading";
 import ViewTransitionLink from "@/components/ViewTransitionLink";
@@ -20,13 +23,13 @@ import { useT, type MessageKey } from "@/i18n";
 import {
   MUSIC_APP_MANIFEST,
   MUSIC_APP_PATH,
+  MUSIC_TV_PATH,
   isMusicAppPath,
-  linkMusicAppManifest,
   musicAppHref,
   visibleMusicAppSearchBox,
 } from "@/lib/music/app";
 import { buildMusicHomeHref } from "@/lib/music/albums";
-import { forgetStaleInstallPrompt, useInstallPrompt } from "@/lib/music/installPrompt";
+import { useInstallPrompt } from "@/lib/music/installPrompt";
 import { getInitials } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { useMusicPlaybackController } from "@/pages/music/player/musicPlaybackContext";
@@ -54,23 +57,6 @@ const SECTIONS: readonly { path: string; label: MessageKey; icon: LucideIcon }[]
 function sectionOf(pathname: string): string {
   const first = pathname.slice(MUSIC_APP_PATH.length).split("/").filter(Boolean)[0] ?? "";
   return first === "" || first === "search" || first === "radio" ? first : "library";
-}
-
-/**
- * While the app is up the page links the app's manifest, so that installing
- * it installs Silo Music and not the whole site. The site's own comes back
- * when the app is left.
- */
-function useMusicAppManifest() {
-  useLayoutEffect(() => {
-    linkMusicAppManifest(true);
-    // An offer the browser made for the site's manifest installs the site.
-    forgetStaleInstallPrompt();
-    return () => {
-      linkMusicAppManifest(false);
-      forgetStaleInstallPrompt();
-    };
-  }, []);
 }
 
 /**
@@ -167,7 +153,6 @@ export default function MusicAppShell({ children }: { children: ReactNode }) {
   const install = useInstallPrompt(MUSIC_APP_MANIFEST);
   const section = sectionOf(pathname);
 
-  useMusicAppManifest();
   useLastMusicAppRoute();
   useSearchShortcut();
 
@@ -193,6 +178,7 @@ export default function MusicAppShell({ children }: { children: ReactNode }) {
   const libraryId = library?.id ?? 0;
   return (
     <MusicAppLibraryContext.Provider value={libraryId}>
+      <MusicRemoteBridge />
       <div className="music-app bg-background text-foreground min-h-dvh">
         <nav
           aria-label={t("web.music.app.name")}
@@ -242,6 +228,14 @@ export default function MusicAppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="border-sidebar-border grid gap-1 border-t pt-3">
+            <MusicScreenPicker variant="row" />
+            <ViewTransitionLink
+              to={MUSIC_TV_PATH}
+              className="text-muted-foreground hover:text-foreground flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-medium"
+            >
+              <Tv aria-hidden="true" className="size-4.5 shrink-0" />
+              {t("web.music.tv.open")}
+            </ViewTransitionLink>
             {install.available && (
               <button
                 type="button"
@@ -276,6 +270,7 @@ export default function MusicAppShell({ children }: { children: ReactNode }) {
               {t("web.music.app.name")}
             </span>
             <div className="flex items-center gap-1">
+              <MusicScreenPicker variant="icon" />
               {install.available && (
                 <button
                   type="button"

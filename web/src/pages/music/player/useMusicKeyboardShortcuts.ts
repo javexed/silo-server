@@ -16,6 +16,12 @@ interface MusicKeyboardShortcutsOptions {
    * Shift+←/→ change track, and L likes the track playing.
    */
   app?: { onToggleLike: () => void };
+  /**
+   * In Silo Music's television frame the arrow keys move the focus, Back
+   * leaves a screen, and there is no view to expand: those keys are the
+   * frame's. Play, pause and the track keys stay the player's.
+   */
+  tv?: boolean;
 }
 
 /**
@@ -39,6 +45,7 @@ export function useMusicKeyboardShortcuts({
   onToggleExpanded,
   onCollapse,
   app,
+  tv = false,
 }: MusicKeyboardShortcutsOptions) {
   // Outside the provider (tests) the watch context is null, not an error.
   const watch = useContext(WatchPlaybackControllerContext);
@@ -52,6 +59,29 @@ export function useMusicKeyboardShortcuts({
       // A focused control (seek bar, volume slider, open menu) that already
       // handled the key wins; so does anything the user is typing into.
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      // A remote's own transport keys work wherever the focus is.
+      switch (e.key) {
+        case "MediaPlayPause":
+          e.preventDefault();
+          togglePlay();
+          return;
+        case "MediaTrackNext":
+          e.preventDefault();
+          next();
+          return;
+        case "MediaTrackPrevious":
+          e.preventDefault();
+          previous();
+          return;
+        case "MediaFastForward":
+          e.preventDefault();
+          skip(MUSIC_SEEK_SECONDS);
+          return;
+        case "MediaRewind":
+          e.preventDefault();
+          skip(-MUSIC_SEEK_SECONDS);
+          return;
+      }
       const target = e.target as HTMLElement;
       if (
         target.tagName === "INPUT" ||
@@ -66,6 +96,12 @@ export function useMusicKeyboardShortcuts({
         return;
       }
 
+      if (
+        tv &&
+        (e.key.startsWith("Arrow") || e.key === "Escape" || e.key === "e" || e.key === "E")
+      ) {
+        return;
+      }
       const sideways = e.key === "ArrowLeft" || e.key === "ArrowRight";
       if (e.key.startsWith("Arrow") && !expanded && !(app && sideways)) return;
       // A focused slider, tab or menu item moves by the same keys.
@@ -156,6 +192,7 @@ export function useMusicKeyboardShortcuts({
     setVolume,
     skip,
     togglePlay,
+    tv,
     videoSessionActive,
     volume,
   ]);

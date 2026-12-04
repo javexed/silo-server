@@ -51,6 +51,18 @@ export const MUSIC_LIBRARY_TABS = [
 ] as const;
 export type MusicLibraryTab = (typeof MUSIC_LIBRARY_TABS)[number];
 
+/** The app's television frame: the same music for a screen across the room. */
+export const MUSIC_TV_PATH = `${MUSIC_APP_PATH}/tv`;
+
+export function isMusicTvPath(pathname: string): boolean {
+  return pathname === MUSIC_TV_PATH || pathname.startsWith(`${MUSIC_TV_PATH}/`);
+}
+
+/** A screen of the television frame: `path` is relative to it, "" for now playing. */
+export function musicTvHref(path = ""): string {
+  return path ? `${MUSIC_TV_PATH}/${path}` : MUSIC_TV_PATH;
+}
+
 export function isMusicAppPath(pathname: string): boolean {
   return pathname === MUSIC_APP_PATH || pathname.startsWith(`${MUSIC_APP_PATH}/`);
 }
