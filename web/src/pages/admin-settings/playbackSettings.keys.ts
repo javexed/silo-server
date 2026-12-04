@@ -9,6 +9,7 @@ export const TRANSCODING_ESSENTIAL_KEYS = [
   "allow_4k_transcode",
   "playback.prefer_lower_version_transcode",
   "playback.allow_hevc_encoding",
+  "playback.music_cover_video",
   "playback.transcode_hardware_tone_map_enabled",
   "playback.transcode_software_tone_map_enabled",
   "enable_transcode_throttle",

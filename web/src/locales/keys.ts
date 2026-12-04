@@ -7756,6 +7756,8 @@ export type MessageKey =
   | "web.admin.settings.playback.transcoding.group"
   | "web.admin.settings.playback.transcoding.hardwareToneMap"
   | "web.admin.settings.playback.transcoding.hardwareToneMapHint"
+  | "web.admin.settings.playback.transcoding.musicCover"
+  | "web.admin.settings.playback.transcoding.musicCoverDescription"
   | "web.admin.settings.playback.transcoding.preferLower"
   | "web.admin.settings.playback.transcoding.preferLowerDescription"
   | "web.admin.settings.playback.transcoding.softwareToneMap"

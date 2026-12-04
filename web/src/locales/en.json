@@ -74872,6 +74872,18 @@
       "value": "Uses supported GPUs on this server or transcode nodes to convert HDR video to SDR when transcoding."
     }
   ],
+  "web.admin.settings.playback.transcoding.musicCover": [
+    {
+      "type": 0,
+      "value": "Show album covers for music in the apps"
+    }
+  ],
+  "web.admin.settings.playback.transcoding.musicCoverDescription": [
+    {
+      "type": 0,
+      "value": "The Android and Apple apps play music in their video player. Send them the album cover as the picture and synced lyrics as subtitles."
+    }
+  ],
   "web.admin.settings.playback.transcoding.preferLower": [
     {
       "type": 0,

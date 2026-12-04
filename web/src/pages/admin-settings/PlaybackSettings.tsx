@@ -319,6 +319,13 @@ export default function PlaybackSettings() {
             onChange={(v) => form.setValue("playback.allow_hevc_encoding", v)}
           />
           <SettingField
+            label={t("web.admin.settings.playback.transcoding.musicCover")}
+            type="toggle"
+            description={t("web.admin.settings.playback.transcoding.musicCoverDescription")}
+            value={form.getValue("playback.music_cover_video")}
+            onChange={(v) => form.setValue("playback.music_cover_video", v)}
+          />
+          <SettingField
             label={t("web.admin.settings.playback.transcoding.hardwareToneMap")}
             type="toggle"
             hint={t("web.admin.settings.playback.transcoding.hardwareToneMapHint")}
