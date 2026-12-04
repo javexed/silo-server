@@ -183,6 +183,30 @@ unmanaged download's `download` event, reaches no socket. Settings events name
 the changed key and scope; they do not carry its value. Channel eligibility,
 snapshots and socket authority/lifetime checks are unchanged.
 
+### Music remote messages
+
+The `music_remote` channel carries what a profile's music clients tell each
+other: a screen that plays for a room, and the clients of the same profile
+that control it. A client sends a message with `sendMusicRemoteMessage`
+(`POST /api/v2/catalog/music-remote/messages`, at most 64 KB); the server
+relays it as one `music_remote.message` event to the connections of the same
+account that are bound to the same profile, on every API server, and stores
+nothing. The channel needs a profile-bound connection, as `notifications`
+does, and is granted to no API key. The event's `data` is the message:
+
+| Member | |
+|---|---|
+| `from` | The sender: an id the client made up for itself |
+| `to` | The client the message is for; absent for all of them |
+| `kind` | `discover`, `hello`, `state`, `command` or `bye` |
+| `data` | What it says; the server does not read it |
+
+A sender receives its own messages and ignores them by `from`. The snapshot
+is `null`: a client that connects sends `discover`, and screens answer
+`hello`. What the web client puts in `data` is in the
+[music television document](architecture/music-tv.md).
+`music_remote` on `getCatalogSearchCapabilities` reports the relay.
+
 ### Playback stop events
 
 A playback stop that writes progress, history, or watched state for episodes

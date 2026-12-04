@@ -436,7 +436,7 @@ func resolveChannelSelection(
 			reject(channel, "forbidden", "This channel is not available to this connection")
 		// The notifications channel is profile-scoped: it requires a
 		// connection bound to a profile via a websocket ticket.
-		case channel == evt.ChannelNotifications && boundProfileID == "":
+		case (channel == evt.ChannelNotifications || channel == evt.ChannelMusicRemote) && boundProfileID == "":
 			reject(channel, "profile_required", "A profile-bound websocket ticket is required")
 		default:
 			subs[channel] = struct{}{}
@@ -525,6 +525,7 @@ func allowedChannelsForRole(role string) []evt.EventChannel {
 		evt.ChannelUserState,
 		evt.ChannelUserSettings,
 		evt.ChannelNotifications,
+		evt.ChannelMusicRemote,
 	}
 	if role == "admin" {
 		channels = append(channels,
@@ -547,9 +548,10 @@ func allowsEventForClaims(claims *auth.Claims, boundProfileID string, env evt.En
 	if env.AdminOnly && claims.Role != "admin" {
 		return false
 	}
-	if env.Channel == evt.ChannelNotifications {
+	if env.Channel == evt.ChannelNotifications || env.Channel == evt.ChannelMusicRemote {
 		// Notifications are personal: even admins only receive their own
-		// profile's deliveries, and only on a profile-bound connection.
+		// profile's deliveries, and only on a profile-bound connection. So
+		// are the messages a profile's music clients send each other.
 		return boundProfileID != "" &&
 			env.UserID == claims.UserID &&
 			env.ProfileID == boundProfileID
@@ -605,6 +607,9 @@ func (h *EventsHandler) snapshotForChannel(
 	switch channel {
 	case evt.ChannelCatalog, evt.ChannelUserState, evt.ChannelSessions:
 		// Session frames are cues: clients re-read GET /api/v2/admin/sessions.
+		return json.RawMessage("null"), nil
+	case evt.ChannelMusicRemote:
+		// Nothing is kept: a client that connects asks who is there.
 		return json.RawMessage("null"), nil
 	case evt.ChannelDownloadPreparations, evt.ChannelDownloads:
 		// Events only say what changed; clients re-read the admin list, and a

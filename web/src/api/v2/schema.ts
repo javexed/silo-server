@@ -9214,6 +9214,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v2/catalog/music-remote/messages": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Relay a message to the acting profile's other music clients on the music_remote events channel. Nothing is stored; a client that is not connected misses it. */
+    post: operations["sendMusicRemoteMessage"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v2/catalog/music-tracks": {
     parameters: {
       query?: never;
@@ -9223,6 +9240,23 @@ export interface paths {
     };
     /** Page the tracks of music albums: by title, those matching q, or the acting profile's favorite tracks. */
     get: operations["listMusicTracks"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/catalog/music-tracks/{track_id}/lyrics": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read a music track's lyrics line by line, with each line's time when they are synced. A track without lyrics answers no lines. */
+    get: operations["getMusicTrackLyrics"];
     put?: never;
     post?: never;
     delete?: never;
@@ -30113,10 +30147,14 @@ export interface components {
       music_browse?: boolean;
       /** @description Music tracks whose files name no album are kept out of every listing of albums and titles; listMusicTracks marks them loose and lists them with loose=true */
       music_loose_tracks?: boolean;
+      /** @description getMusicTrackLyrics answers a music track's lyrics line by line, with times when they are synced */
+      music_lyrics?: boolean;
       /** @description listMusicAlbums pages the albums of music libraries with each album's release type and the acting profile's plays, an artist's discography by artist_id, and the albums the profile played by sort; listMusicArtists accepts sort=plays, and listMusicTracks artist_id and sort=-plays */
       music_plays?: boolean;
       /** @description queryMusicRadio answers tracks that follow a seed track, album or artist: a radio, and what plays on when a queue ends */
       music_radio?: boolean;
+      /** @description sendMusicRemoteMessage relays messages between the acting profile's music clients on the music_remote events channel: a screen that plays and the clients that control it */
+      music_remote?: boolean;
       /** @description listCatalogItems and queryCatalogItems accept type=music (the albums of music libraries), and listPeople accepts it as media_scope, where it finds album artists */
       music_scope?: boolean;
       /** @description listMusicTracks pages the tracks of music albums: by title, those matching q, or the acting profile's favorite tracks */
@@ -36245,6 +36283,19 @@ export interface components {
       /** @description Cursor state; absent for bounded unpaginated collections */
       page?: components["schemas"]["PageInfo"];
     };
+    MusicLyricLine: {
+      /**
+       * Format: int64
+       * @description With synced lyrics: when the line is sung, in milliseconds from the start of the track. A line is current until the next one starts
+       * @example 12500
+       */
+      start_ms?: number;
+      /**
+       * @description The line; empty for a pause between verses
+       * @example So what
+       */
+      text: string;
+    };
     MusicRadioRequest: {
       /** @description The last tracks of the queue, oldest first, so that the answer does not go on with an artist who just had two in a row */
       after_track_ids?: string[];
@@ -36283,6 +36334,28 @@ export interface components {
       genre?: string;
       /** @description Tracks: the track a radio was started from, or the last few tracks played when a queue ran out */
       track_ids?: string[];
+    };
+    MusicRemoteMessage: {
+      /** @description What the message says, as the clients agree it; the server relays it unread. See the music remote document */
+      data?: {
+        [key: string]: unknown;
+      };
+      /**
+       * @description The sending client: an id it made up for itself and keeps while it runs
+       * @example tv-7Qm2x9
+       */
+      from: string;
+      /**
+       * @description discover asks which screens are there; hello is a screen's answer and its announcement when it opens; state is a screen reporting what it plays; command tells a screen what to do; bye is a screen closing
+       * @example command
+       * @enum {string}
+       */
+      kind: "discover" | "hello" | "state" | "command" | "bye";
+      /**
+       * @description The client the message is for; absent for every client of the profile
+       * @example phone-Lk31ab
+       */
+      to?: string;
     };
     MusicSimilarArtist: {
       /** @example Nick Cave & the Bad Seeds */
@@ -36359,6 +36432,17 @@ export interface components {
       items: components["schemas"]["MusicTrack"][];
       /** @description Cursor state; absent for bounded unpaginated collections */
       page?: components["schemas"]["PageInfo"];
+    };
+    MusicTrackLyrics: {
+      /** @description The lyrics line by line; empty, never null, for a track without lyrics */
+      lines: components["schemas"]["MusicLyricLine"][];
+      /** @description true when the lyrics came with LRC timestamps: every line then has start_ms, and the lines are in order of time */
+      synced: boolean;
+      /**
+       * @description Opaque identifier
+       * @example episode:kind-of-blue-1-1
+       */
+      track_id: string;
     };
     NativeEmbeddedSubtitleCapabilityV3: {
       ass_styling: boolean;
@@ -124363,6 +124447,141 @@ export interface operations {
       };
     };
   };
+  sendMusicRemoteMessage: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description The household profile acting for this request; it must belong to the authenticated account. */
+        "X-Profile-Id": string;
+        /** @description Verification proof for a PIN-locked profile, issued by POST /api/v2/profiles/{id}/verify-pin; required only when the declared profile is locked */
+        "X-Profile-Token"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MusicRemoteMessage"];
+      };
+    };
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Acceptable */
+      406: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Request Timeout */
+      408: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unsupported Media Type */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
   listMusicTracks: {
     parameters: {
       query?: {
@@ -124415,6 +124634,115 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["MusicTrackCollection"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Acceptable */
+      406: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  getMusicTrackLyrics: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description The household profile acting for this request; it must belong to the authenticated account. */
+        "X-Profile-Id": string;
+        /** @description Verification proof for a PIN-locked profile, issued by POST /api/v2/profiles/{id}/verify-pin; required only when the declared profile is locked */
+        "X-Profile-Token"?: string;
+      };
+      path: {
+        /** @description The track's content id, as listMusicTracks answers it */
+        track_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MusicTrackLyrics"];
         };
       };
       /** @description Bad Request */

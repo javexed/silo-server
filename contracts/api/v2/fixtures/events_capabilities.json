@@ -1,5 +1,5 @@
 {
-  "revision": "25b10c53e78e06f77ffd8a81ac79d4bb1d84119b8fc23f01ebbd3147fb499f22",
+  "revision": "5ef47025977f7c4903ccbbf583ba1b9931cfe711d789641ec686fcec0a987f1a",
   "state": "available",
   "allowed": false,
   "schema_version": 1,
@@ -19,6 +19,7 @@
     "settings",
     "notifications",
     "download_preparations",
-    "downloads"
+    "downloads",
+    "music_remote"
   ]
 }

@@ -63,6 +63,17 @@ func (f *fixturePersonalCollections) ReorderPlaylistTracks(context.Context, int,
 	return nil
 }
 
+func (f *fakeCatalog) MusicTrackLyrics(_ context.Context, _ handlers.ItemViewer, trackID string) (catalogpkg.MusicTrackLyrics, error) {
+	switch trackID {
+	case "episode:kind-of-blue-1-1":
+		return catalogpkg.MusicTrackLyrics{Synced: true, Lines: []catalogpkg.MusicLyricLine{
+			{StartMS: 12500, Text: "So what"}, {StartMS: 21000, Text: ""}, {StartMS: 30250, Text: "So what"}}}, nil
+	case "episode:lilith-fair-2-4":
+		return catalogpkg.MusicTrackLyrics{Lines: []catalogpkg.MusicLyricLine{}}, nil
+	}
+	return catalogpkg.MusicTrackLyrics{}, catalogpkg.ErrMusicTrackNotFound
+}
+
 // musicTracksFixtureCases pin the music tracks listing and a playlist's track
 // operations.
 func musicTracksFixtureCases() []fixtureCase {
@@ -77,6 +88,18 @@ func musicTracksFixtureCases() []fixtureCase {
 			scenario: "The tracks of a queue a client kept, read again by id for their current files and covers.",
 			method:   http.MethodGet, path: "/api/v2/catalog/music-tracks?track_ids=episode:kind-of-blue-1-1&track_ids=episode:kind-of-blue-1-2", headers: viewer,
 			status: http.StatusOK, assertHeaders: headers, schema: "#/components/schemas/MusicTrackCollection"},
+		{name: "get_music_track_lyrics_synced", operationID: opGetMusicTrackLyrics,
+			scenario: "Synced lyrics: each line with the time it is sung, a pause between verses as an empty line.",
+			method:   http.MethodGet, path: "/api/v2/catalog/music-tracks/episode:kind-of-blue-1-1/lyrics", headers: viewer,
+			status: http.StatusOK, assertHeaders: headers, schema: "#/components/schemas/MusicTrackLyrics"},
+		{name: "get_music_track_lyrics_none", operationID: opGetMusicTrackLyrics,
+			scenario: "A track without lyrics answers no lines.",
+			method:   http.MethodGet, path: "/api/v2/catalog/music-tracks/episode:lilith-fair-2-4/lyrics", headers: viewer,
+			status: http.StatusOK, assertHeaders: headers, schema: "#/components/schemas/MusicTrackLyrics"},
+		{name: "get_music_track_lyrics_not_found", operationID: opGetMusicTrackLyrics,
+			scenario: "A track that is not there, or that the profile may not see.",
+			method:   http.MethodGet, path: "/api/v2/catalog/music-tracks/episode:nowhere/lyrics", headers: viewer,
+			status: http.StatusNotFound, assertHeaders: headers, schema: "#/components/schemas/Problem"},
 		{name: "list_music_tracks_favorite_with_q", operationID: opListMusicTracks,
 			scenario: "favorite lists the profile's favorite tracks by recency and is not combined with a search.",
 			method:   http.MethodGet, path: "/api/v2/catalog/music-tracks?q=so&favorite=true", headers: viewer,

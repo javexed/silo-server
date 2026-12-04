@@ -43,6 +43,9 @@ func TestPersonalEventRecipients(t *testing.T) {
 					{evt.ChannelUserState, tc.state},
 					{evt.ChannelUserSettings, tc.settings},
 					{evt.ChannelNotifications, tc.notification},
+					// What a profile's music clients tell each other is as
+					// personal as its notifications.
+					{evt.ChannelMusicRemote, tc.notification},
 				} {
 					env := evt.Envelope{Channel: channel.channel, UserID: tc.userID, ProfileID: tc.profile}
 					if got := allowsEventForClaims(claims, tc.bound, env); got != channel.want {
@@ -71,6 +74,7 @@ func TestPersonalEventRecipients(t *testing.T) {
 			{"marked profile without account", "a", evt.Envelope{Channel: evt.ChannelUserSettings, ProfileID: "a", AllViewers: true}, false},
 			{"marked state", "a", evt.Envelope{Channel: evt.ChannelUserState, AllViewers: true}, false},
 			{"marked notification", "a", evt.Envelope{Channel: evt.ChannelNotifications, AllViewers: true}, false},
+			{"marked music remote message", "a", evt.Envelope{Channel: evt.ChannelMusicRemote, AllViewers: true}, false},
 		} {
 			if got := allowsEventForClaims(claims, tc.bound, tc.env); got != tc.deliver {
 				t.Errorf("%s/%s delivered = %v, want %v", role, tc.name, got, tc.deliver)

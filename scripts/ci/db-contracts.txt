@@ -169,6 +169,10 @@
 # keeping them.
 ./internal/musicsimilar TestPostgresStoreDB
 
+# A music track's lyrics: synced lyrics as timed lines, none for a track
+# without them, and not found for a hidden library's track.
+./internal/catalog TestMusicTrackLyricsDB
+
 # Music tracks: a title search's matches and order, a profile's favorite
 # tracks, cursor pages, and library access.
 ./internal/catalog TestMusicTracksDB
@@ -425,6 +429,11 @@
 # Tracks whose files name no album are kept as loose tracks under an item
 # marked as such, apart from an album in the same folder.
 ./internal/scanner TestMusicScanMarksTracksWithoutAnAlbumLoose
+
+# A music scan stores a track's lyrics from its tag and from an .lrc file
+# beside it, and reads a folder again when such a file is added, replaced or
+# removed.
+./internal/scanner TestMusicScanStoresLyrics
 
 # A music scan never takes an item of another type for an album, and a
 # library's type cannot be changed to or from music.

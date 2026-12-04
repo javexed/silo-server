@@ -35480,12 +35480,20 @@
             "description": "Music tracks whose files name no album are kept out of every listing of albums and titles; listMusicTracks marks them loose and lists them with loose=true",
             "type": "boolean"
           },
+          "music_lyrics": {
+            "description": "getMusicTrackLyrics answers a music track's lyrics line by line, with times when they are synced",
+            "type": "boolean"
+          },
           "music_plays": {
             "description": "listMusicAlbums pages the albums of music libraries with each album's release type and the acting profile's plays, an artist's discography by artist_id, and the albums the profile played by sort; listMusicArtists accepts sort=plays, and listMusicTracks artist_id and sort=-plays",
             "type": "boolean"
           },
           "music_radio": {
             "description": "queryMusicRadio answers tracks that follow a seed track, album or artist: a radio, and what plays on when a queue ends",
+            "type": "boolean"
+          },
+          "music_remote": {
+            "description": "sendMusicRemoteMessage relays messages between the acting profile's music clients on the music_remote events channel: a screen that plays and the clients that control it",
             "type": "boolean"
           },
           "music_scope": {
@@ -50245,6 +50253,30 @@
         ],
         "type": "object"
       },
+      "MusicLyricLine": {
+        "additionalProperties": false,
+        "properties": {
+          "start_ms": {
+            "description": "With synced lyrics: when the line is sung, in milliseconds from the start of the track. A line is current until the next one starts",
+            "examples": [
+              12500
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "text": {
+            "description": "The line; empty for a pause between verses",
+            "examples": [
+              "So what"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
       "MusicRadioRequest": {
         "additionalProperties": false,
         "properties": {
@@ -50353,6 +50385,54 @@
             "type": "array"
           }
         },
+        "type": "object"
+      },
+      "MusicRemoteMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "additionalProperties": {},
+            "description": "What the message says, as the clients agree it; the server relays it unread. See the music remote document",
+            "type": "object"
+          },
+          "from": {
+            "description": "The sending client: an id it made up for itself and keeps while it runs",
+            "examples": [
+              "tv-7Qm2x9"
+            ],
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "type": "string"
+          },
+          "kind": {
+            "description": "discover asks which screens are there; hello is a screen's answer and its announcement when it opens; state is a screen reporting what it plays; command tells a screen what to do; bye is a screen closing",
+            "enum": [
+              "discover",
+              "hello",
+              "state",
+              "command",
+              "bye"
+            ],
+            "examples": [
+              "command"
+            ],
+            "type": "string"
+          },
+          "to": {
+            "description": "The client the message is for; absent for every client of the profile",
+            "examples": [
+              "phone-Lk31ab"
+            ],
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9_-]*$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "kind"
+        ],
         "type": "object"
       },
       "MusicSimilarArtist": {
@@ -50503,6 +50583,36 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "MusicTrackLyrics": {
+        "additionalProperties": false,
+        "properties": {
+          "lines": {
+            "description": "The lyrics line by line; empty, never null, for a track without lyrics",
+            "items": {
+              "$ref": "#/components/schemas/MusicLyricLine"
+            },
+            "type": "array"
+          },
+          "synced": {
+            "description": "true when the lyrics came with LRC timestamps: every line then has start_ms, and the lines are in order of time",
+            "type": "boolean"
+          },
+          "track_id": {
+            "description": "Opaque identifier",
+            "examples": [
+              "episode:kind-of-blue-1-1"
+            ],
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "track_id",
+          "synced",
+          "lines"
         ],
         "type": "object"
       },
@@ -190850,6 +190960,183 @@
         "x-silo-service-backed": true
       }
     },
+    "/api/v2/catalog/music-remote/messages": {
+      "post": {
+        "operationId": "sendMusicRemoteMessage",
+        "parameters": [
+          {
+            "description": "The household profile acting for this request; it must belong to the authenticated account.",
+            "in": "header",
+            "name": "X-Profile-Id",
+            "required": true,
+            "schema": {
+              "examples": [
+                "1"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Verification proof for a PIN-locked profile, issued by POST /api/v2/profiles/{id}/verify-pin; required only when the declared profile is locked",
+            "in": "header",
+            "name": "X-Profile-Token",
+            "schema": {
+              "examples": [
+                "pvt_5f3a9c1e7b2d4e8fa0c6"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MusicRemoteMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "406": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Acceptable"
+          },
+          "408": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Request Timeout"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Relay a message to the acting profile's other music clients on the music_remote events channel. Nothing is stored; a client that is not connected misses it.",
+        "tags": [
+          "catalog"
+        ],
+        "x-silo-class": "profile_scoped",
+        "x-silo-retry-safety": "non_retryable",
+        "x-silo-service-backed": true
+      }
+    },
     "/api/v2/catalog/music-tracks": {
       "get": {
         "operationId": "listMusicTracks",
@@ -191207,6 +191494,163 @@
           }
         ],
         "summary": "Page the tracks of music albums: by title, those matching q, or the acting profile's favorite tracks.",
+        "tags": [
+          "catalog"
+        ],
+        "x-silo-class": "profile_scoped",
+        "x-silo-service-backed": true
+      }
+    },
+    "/api/v2/catalog/music-tracks/{track_id}/lyrics": {
+      "get": {
+        "operationId": "getMusicTrackLyrics",
+        "parameters": [
+          {
+            "description": "The household profile acting for this request; it must belong to the authenticated account.",
+            "in": "header",
+            "name": "X-Profile-Id",
+            "required": true,
+            "schema": {
+              "examples": [
+                "1"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Verification proof for a PIN-locked profile, issued by POST /api/v2/profiles/{id}/verify-pin; required only when the declared profile is locked",
+            "in": "header",
+            "name": "X-Profile-Token",
+            "schema": {
+              "examples": [
+                "pvt_5f3a9c1e7b2d4e8fa0c6"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "The track's content id, as listMusicTracks answers it",
+            "in": "path",
+            "name": "track_id",
+            "required": true,
+            "schema": {
+              "description": "The track's content id, as listMusicTracks answers it",
+              "examples": [
+                "episode:kind-of-blue-1-1"
+              ],
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MusicTrackLyrics"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "406": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Acceptable"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Read a music track's lyrics line by line, with each line's time when they are synced. A track without lyrics answers no lines.",
         "tags": [
           "catalog"
         ],

@@ -3106,6 +3106,7 @@ func newChiRouter(deps Dependencies) chi.Router {
 		events := handlers.NewEventsHandler(deps.EventsHub, adminJobsHandler, deps.TaskManager, deps.ScanRegistry, deps.LibraryScanQueue, historyImportSvc)
 		events.SetNotificationsSystem(deps.Notifications)
 		v2deps.EventsCapability = events
+		v2deps.MusicRemote = events
 		if sessionRepo != nil && userRepo != nil {
 			var socketKeys handlers.SocketAPIKeys
 			if apiKeyRepo != nil {

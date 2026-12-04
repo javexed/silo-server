@@ -42,6 +42,8 @@ const (
 type musicFolderFile struct {
 	Path       string
 	DiscFolder int
+	// Lyrics is the .lrc file beside the file, if there is one.
+	Lyrics musicLyricSidecar
 }
 
 // musicTrackFile is one probed audio file with the tags that place it in an
@@ -63,6 +65,8 @@ type musicTrackFile struct {
 	Genres []string
 	// ArtistMBID is the MusicBrainz ID of the track's artist, or "".
 	ArtistMBID string
+	// Lyrics are the file's lyrics: its .lrc file's, else its tag's.
+	Lyrics     musicLyrics
 	DiscFolder int
 	Probe      *ProbeData
 	Size       int64
@@ -465,7 +469,7 @@ func musicTagCompilation(raw string) bool {
 }
 
 // musicTrackFromProbe reads the tags that place a file in an album.
-func musicTrackFromProbe(file musicFolderFile, probed *ProbeData, info fs.FileInfo) musicTrackFile {
+func musicTrackFromProbe(ctx context.Context, file musicFolderFile, probed *ProbeData, info fs.FileInfo) musicTrackFile {
 	tags := probed.FormatTags
 	stem := filepath.Base(file.Path)
 	stem = stem[:len(stem)-len(filepath.Ext(stem))]
@@ -484,6 +488,7 @@ func musicTrackFromProbe(file musicFolderFile, probed *ProbeData, info fs.FileIn
 		ReleaseType: musicTagReleaseType(tags),
 		Genres:      musicTagGenres(tags["genre"]),
 		ArtistMBID:  musicTagArtistMBID(tags),
+		Lyrics:      musicFileLyrics(ctx, file, tags),
 		DiscFolder:  file.DiscFolder,
 		Probe:       probed,
 		Size:        info.Size(),
@@ -510,7 +515,7 @@ func probeMusicFiles(ctx context.Context, ffprobePath string, files []musicFolde
 					}
 					continue
 				}
-				track := musicTrackFromProbe(files[i], data, info)
+				track := musicTrackFromProbe(ctx, files[i], data, info)
 				probed[i] = &track
 			}
 		})
@@ -645,6 +650,7 @@ func readMusicDir(dir string, inherited []ignoreRules) (entries []fs.DirEntry, r
 // rules keep.
 func musicDirAudio(dir string, entries []fs.DirEntry, rules []ignoreRules, discFolder int) []musicFolderFile {
 	var files []musicFolderFile
+	sidecars := musicDirLyricSidecars(dir, entries)
 	for _, entry := range entries {
 		if entry.IsDir() || !SupportsMusicFile(entry.Name()) {
 			continue
@@ -653,7 +659,8 @@ func musicDirAudio(dir string, entries []fs.DirEntry, rules []ignoreRules, discF
 		if ignoreRulesMatch(rules, path, false) {
 			continue
 		}
-		files = append(files, musicFolderFile{Path: path, DiscFolder: discFolder})
+		stem := strings.TrimSuffix(entry.Name(), filepath.Ext(entry.Name()))
+		files = append(files, musicFolderFile{Path: path, DiscFolder: discFolder, Lyrics: sidecars[stem]})
 	}
 	return files
 }

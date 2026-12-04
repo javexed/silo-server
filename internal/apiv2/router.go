@@ -148,29 +148,31 @@ type Dependencies struct {
 	AdminDownloadStorage             AdminDownloadStorageService
 	AdminDownloadDevices             AdminDownloadDeviceService
 	// DownloadPrepareAgain prepares a finished download's expired file again.
-	DownloadPrepareAgain           DownloadPrepareAgainService
-	AdminNodeSessions              AdminNodeSessionService
-	AdminPlaybackCommands          AdminPlaybackCommandService
-	AdminPlaybackTerminate         AdminPlaybackTerminateService
-	AdminAutoscanConnections       AdminAutoscanConnectionsService
-	AdminAutoscanInspection        AdminAutoscanInspectionService
-	AdminAutoscanSources           AdminAutoscanSourcesService
-	AutoscanDelivery               AutoscanDeliveryService
-	Onboarding                     OnboardingService
-	DownloadCreation               DownloadCreationService
-	AdminJellyfinCompatStatus      AdminJellyfinCompatStatusService
-	AdminSettingRead               AdminSettingReadService
-	AdminJellyfinCompatWeb         AdminJellyfinCompatWebService
-	AdminRateLimitsWrite           AdminRateLimitWriteService
-	AdminRateLimits                AdminRateLimitReadService
-	DownloadSubscriptionMutations  DownloadSubscriptionMutationService
-	DownloadSubscriptionSync       DownloadSubscriptionSyncService
-	DiagnosticsChunks              DiagnosticsChunksService
-	DiagnosticsIngress             DiagnosticsIngressService
-	EventsSocket                   EventsSocketService
-	AdminLogsSocket                AdminLogsSocketService
-	PlaybackControlSocket          PlaybackControlSocketService
-	EventsCapability               EventsCapabilityService
+	DownloadPrepareAgain          DownloadPrepareAgainService
+	AdminNodeSessions             AdminNodeSessionService
+	AdminPlaybackCommands         AdminPlaybackCommandService
+	AdminPlaybackTerminate        AdminPlaybackTerminateService
+	AdminAutoscanConnections      AdminAutoscanConnectionsService
+	AdminAutoscanInspection       AdminAutoscanInspectionService
+	AdminAutoscanSources          AdminAutoscanSourcesService
+	AutoscanDelivery              AutoscanDeliveryService
+	Onboarding                    OnboardingService
+	DownloadCreation              DownloadCreationService
+	AdminJellyfinCompatStatus     AdminJellyfinCompatStatusService
+	AdminSettingRead              AdminSettingReadService
+	AdminJellyfinCompatWeb        AdminJellyfinCompatWebService
+	AdminRateLimitsWrite          AdminRateLimitWriteService
+	AdminRateLimits               AdminRateLimitReadService
+	DownloadSubscriptionMutations DownloadSubscriptionMutationService
+	DownloadSubscriptionSync      DownloadSubscriptionSyncService
+	DiagnosticsChunks             DiagnosticsChunksService
+	DiagnosticsIngress            DiagnosticsIngressService
+	EventsSocket                  EventsSocketService
+	AdminLogsSocket               AdminLogsSocketService
+	PlaybackControlSocket         PlaybackControlSocketService
+	EventsCapability              EventsCapabilityService
+	// MusicRemote relays what a profile's music clients tell each other.
+	MusicRemote                    MusicRemoteService
 	NetworkAccess                  NetworkAccessService
 	DirectConnections              DirectConnectionsService
 	DirectCoordination             DirectCoordinationService
@@ -1222,6 +1224,7 @@ type CatalogBrowseService interface {
 	MusicAlbums(ctx context.Context, v handlers.ItemViewer, query mediacatalog.MusicAlbumsQuery) (handlers.MusicAlbumsView, error)
 	MusicRadio(ctx context.Context, v handlers.ItemViewer, query mediacatalog.MusicRadioQuery) (handlers.MusicTracksView, error)
 	MusicGenres(ctx context.Context, v handlers.ItemViewer, libraryID, limit int) ([]mediacatalog.MusicGenre, error)
+	MusicTrackLyrics(ctx context.Context, v handlers.ItemViewer, trackID string) (mediacatalog.MusicTrackLyrics, error)
 	LetterIndex(ctx context.Context, v handlers.ItemViewer, req mediacatalog.CatalogRequest) (mediacatalog.LetterIndex, error)
 }
 

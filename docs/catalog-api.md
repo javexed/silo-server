@@ -761,6 +761,27 @@ with `q`, `favorite` or `sort`; `music_browse` on
 artist. Alone, it lists them as an artist's whole catalog plays: album by
 album, oldest album first, in disc and track order.
 
+### Lyrics
+
+`getMusicTrackLyrics` (`GET /api/v2/catalog/music-tracks/{track_id}/lyrics`)
+answers a track's lyrics as `lines`, each with its `text`. When the lyrics
+came with LRC timestamps, `synced` is true, every line has `start_ms` (its
+time from the start of the track) and the lines are in order of time; a line
+is current until the next one starts, and an empty `text` is a pause. A track
+without lyrics answers no lines, and a track the profile may not see is a
+`404`. `music_lyrics` on `getCatalogSearchCapabilities` reports the operation.
+
+A scan reads lyrics from the track's file: an `.lrc` file beside it with the
+same name ("Song.lrc" next to "Song.flac") when there is one with text in it,
+else the file's lyrics tag (an ID3 `USLT` frame, a Vorbis `LYRICS` or
+`UNSYNCEDLYRICS` comment, the MP4 lyrics atom). The text is kept as written,
+up to 256 KB, and parsed when it is read: a line's every timestamp gives the
+line once, an `[offset:]` tag shifts them all, and the other LRC tags and
+words' own timestamps are dropped. An existing library gets its tags' lyrics
+on a full `refreshLibraryMetadata`; an ordinary scan reads a folder whose
+audio files are unchanged only when an `.lrc` file in it was added, replaced
+or removed.
+
 ### Loose tracks
 
 A track whose file names no album in its tags is a loose track: a single filed

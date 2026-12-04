@@ -1806,6 +1806,7 @@ func fixtureCases() []fixtureCase {
 	cases = append(cases, musicTracksFixtureCases()...)
 	cases = append(cases, musicAlbumsFixtureCases()...)
 	cases = append(cases, musicRadioFixtureCases()...)
+	cases = append(cases, musicRemoteFixtureCases()...)
 	return cases
 }
 
@@ -2305,6 +2306,7 @@ func fixtureDeps() Dependencies {
 	deps.WatchProviders = &fakeWatchLifecycle{}
 	catalog := &fakeCatalog{}
 	deps.CatalogAccess, deps.CatalogBrowse, deps.CatalogItems = catalog, catalog, catalog
+	deps.MusicRemote = &fakeMusicRemote{}
 	actions := &fakeCatalogActions{enabled: true, trailerView: handlers.TrailerRefreshView{Status: "queued"}}
 	deps.CatalogTrailers, deps.MetadataAI, deps.People, deps.LiteraryWorks = actions, actions, actions, actions
 	deps.ExternalSignIn = &fakeExternalSignIn{callbackMode: plugins.AuthCallbackInstallation}

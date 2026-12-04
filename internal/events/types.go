@@ -30,6 +30,13 @@ const (
 	// managed device downloads: identifiers and state, never paths, so an
 	// admin:monitor:read key may subscribe.
 	ChannelDownloads EventChannel = "downloads"
+	// ChannelMusicRemote carries the messages a profile's music clients send
+	// each other (music_remote.message): a screen that plays announcing itself
+	// and reporting what it plays, and another client of the same profile
+	// telling it what to play. The server relays them and keeps none. Like
+	// notifications it needs a connection bound to a (user, profile), and an
+	// event reaches only that profile's connections.
+	ChannelMusicRemote EventChannel = "music_remote"
 	// ChannelAudiobookshelf carries the Audiobookshelf-compatible Socket.IO
 	// events between API servers (internal/audiobooks/abssocket). Like
 	// ChannelPlugins it is granted to no websocket client, so it is in
@@ -51,6 +58,7 @@ var AllChannels = []EventChannel{
 	ChannelNotifications,
 	ChannelDownloadPreparations,
 	ChannelDownloads,
+	ChannelMusicRemote,
 }
 
 // ClientChannels is every channel a websocket client may subscribe to: it is
@@ -71,6 +79,7 @@ var ClientChannels = []EventChannel{
 	ChannelNotifications,
 	ChannelDownloadPreparations,
 	ChannelDownloads,
+	ChannelMusicRemote,
 }
 
 // PlaybackFileItem is the catalog item linked to a playing file. For an

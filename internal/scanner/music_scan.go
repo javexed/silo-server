@@ -164,9 +164,12 @@ func (s *Scanner) scanMusicPaths(ctx context.Context, folder *models.MediaFolder
 
 	reread, _ := ctx.Value(musicTagRereadKey{}).(*atomic.Int64)
 	var covers map[string]musicAlbumCoverState
+	var lyricFiles map[string]string
 	if reread == nil {
 		covers = s.musicAlbumCoverStates(ctx, folder.ID, before)
+		lyricFiles = musicLyricSidecarVersions(ctx, s.fileRepo.Pool(), folder.ID)
 	}
+	episodeOf := func(path string) string { return before[path].EpisodeID }
 	succeeded := 0
 	failed := walk.failed
 	for _, folderPath := range folderPaths {
@@ -175,7 +178,10 @@ func (s *Scanner) scanMusicPaths(ctx context.Context, folder *models.MediaFolder
 		}
 		attempted++
 		files := walk.folders[folderPath]
-		if reread == nil && len(files) == present[folderPath] && musicFolderUnchanged(files, before) {
+		// A folder is read again when a track changed, or an .lrc file beside
+		// one was added, replaced or removed.
+		if reread == nil && len(files) == present[folderPath] && musicFolderUnchanged(files, before) &&
+			musicFolderLyricsUnchanged(files, episodeOf, lyricFiles) {
 			// The tracks are as cataloged; the folder's cover image may not be.
 			s.refreshUnchangedMusicFolderCover(ctx, folder.ID, folderPath, files, before, covers, walk.covers[folderPath])
 			succeeded++
@@ -568,6 +574,9 @@ func (s *Scanner) upsertMusicTracksAndFiles(ctx context.Context, tx pgx.Tx, fold
 			return fmt.Errorf("upsert track %q: %w", track.Title, err)
 		}
 		if err := storeMusicTrackTagsTx(ctx, tx, episode.ContentID, track); err != nil {
+			return err
+		}
+		if err := storeMusicTrackLyricsTx(ctx, tx, episode.ContentID, track); err != nil {
 			return err
 		}
 		for _, file := range present {

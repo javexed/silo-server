@@ -8686,6 +8686,69 @@
       "body_file": "get_metadata_match_queue_ok.json"
     },
     {
+      "name": "get_music_track_lyrics_none",
+      "operation_id": "getMusicTrackLyrics",
+      "scenario": "A track without lyrics answers no lines.",
+      "request": {
+        "method": "GET",
+        "path": "/api/v2/catalog/music-tracks/episode:lilith-fair-2-4/lyrics",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        }
+      },
+      "expected_status": 200,
+      "response_headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/MusicTrackLyrics",
+      "body_file": "get_music_track_lyrics_none.json"
+    },
+    {
+      "name": "get_music_track_lyrics_not_found",
+      "operation_id": "getMusicTrackLyrics",
+      "scenario": "A track that is not there, or that the profile may not see.",
+      "request": {
+        "method": "GET",
+        "path": "/api/v2/catalog/music-tracks/episode:nowhere/lyrics",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        }
+      },
+      "expected_status": 404,
+      "response_headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/problem+json"
+      },
+      "response_media_type": "application/problem+json",
+      "schema": "#/components/schemas/Problem",
+      "body_file": "get_music_track_lyrics_not_found.json"
+    },
+    {
+      "name": "get_music_track_lyrics_synced",
+      "operation_id": "getMusicTrackLyrics",
+      "scenario": "Synced lyrics: each line with the time it is sung, a pause between verses as an empty line.",
+      "request": {
+        "method": "GET",
+        "path": "/api/v2/catalog/music-tracks/episode:kind-of-blue-1-1/lyrics",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        }
+      },
+      "expected_status": 200,
+      "response_headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/MusicTrackLyrics",
+      "body_file": "get_music_track_lyrics_synced.json"
+    },
+    {
       "name": "get_not_interested_capability_ok",
       "operation_id": "getNotInterestedCapability",
       "scenario": "Profiles on this server can mark movies and series Not interested.",
@@ -15606,6 +15669,46 @@
       "response_media_type": "application/json",
       "schema": "#/components/schemas/CatalogFacetMatches",
       "body_file": "search_catalog_facet_ok.json"
+    },
+    {
+      "name": "send_music_remote_message_ok",
+      "operation_id": "sendMusicRemoteMessage",
+      "scenario": "A phone tells the profile's screen to play a queue of two tracks from the second.",
+      "request": {
+        "method": "POST",
+        "path": "/api/v2/catalog/music-remote/messages",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        },
+        "body": "{\"from\":\"phone-Lk31ab\",\"to\":\"tv-7Qm2x9\",\"kind\":\"command\",\"data\":{\"name\":\"play\",\"track_ids\":[\"episode:kind-of-blue-1-1\",\"episode:kind-of-blue-1-2\"],\"start_index\":1}}"
+      },
+      "expected_status": 204,
+      "response_headers": {},
+      "response_media_type": null,
+      "schema": null,
+      "body_file": null
+    },
+    {
+      "name": "send_music_remote_message_unknown_kind",
+      "operation_id": "sendMusicRemoteMessage",
+      "scenario": "A message of a kind the relay does not carry.",
+      "request": {
+        "method": "POST",
+        "path": "/api/v2/catalog/music-remote/messages",
+        "headers": {
+          "Authorization": "Bearer tok-member",
+          "X-Profile-Id": "p-owner"
+        },
+        "body": "{\"from\":\"phone-Lk31ab\",\"kind\":\"shout\"}"
+      },
+      "expected_status": 422,
+      "response_headers": {
+        "Content-Type": "application/problem+json"
+      },
+      "response_media_type": "application/problem+json",
+      "schema": "#/components/schemas/Problem",
+      "body_file": "send_music_remote_message_unknown_kind.json"
     },
     {
       "name": "server_connections_ok",

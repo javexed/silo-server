@@ -77,3 +77,20 @@ func (h *CatalogHandler) MusicRadio(ctx context.Context, v ItemViewer, query cat
 	}
 	return h.musicTracksView(ctx, v, result), nil
 }
+
+// MusicTrackLyrics reads a track's lyrics under the viewer's access. A track
+// the viewer may not see answers catalog.ErrMusicTrackNotFound.
+func (h *CatalogHandler) MusicTrackLyrics(ctx context.Context, v ItemViewer, trackID string) (catalog.MusicTrackLyrics, error) {
+	if h == nil || h.itemsH == nil || h.itemsH.browseRepo == nil {
+		return catalog.MusicTrackLyrics{}, apiError(http.StatusInternalServerError, "internal_error", "Catalog is not configured")
+	}
+	lyrics, err := catalog.GetMusicTrackLyrics(ctx, h.itemsH.browseRepo.Pool(), trackID, v.Access)
+	if err != nil {
+		if errors.Is(err, context.Canceled) || errors.Is(err, catalog.ErrMusicTrackNotFound) {
+			return catalog.MusicTrackLyrics{}, err
+		}
+		slog.ErrorContext(ctx, "catalog: reading music lyrics failed", "component", "api", "error", err)
+		return catalog.MusicTrackLyrics{}, apiError(http.StatusInternalServerError, "internal_error", "Failed to read the track's lyrics")
+	}
+	return lyrics, nil
+}
