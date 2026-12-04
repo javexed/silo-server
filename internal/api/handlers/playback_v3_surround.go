@@ -35,7 +35,7 @@ var surroundFallbackReasonsV3 = map[string]bool{
 // passes through the same progressive-remux escalation as a first plan.
 func (h *PlaybackHandler) replanWithoutSurroundConversionV3(ctx context.Context, mode mediaAuthModeV3, plannerInput func() (playback.PlannerInputV3, bool), result playback.PlannerResultV3, refusal *transportErrorV3) (playback.PlannerResultV3, bool) {
 	if refusal == nil || refusal.attemptPersisted || refusal.reason == terminalSessionExpiredV3 ||
-		!refusal.routePreparation && !surroundFallbackReasonsV3[refusal.reason] || !playback.IsSurroundBitstreamConversionV3(result.Plan) {
+		!refusal.routePreparation && !surroundFallbackReasonsV3[refusal.reason] || !playback.IsSurroundBitstreamConversionV3(result.Plan) && !playback.IsMusicCoverVideoV3(result.Plan) {
 		return result, false
 	}
 	next, ok := plannerInput()
@@ -57,12 +57,12 @@ func (h *PlaybackHandler) replanWithoutSurroundConversionV3(ctx context.Context,
 		if capabilityErr != nil || fallback.Terminal != nil || fallback.Plan == nil {
 			return result, false
 		}
-		if !playback.IsSurroundBitstreamConversionV3(fallback.Plan) {
+		if !playback.IsSurroundBitstreamConversionV3(fallback.Plan) && !playback.IsMusicCoverVideoV3(fallback.Plan) {
 			break
 		}
 		refused = fallback
 	}
-	if playback.IsSurroundBitstreamConversionV3(fallback.Plan) {
+	if playback.IsSurroundBitstreamConversionV3(fallback.Plan) || playback.IsMusicCoverVideoV3(fallback.Plan) {
 		return result, false
 	}
 	fallback, escalateErr := h.escalateRefusedProgressiveRemuxV3(ctx, mode, func() playback.PlannerInputV3 { return next }, fallback)

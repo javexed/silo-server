@@ -490,6 +490,17 @@ whatever this setting says. Changes apply to new playback decisions. The
 Playback settings page shows this policy as **Prefer 1080p
 versions** while 4K transcoding is allowed.
 
+## Music cover video
+
+`playback.music_cover_video` is a boolean setting, default `true`. When it is
+on, a native app that plays a music track gets an HLS stream whose picture is
+the album's cover, with the track's synced lyrics as a subtitle, in place of
+the audio file; see
+[music-cover-video.md](architecture/music-cover-video.md). It needs
+`playback.transcode_enabled`. The web client is not affected. Changes apply
+to new playback decisions. The Playback settings page shows it as **Show
+album covers for music in the apps**.
+
 ## HEVC encoding
 
 `playback.allow_hevc_encoding` is a boolean setting, default `false`. When

@@ -265,6 +265,12 @@ type TranscodeOpts struct {
 	// carries the files under PlayAudiobookHLSV1, so a transcode node that
 	// lost the run rebuilds it from the card.
 	AudiobookFiles []AudiobookFile
+	// MusicCover makes the run a music track's cover video: the picture is
+	// the file MusicCoverImageName in OutputDir, or a plain frame without
+	// one, held still beside the track's audio (buildMusicCoverHLSArgs).
+	// InputPath is the track. Its recipe card is a transcode's with
+	// AudioOnly set.
+	MusicCover bool
 	// SourceAudioChannels is the selected source stream's channel count. Zero
 	// means unknown and deliberately disables stereo downmix gain: boosting an
 	// already-stereo stream would change its authored level.
@@ -1208,6 +1214,9 @@ const HLSMPEGTSTimestampOffset90k = 2 * hlsMuxMaxDelayMicros * 90_000 / 1_000_00
 func buildFFmpegArgs(opts TranscodeOpts) []string {
 	if audiobookHLS(opts) {
 		return buildAudiobookHLSArgs(opts)
+	}
+	if musicCoverHLS(opts) {
+		return buildMusicCoverHLSArgs(opts)
 	}
 	opts = normalizeTranscodeOpts(opts)
 	opts = resolveNVENCOverlayCUDA(opts)

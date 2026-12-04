@@ -275,6 +275,9 @@ func (p *candidatePlannerV3) planAudioOnly() PlannerResultV3 {
 	base.Claims = ValidationClaimsV3{Audio: audioClaims}
 	base.Subtitle = SubtitleDecisionV3{Mode: SubtitleOffV3, Inventory: []SubtitleInventoryItemV3{}}
 	base.AvailableQualities = audioAvailableQualitiesV3(source)
+	if cover := p.musicCoverCandidate(base, audioOK, capExceeded); cover != nil {
+		return *cover
+	}
 	remux := base
 	remux.Delivery = DeliveryRemuxProgressiveV3
 	remux.Stream = streamV3(StreamHTTPProgressiveV3, containerMP4V3, AudioOnlyRemuxMIMEV3)

@@ -2417,6 +2417,7 @@ func (h *PlaybackHandler) startPlaybackApplicationV3(r *http.Request, body []byt
 	if req.SubtitleTrackID != "" || req.SubtitleTrackIndex != nil {
 		intent.subtitle = &playback.TrackIdentityV3{ID: req.SubtitleTrackID, Index: copyOptionalIntV3(req.SubtitleTrackIndex)}
 	}
+	h.selectMusicLyricsV3(r.Context(), &req, effectiveFile)
 	if needResume {
 		if resumeErr != nil {
 			return playback.DecisionResponseV3{}, playbackOperationError(http.StatusInternalServerError, "internal_error", "Failed to load saved playback progress")
@@ -2700,7 +2701,7 @@ func (h *PlaybackHandler) startPlannedPlaybackV3(r *http.Request, userID int, pr
 		return playback.DecisionResponseV3{}, sessionStartErrorV3(err)
 	}
 	abort := func() { _ = h.stopPlaybackSessionByID(context.WithoutCancel(r.Context()), session.ID, "") }
-	if playback.IsSurroundBitstreamConversionV3(result.Plan) {
+	if playback.IsSurroundBitstreamConversionV3(result.Plan) || playback.IsMusicCoverVideoV3(result.Plan) {
 		// A refused surround conversion usually falls back to another route
 		// for the same playback; its session never played, so it must not
 		// leave a history row or scrobble behind.
@@ -3130,6 +3131,12 @@ func (h *PlaybackHandler) prepareTransportWithPolicyAndExclusionsV3(
 			return preparedTransportV3{}, routeRefusalV3(r.Context(), decision.Outcome)
 		}
 
+		if decision.Shape.Execution != noderouting.ExecutionAPI && file.IsAudioOnly() {
+			// A music track's cover video reads the cover from this server's
+			// disk, so only this server runs it.
+			excludedShapes[decision.Shape.ID] = struct{}{}
+			continue
+		}
 		if decision.Shape.Execution == noderouting.ExecutionAPI {
 			if capabilityErr := h.validateLocalTransportCapabilitiesV3(r.Context(), result); capabilityErr != nil {
 				lastErr = combineTransportErrorsV3(lastErr, capabilityErr)
@@ -4671,6 +4678,7 @@ func (h *PlaybackHandler) prepareLocalTransportV3(r *http.Request, session *play
 	opts := playback.TranscodeOpts{InputPath: file.FilePath, MediaFileID: file.ID, OutputDir: outputDir, OutputSubdir: outputSubdir, SessionID: session.ID, SourceVideoCodec: sourceMetadata.VideoCodec, SourceVideoProfile: sourceProfile, SourceVideoBitDepth: sourceBitDepth, SourceVideoProgressive: sourceMetadata.VideoProgressive, SourceVideoWidth: sourceMetadata.VideoWidth, SourceVideoHeight: sourceMetadata.VideoHeight, SourceAudioChannels: result.SourceAudioChannels, SoftwareVideoDecode: sourceMetadata.SoftwareVideoDecode, ToneMapPolicy: result.ToneMapPolicy, ToneMapMode: result.ToneMapMode, ToneMapSourceKind: result.ToneMapSourceKind, ToneMapRecipeVersion: result.ToneMapRecipeVersion, ToneMapPreflightRequired: result.ToneMapPreflightRequired, ToneMapSourceRevision: result.ToneMapSourceRevision, VideoBitstreamFilter: videoBitstreamFilterForPlanV3(result.Plan), VideoSampleEntry: videoSampleEntryForPlanV3(result.Plan), VideoRange: copyHLSVideoRangeV3(file, result, videoCodec), SeekSeconds: timeline.seekSeconds, StreamOriginSeconds: timeline.streamOriginSeconds, CopySeekAnchorResolved: timeline.copySeekAnchorResolved, StartSegmentNumber: timeline.startSegmentNumber, TargetResolution: result.TargetResolution, TargetCodecVideo: videoCodec, TargetCodecAudio: result.TargetAudioCodec, TargetAudioChannels: result.TargetAudioChannels, TargetAudioBitrateKbps: result.TargetAudioBitrateKbps, TargetBitrateKbps: result.TargetBitrateKbps, SegmentDuration: playback.DefaultSegmentDuration, KeyframePlaylist: cfg.KeyframePlaylist && videoCodec == "copy", SegmentRetentionSeconds: cfg.SegmentRetentionSeconds, FFmpegPath: cfg.FFmpegPath, HWAccel: cfg.HWAccel, HWDevice: cfg.HWDevice, AudioTrackIndex: plannedAudioTrackIndexV3(result, session.AudioTrackIndex), SubtitleTrackIndex: result.SubtitleTransportTrackIndex, SubtitleBurnIn: result.SubtitleBurnIn, SubtitleCodec: result.SubtitleCodec, SubtitleRendition: result.SubtitleRendition, SubtitleRenditionTracks: result.SubtitleRenditionTracks, SubtitleRenditionSource: result.SubtitleRenditionSource, TotalDuration: sourceMetadata.DurationSeconds, FastStart: true, NodeType: playbackNodeIntegratedV3, ExecutionMode: playbackNodeIntegratedV3, FFmpegLogSink: h.FFmpegLogSink}
 	opts.CopyVideoMPEGTS = playback.PlanCopiesVideoAsMPEGTSV3(*result.Plan)
 	opts.CopyAudioCodec = copiedAudioCodecV3(result)
+	h.musicCoverOptsV3(r.Context(), &opts, file)
 	if opts.ToneMapMode != "" {
 		opts.ToneMapDVConfigPresent = sourceMetadata.ToneMapDVConfigPresent
 		opts.ToneMapDVBLCompatIDPresent = sourceMetadata.ToneMapDVBLCompatIDPresent
@@ -5690,6 +5698,9 @@ func downloadedSubtitleEntriesV3(file *models.MediaFile, downloaded []subtitles.
 func downloadedSubtitleLabelV3(value subtitles.DownloadedSubtitle) string {
 	if value.ReleaseName == "" && value.Provider == "" {
 		return ""
+	}
+	if value.Provider == playback.MusicLyricsSubtitleProvider {
+		return value.ReleaseName
 	}
 	return value.ReleaseName + " (" + value.Provider + ")"
 }
@@ -7997,6 +8008,7 @@ type serverSettingsBatchGetter interface {
 // decision. Callers must not persist a policy terminal when the store is down.
 func (h *PlaybackHandler) plannerSettingsV3Result(ctx context.Context) (settings playback.PlannerSettingsV3, err error) {
 	settings.TranscodeEnabled = h.playbackConfig().TranscodeEnabled
+	settings.MusicCoverVideo = h.musicCoverVideoV3(ctx)
 	viewerTranscodeDisabled := h.viewerTranscodeDisabledV3(ctx)
 	defer func() { settings.ViewerTranscodeDisabled = <-viewerTranscodeDisabled }()
 	if h.SettingsRepo != nil {

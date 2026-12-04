@@ -141,3 +141,36 @@ func lrcMilliseconds(minutes, seconds, fraction string) int {
 	}
 	return (m*60+s)*1000 + ms
 }
+
+// musicLyricLineSeconds is how long the last line of synced lyrics stays up,
+// and the longest any line does: a line's own end is the next line's start.
+const musicLyricLineSeconds = 10
+
+// MusicLyricsWebVTT writes synced lyrics as a WebVTT subtitle: a cue per
+// line, from its time until the next line's, at most ten seconds, and none
+// for a pause. It answers nil for lyrics that are not synced, which have no
+// times to show them at.
+func MusicLyricsWebVTT(lyrics MusicTrackLyrics) []byte {
+	if !lyrics.Synced {
+		return nil
+	}
+	var b strings.Builder
+	b.WriteString("WEBVTT\n")
+	for i, line := range lyrics.Lines {
+		if line.Text == "" {
+			continue
+		}
+		end := line.StartMS + musicLyricLineSeconds*1000
+		if i+1 < len(lyrics.Lines) && lyrics.Lines[i+1].StartMS > line.StartMS {
+			end = min(end, lyrics.Lines[i+1].StartMS)
+		}
+		// "-->" would end the cue's text, and "<" and "&" start markup.
+		text := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(line.Text)
+		fmt.Fprintf(&b, "\n%s --> %s\n%s\n", webVTTTime(line.StartMS), webVTTTime(end), text)
+	}
+	return []byte(b.String())
+}
+
+func webVTTTime(ms int) string {
+	return fmt.Sprintf("%02d:%02d:%02d.%03d", ms/3600000, ms/60000%60, ms/1000%60, ms%1000)
+}

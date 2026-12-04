@@ -343,6 +343,8 @@ func NewRecipeCard(userID int, profileID string, mediaFileID int, transcodeNodeU
 		ThrottleSeconds:            opts.ThrottleSeconds,
 		HLSVariableSubstitution:    opts.HLSVariableSubstitution,
 		AudiobookFiles:             slices.Clone(opts.AudiobookFiles),
+		// A transcode of a file without video is a music track's cover video.
+		AudioOnly: opts.MusicCover,
 	}
 }
 
@@ -461,6 +463,7 @@ func (c RecipeCard) TranscodeOpts(outputDir, ffmpegPath string, logSink FFmpegLo
 		ThrottleSeconds:            c.ThrottleSeconds,
 		HLSVariableSubstitution:    c.HLSVariableSubstitution,
 		AudiobookFiles:             slices.Clone(c.AudiobookFiles),
+		MusicCover:                 c.AudioOnly && c.PlayMethod == PlayTranscode,
 		NodeType:                   "integrated",
 		ExecutionMode:              "integrated",
 		FFmpegLogSink:              logSink,

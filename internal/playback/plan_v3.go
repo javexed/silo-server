@@ -27,6 +27,10 @@ type PlannerSettingsV3 struct {
 	// so another version that plays without a transcode is found and no rung
 	// the viewer cannot start is advertised.
 	ViewerTranscodeDisabled bool
+	// MusicCoverVideo offers a music track to this request's client as its
+	// cover video (music_cover.go): the administrator's setting, for a
+	// native client only.
+	MusicCoverVideo bool
 }
 
 // transcodes reports whether a video transcode may run for this viewer.

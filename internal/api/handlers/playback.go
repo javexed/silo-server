@@ -357,6 +357,10 @@ type PlaybackHandler struct {
 	v3ReplanSlots           chan struct{}
 	v3EventRateMu           sync.Mutex
 	v3EventRates            map[string]v3EventRate
+	// MusicCover reads the cover and the lyrics of a music track that plays
+	// as cover video (playback_music_cover.go); nil shows a plain frame and
+	// no lyrics.
+	MusicCover *MusicCoverStore
 	// pausedTimeoutSetting caches the paused-session timeout the lifecycle
 	// sweep enforces; built on first use from SettingsRepo.
 	pausedTimeoutOnce    sync.Once

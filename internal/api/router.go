@@ -2107,6 +2107,9 @@ func newChiRouter(deps Dependencies) chi.Router {
 	var subtitleSearchHandler *handlers.SubtitleSearchHandler
 	if deps.DB != nil && subtitleBlobs != nil && subtitleRepo != nil {
 		subtitleManager = subtitles.NewManager(subtitleRepo, subtitleBlobs)
+		if playbackHandler != nil {
+			playbackHandler.MusicCover = &handlers.MusicCoverStore{Pool: deps.DB, Assets: deps.Blobs.Assets, Subtitles: subtitleManager}
+		}
 
 		// Load provider configs from DB and register enabled providers.
 		providerConfigs, _ := subtitleRepo.ListProviderConfigs(deps.AppContext)

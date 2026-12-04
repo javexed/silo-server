@@ -44,3 +44,15 @@ func TestParseMusicLyrics(t *testing.T) {
 		})
 	}
 }
+
+func TestMusicLyricsWebVTT(t *testing.T) {
+	synced := ParseMusicLyrics("[00:01.00]First <line>\n[00:03.50]\n[00:05.00]Second & last\n")
+	want := "WEBVTT\n\n00:00:01.000 --> 00:00:03.500\nFirst &lt;line&gt;\n\n00:00:05.000 --> 00:00:15.000\nSecond &amp; last\n"
+	if got := string(MusicLyricsWebVTT(synced)); got != want {
+		t.Fatalf("WebVTT = %q, want %q", got, want)
+	}
+	// Plain lyrics have no times to show them at.
+	if got := MusicLyricsWebVTT(ParseMusicLyrics("First line\nSecond line\n")); got != nil {
+		t.Fatalf("plain lyrics made a subtitle: %q", got)
+	}
+}

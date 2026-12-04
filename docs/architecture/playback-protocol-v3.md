@@ -1761,6 +1761,8 @@ must not branch on an unrecognized value.
 `client_dv8_base_layer`, `evidence_insufficient_for_direct`,
 `surround_bitstream_conversion` (§11; advertised on `/api/v2` as the
 `surround_bitstream_conversion_v1` server feature),
+`music_cover_video` (a music track played as a still video of its album's
+cover; see [music-cover-video.md](music-cover-video.md)),
 and the quality reasons `quality_auto_source`, `quality_fixed_rung`,
 `quality_device_limit`, `quality_bandwidth_limit` (a measured estimate could
 not carry the source), `quality_bandwidth_cap`, and `quality_original` (an
