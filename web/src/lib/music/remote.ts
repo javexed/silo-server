@@ -56,6 +56,13 @@ export interface MusicScreenState {
   muted: boolean;
   autoplay: boolean;
   trackId: string | null;
+  /**
+   * How the screen's ambient view draws the sound (a style of tvSettings.ts,
+   * or one this client does not know yet), and whether it does. No style from
+   * a screen that cannot draw the sound, or has no styles to choose from.
+   */
+  visualizerStyle: string | null;
+  visualizer: boolean;
   /** Changes when the queue does; a report carries the queue only then. */
   queueRev: number;
   queue: MusicScreenQueue | null;
@@ -93,6 +100,8 @@ export type MusicScreenCommand =
       library_id?: number;
     }
   | { name: "toggle" | "resume" | "pause" | "next" | "previous" | "shuffle" | "repeat" | "stop" }
+  /** The next visualizer style; a visualizer that is off is turned on as it is. */
+  | { name: "visualizer_style" }
   | { name: "seek"; position: number }
   | { name: "volume"; volume: number; muted?: boolean }
   | { name: "jump" | "remove"; position: number }
@@ -198,6 +207,11 @@ function readState(data: Record<string, unknown>, before: MusicScreenState | nul
     muted: data.muted === true,
     autoplay: data.autoplay !== false,
     trackId: typeof data.track_id === "string" ? data.track_id : null,
+    visualizerStyle:
+      typeof data.visualizer_style === "string" && data.visualizer_style
+        ? data.visualizer_style
+        : null,
+    visualizer: data.visualizer === true,
     queueRev: data.queue_rev,
     // A report without the queue leaves the one known, while it is the same one.
     queue: queue ?? (before && before.queueRev === data.queue_rev ? before.queue : null),

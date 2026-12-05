@@ -1,115 +1,247 @@
-import { useEffect, useRef, type RefObject } from "react";
+import {
+  Component,
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
-import { canVisualizeAudio, type CapturingAudio } from "./visualizerSupport";
+import type { MusicTvVisualizerStyle } from "@/lib/music/tvSettings";
+import { rgbCss, useCoverColors, type Rgb } from "./coverColors";
+import { TvArt } from "./TvParts";
+import { runVisualizerFrames } from "./visualizerLoop";
+import {
+  createVisualizerPainter,
+  VISUALIZER_CANVASES,
+  type CanvasVisualizerStyle,
+} from "./visualizerPainters";
+import { giveUpMilkdrop, type CapturingAudio } from "./visualizerSupport";
+import { bassLevel, visualizerTapOf } from "./visualizerTap";
 
-// The sound as bars. The audio element is listened to through a stream
-// captured from it, into an analyser that is connected to nothing: the
-// element goes on playing through its own output, so a browser that cannot
-// do this, or will not for a stream from another origin, only loses the bars.
+// The sound, drawn in the ambient view. The styles listen to the audio
+// element through one tap (visualizerTap.ts) and draw only while the view is
+// open, the page shows and the music plays (visualizerLoop.ts). Milkdrop is
+// code of its own, fetched when it is first chosen.
 
-const BARS = 48;
-/** Frames are drawn this far apart: half a television's refresh is plenty. */
-const FRAME_MS = 1000 / 30;
+const TvMilkdrop = lazy(() => import("./TvMilkdrop"));
 
-interface Tap {
-  context: AudioContext;
-  analyser: AnalyserNode;
-  stream: MediaStream;
-  source: MediaStreamAudioSourceNode | null;
-  connect: () => void;
+/** What a style needs to know of the track that plays. */
+export interface VisualizerCover {
+  url?: string;
+  title: string;
+  thumbhash?: string | null;
+  /** Changes with the track. */
+  trackKey: string;
 }
 
-// One tap for an element, kept while the element lives: a browser allows a
-// handful of audio contexts.
-const taps = new WeakMap<HTMLAudioElement, Tap>();
-
-function tapOf(audio: CapturingAudio): Tap | null {
-  const existing = taps.get(audio);
-  if (existing) return existing;
-  try {
-    const stream = audio.captureStream!();
-    const context = new AudioContext();
-    const analyser = context.createAnalyser();
-    analyser.fftSize = 256;
-    analyser.smoothingTimeConstant = 0.82;
-    const tap: Tap = {
-      context,
-      analyser,
-      stream,
-      source: null,
-      connect: () => {
-        // The stream gets its audio track when the element has something to
-        // play, and a new one with each track of the queue.
-        tap.source?.disconnect();
-        tap.source = null;
-        if (stream.getAudioTracks().length > 0) {
-          tap.source = context.createMediaStreamSource(stream);
-          tap.source.connect(analyser);
-        }
-      },
-    };
-    stream.addEventListener("addtrack", tap.connect);
-    stream.addEventListener("removetrack", tap.connect);
-    tap.connect();
-    taps.set(audio, tap);
-    return tap;
-  } catch {
-    // A stream from another origin may not be captured.
-    return null;
-  }
-}
-
-/**
- * Draws the playing audio as bars along the bottom of the ambient view. It
- * draws while it is mounted and the page shows, about thirty times a second.
- */
-export default function TvVisualizer({
+/** A canvas style: the analyser's spectrum and waveform, painted about thirty times a second. */
+function TvCanvasVisualizer({
   audioRef,
+  style,
+  colors,
 }: {
   audioRef: RefObject<HTMLAudioElement | null>;
+  style: CanvasVisualizerStyle;
+  colors: readonly Rgb[];
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const colorsRef = useRef(colors);
+  useEffect(() => {
+    colorsRef.current = colors;
+  }, [colors]);
 
   useEffect(() => {
     const audio = audioRef.current as CapturingAudio | null;
     const canvas = canvasRef.current;
-    if (!audio || !canvas || !canVisualizeAudio()) return;
-    const tap = tapOf(audio);
+    if (!audio || !canvas) return;
+    const tap = visualizerTapOf(audio);
     const draw = canvas.getContext("2d");
     if (!tap || !draw) return;
     void tap.context.resume().catch(() => {});
 
     const levels = new Uint8Array(tap.analyser.frequencyBinCount);
-    let frame = 0;
-    let last = 0;
-    const render = (now: number) => {
-      frame = window.requestAnimationFrame(render);
-      if (now - last < FRAME_MS || document.hidden) return;
-      last = now;
-      const { width, height } = canvas;
-      draw.clearRect(0, 0, width, height);
+    const wave = new Uint8Array(tap.analyser.fftSize);
+    const paint = createVisualizerPainter(style);
+    return runVisualizerFrames(audio, canvas, (now) => {
       tap.analyser.getByteFrequencyData(levels);
-      // The top of the spectrum is near silent in most music: leave it out.
-      const used = Math.floor(levels.length * 0.72);
-      const step = used / BARS;
-      const slot = width / BARS;
-      draw.fillStyle = "rgba(255, 255, 255, 0.82)";
-      for (let bar = 0; bar < BARS; bar++) {
-        let sum = 0;
-        const from = Math.floor(bar * step);
-        const to = Math.max(from + 1, Math.floor((bar + 1) * step));
-        for (let bin = from; bin < to; bin++) sum += levels[bin]!;
-        const level = sum / (to - from) / 255;
-        const barHeight = Math.max(2, level * level * height);
-        draw.fillRect(bar * slot + slot * 0.18, height - barHeight, slot * 0.64, barHeight);
-      }
-      canvas.dataset.level = String(Math.max(...levels));
+      if (style === "waveform") tap.analyser.getByteTimeDomainData(wave);
+      paint({
+        draw,
+        width: canvas.width,
+        height: canvas.height,
+        levels,
+        wave,
+        bass: bassLevel(levels, tap.context.sampleRate),
+        now,
+        colors: colorsRef.current,
+      });
+      let peak = 0;
+      for (const level of levels) if (level > peak) peak = level;
+      canvas.dataset.level = String(peak);
+    });
+  }, [audioRef, style]);
+
+  const { width, height, className } = VISUALIZER_CANVASES[style];
+  return (
+    <canvas
+      // A canvas of its own for each style: its size and what was drawn do not carry over.
+      key={style}
+      ref={canvasRef}
+      className={className}
+      data-visualizer-style={style}
+      width={width}
+      height={height}
+      aria-hidden="true"
+    />
+  );
+}
+
+/** How fast the pulse follows the low end up and down, and how slowly when motion is to be spared. */
+const PULSE_RISE = 0.45;
+const PULSE_FALL = 0.1;
+const PULSE_GENTLE = 0.02;
+/** How much a beat that stands out of the low end counts over the low end itself. */
+const PULSE_BEAT = 2.5;
+/** The cover breathes once in this long. */
+const BREATH_MS = 7000;
+
+/**
+ * The middle of the ambient view for the styles that have the cover there:
+ * the cover, a glow in its colours behind it, and for Ring its canvas around
+ * it. With `pulse` the glow brightens with the low end and the cover
+ * breathes; `gentle` leaves the cover still and lets the glow follow slowly.
+ */
+function TvCoverCenter({
+  audioRef,
+  cover,
+  colors,
+  pulse,
+  gentle = false,
+  round = false,
+  children,
+}: {
+  audioRef: RefObject<HTMLAudioElement | null>;
+  cover: VisualizerCover;
+  colors: readonly Rgb[];
+  pulse: boolean;
+  gentle?: boolean;
+  round?: boolean;
+  children?: ReactNode;
+}) {
+  const hostRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const audio = audioRef.current as CapturingAudio | null;
+    const host = hostRef.current;
+    if (!pulse || !audio || !host) return;
+    const tap = visualizerTapOf(audio);
+    if (!tap) return;
+    void tap.context.resume().catch(() => {});
+
+    const levels = new Uint8Array(tap.analyser.frequencyBinCount);
+    let level = 0;
+    let usual = 0;
+    const stop = runVisualizerFrames(audio, host, (now) => {
+      tap.analyser.getByteFrequencyData(levels);
+      const bass = bassLevel(levels, tap.context.sampleRate);
+      // A steady bass line glows steadily; what makes the glow move is a
+      // beat above it.
+      usual += (bass - usual) * 0.05;
+      const heard = gentle
+        ? bass
+        : Math.min(1, bass * 0.55 + Math.max(0, bass - usual) * PULSE_BEAT);
+      level += (heard - level) * (gentle ? PULSE_GENTLE : heard > level ? PULSE_RISE : PULSE_FALL);
+      const breath = gentle ? 0 : 0.5 + 0.5 * Math.sin((now / BREATH_MS) * 2 * Math.PI);
+      host.style.setProperty("--tv-pulse", Math.min(1, level).toFixed(3));
+      host.style.setProperty("--tv-breath", breath.toFixed(3));
+    });
+    return () => {
+      stop();
+      host.style.removeProperty("--tv-pulse");
+      host.style.removeProperty("--tv-breath");
     };
-    frame = window.requestAnimationFrame(render);
-    return () => window.cancelAnimationFrame(frame);
-  }, [audioRef]);
+  }, [audioRef, gentle, pulse]);
 
   return (
-    <canvas ref={canvasRef} className="tv-visualizer" width={960} height={270} aria-hidden="true" />
+    <div
+      ref={hostRef}
+      className="tv-ambient-center"
+      data-visualizer-style={pulse ? "pulse" : undefined}
+      data-gentle={gentle || undefined}
+      style={
+        {
+          "--tv-glow-a": rgbCss(colors[0]!, 0.85),
+          "--tv-glow-b": rgbCss(colors[1] ?? colors[0]!, 0.5),
+        } as CSSProperties
+      }
+      aria-hidden="true"
+    >
+      <div className="tv-ambient-glow" />
+      {children}
+      <div className="tv-ambient-cover" data-round={round || undefined}>
+        <TvArt url={cover.url} title={cover.title} />
+      </div>
+    </div>
   );
+}
+
+/** Milkdrop's code or picture failing is Milkdrop given up, not a broken screen. */
+class MilkdropBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  override componentDidCatch() {
+    giveUpMilkdrop();
+  }
+
+  override render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/**
+ * Draws the playing audio in the ambient view, in the style given. Under
+ * reduced motion every style is the still cover with its glow.
+ */
+export default function TvVisualizer({
+  audioRef,
+  style,
+  cover,
+  reducedMotion,
+}: {
+  audioRef: RefObject<HTMLAudioElement | null>;
+  style: MusicTvVisualizerStyle;
+  cover: VisualizerCover;
+  reducedMotion: boolean;
+}) {
+  const colors = useCoverColors(cover.url, cover.thumbhash);
+  if (reducedMotion) {
+    return <TvCoverCenter audioRef={audioRef} cover={cover} colors={colors} pulse gentle />;
+  }
+  switch (style) {
+    case "pulse":
+      return <TvCoverCenter audioRef={audioRef} cover={cover} colors={colors} pulse />;
+    case "ring":
+      return (
+        <TvCoverCenter audioRef={audioRef} cover={cover} colors={colors} pulse={false} round>
+          <TvCanvasVisualizer audioRef={audioRef} style="ring" colors={colors} />
+        </TvCoverCenter>
+      );
+    case "milkdrop":
+      return (
+        <MilkdropBoundary>
+          <Suspense fallback={null}>
+            <TvMilkdrop audioRef={audioRef} trackKey={cover.trackKey} />
+          </Suspense>
+        </MilkdropBoundary>
+      );
+    default:
+      return <TvCanvasVisualizer audioRef={audioRef} style={style} colors={colors} />;
+  }
 }

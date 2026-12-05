@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const sent: unknown[] = [];
 vi.mock("@/api/v2/request", () => ({
@@ -22,7 +22,13 @@ import {
 } from "./remote";
 import { cutMusicRemoteQueue, musicQueueOfScreen } from "./remoteQueue";
 import type { MusicTrack } from "./tracks";
-import { guessMusicTvName } from "./tvSettings";
+import {
+  guessMusicTvName,
+  MUSIC_TV_VISUALIZER_STYLES,
+  musicTvSettings,
+  nextMusicTvVisualizerStyle,
+  setMusicTvSettings,
+} from "./tvSettings";
 
 const hello = (from: string, data: Record<string, unknown> = {}) => ({
   from,
@@ -149,6 +155,8 @@ describe("a screen's place in its track", () => {
     muted: false,
     autoplay: true,
     trackId: "a",
+    visualizerStyle: null,
+    visualizer: false,
     queueRev: 1,
     queue: null,
     receivedAt: 1000,
@@ -194,6 +202,43 @@ describe("queues over the remote", () => {
     expect(queue?.tracks.map((entry) => entry.contentId)).toEqual(["b", "c"]);
     expect(queue?.position).toBe(0);
     expect(queue?.tracks[1]?.autoplay).toBe(true);
+  });
+});
+
+describe("the visualizer over the remote", () => {
+  it("reads the style a screen reports, and none from a screen that reports none", () => {
+    setMusicRemoteListening(true);
+    receiveMusicRemoteMessage(hello("tv-1"));
+    setMusicRemoteTarget("tv-1");
+    expect(musicRemoteTarget()?.state?.visualizerStyle).toBeNull();
+    receiveMusicRemoteMessage({
+      from: "tv-1",
+      kind: "state",
+      data: { queue_rev: 1, visualizer_style: "ring", visualizer: true },
+    });
+    expect(musicRemoteTarget()?.state).toMatchObject({ visualizerStyle: "ring", visualizer: true });
+  });
+
+  it("goes through the styles in their order, around at the end, past the ones left out", () => {
+    expect(nextMusicTvVisualizerStyle("bars")).toBe("ring");
+    expect(nextMusicTvVisualizerStyle("particles")).toBe("milkdrop");
+    expect(nextMusicTvVisualizerStyle("milkdrop")).toBe("bars");
+    const noMilkdrop = MUSIC_TV_VISUALIZER_STYLES.filter((style) => style !== "milkdrop");
+    expect(nextMusicTvVisualizerStyle("particles", noMilkdrop)).toBe("bars");
+    expect(nextMusicTvVisualizerStyle("milkdrop", noMilkdrop)).toBe("bars");
+  });
+});
+
+describe("the television's settings", () => {
+  afterEach(() => localStorage.removeItem("silo-music-tv-settings"));
+
+  it("keeps bars for settings kept before there were styles, and for a style it does not know", () => {
+    localStorage.setItem("silo-music-tv-settings", JSON.stringify({ visualizer: false }));
+    expect(musicTvSettings()).toMatchObject({ visualizer: false, visualizerStyle: "bars" });
+    localStorage.setItem("silo-music-tv-settings", JSON.stringify({ visualizerStyle: "lasers" }));
+    expect(musicTvSettings().visualizerStyle).toBe("bars");
+    setMusicTvSettings({ visualizerStyle: "waveform" });
+    expect(musicTvSettings()).toMatchObject({ visualizer: true, visualizerStyle: "waveform" });
   });
 });
 

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { Cast, ChevronDown, ListMusic, X } from "lucide-react";
+import { AudioLines, Cast, ChevronDown, ListMusic, X } from "lucide-react";
 import { useMusicHref } from "@/components/music/musicHref";
 import MusicCoverPlaceholder from "@/components/music/MusicCoverPlaceholder";
 import PlayingBars from "@/components/music/PlayingBars";
@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { numberText, useT, type MessageKey } from "@/i18n";
 import { buildItemHref } from "@/lib/mediaNavigation";
 import { trackCoverTitle, type MusicTrack } from "@/lib/music/tracks";
+import { isMusicTvVisualizerStyle, MUSIC_TV_VISUALIZER_STYLE_LABELS } from "@/lib/music/tvSettings";
 import { musicTintStyle } from "@/lib/music/tint";
 import { cn } from "@/lib/utils";
 import { SeekBar } from "@/player/components/SeekBar";
@@ -47,6 +48,11 @@ interface NowPlayingProps {
   lyrics?: ReactNode;
   /** The screen the view controls, when the music plays there and not here. */
   screenName?: string;
+  /**
+   * The controlled screen's visualizer, when it has styles to choose from:
+   * the style it draws in, whether it draws, and what goes to the next style.
+   */
+  visualizer?: { style: string; on: boolean; onNextStyle: () => void };
 }
 
 /**
@@ -63,6 +69,7 @@ export function NowPlaying({
   onCollapse,
   lyrics,
   screenName,
+  visualizer,
 }: NowPlayingProps) {
   const t = useT();
   const [panel, setPanel] = useState<"queue" | "lyrics">("queue");
@@ -161,11 +168,11 @@ export function NowPlaying({
               >
                 {track.title}
               </h1>
-              {track.artist && (
-                <p dir="auto" className="text-foreground/80 truncate text-base">
-                  {track.artist}
-                </p>
-              )}
+              {/* A line with or without an artist: the controls under it do
+                  not move from track to track. */}
+              <p dir="auto" className="text-foreground/80 min-h-6 truncate text-base">
+                {track.artist}
+              </p>
               {screenName !== undefined && (
                 <p className="text-primary flex min-w-0 items-center gap-1.5 text-sm font-semibold">
                   <Cast aria-hidden="true" className="size-4 shrink-0" />
@@ -174,18 +181,20 @@ export function NowPlaying({
                   </span>
                 </p>
               )}
-              {source?.kind !== "album" && !track.loose && (
-                <p className="truncate text-sm">
-                  <ViewTransitionLink
-                    to={resolve(
-                      buildItemHref({ contentId: track.albumId, libraryId: track.libraryId }),
-                    )}
-                    onClick={onCollapse}
-                    dir="auto"
-                    className="text-foreground/70 hover:text-foreground hover:underline"
-                  >
-                    {track.albumTitle}
-                  </ViewTransitionLink>
+              {source?.kind !== "album" && (
+                <p className="min-h-5 truncate text-sm">
+                  {!track.loose && (
+                    <ViewTransitionLink
+                      to={resolve(
+                        buildItemHref({ contentId: track.albumId, libraryId: track.libraryId }),
+                      )}
+                      onClick={onCollapse}
+                      dir="auto"
+                      className="text-foreground/70 hover:text-foreground hover:underline"
+                    >
+                      {track.albumTitle}
+                    </ViewTransitionLink>
+                  )}
                 </p>
               )}
             </div>
@@ -214,6 +223,23 @@ export function NowPlaying({
           </div>
 
           <MusicTransport playback={playback} queue={queue} size="full" />
+
+          {visualizer && (
+            <button
+              type="button"
+              aria-pressed={visualizer.on}
+              onClick={visualizer.onNextStyle}
+              className="bg-foreground/10 hover:bg-foreground/15 aria-pressed:text-primary flex min-h-11 items-center gap-2 self-center rounded-full px-4 text-sm font-semibold transition-colors"
+            >
+              <AudioLines aria-hidden="true" className="size-5 shrink-0" />
+              {/* A screen with a newer app may draw in a style this one has no name for. */}
+              {isMusicTvVisualizerStyle(visualizer.style)
+                ? t("web.music.remote.visualizerStyle", {
+                    style: t(MUSIC_TV_VISUALIZER_STYLE_LABELS[visualizer.style]),
+                  })
+                : t("web.music.tv.visualizer")}
+            </button>
+          )}
 
           <div className="text-foreground/70 flex items-center justify-between gap-3">
             <VolumeControl

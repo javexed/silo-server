@@ -146213,6 +146213,20 @@
       "value": "⟦Ţĥîš đéṽîçé~~~~~⟧"
     }
   ],
+  "web.music.remote.visualizerStyle": [
+    {
+      "type": 0,
+      "value": "⟦Ṽîšûåļîžéŕ: "
+    },
+    {
+      "type": 1,
+      "value": "style"
+    },
+    {
+      "type": 0,
+      "value": "~~~~~⟧"
+    }
+  ],
   "web.music.search.artists": [
     {
       "type": 0,
@@ -146383,6 +146397,56 @@
     {
       "type": 0,
       "value": "⟦Ṽîšûåļîžéŕ~~~~⟧"
+    }
+  ],
+  "web.music.tv.visualizerStyle.bars": [
+    {
+      "type": 0,
+      "value": "⟦Ɓåŕš~~⟧"
+    }
+  ],
+  "web.music.tv.visualizerStyle.milkdrop": [
+    {
+      "type": 0,
+      "value": "⟦Ṁîļķđŕöþ~~~~⟧"
+    }
+  ],
+  "web.music.tv.visualizerStyle.particles": [
+    {
+      "type": 0,
+      "value": "⟦Þåŕţîçļéš~~~~⟧"
+    }
+  ],
+  "web.music.tv.visualizerStyle.pulse": [
+    {
+      "type": 0,
+      "value": "⟦Þûļšé åñđ ĝļöŵ~~~~~~⟧"
+    }
+  ],
+  "web.music.tv.visualizerStyle.ring": [
+    {
+      "type": 0,
+      "value": "⟦Ŕîñĝ~~⟧"
+    }
+  ],
+  "web.music.tv.visualizerStyle.waveform": [
+    {
+      "type": 0,
+      "value": "⟦Ŵåṽéƒöŕɱ~~~~⟧"
+    }
+  ],
+  "web.music.tv.visualizerStyleButton": [
+    {
+      "type": 0,
+      "value": "⟦Šţýļé: "
+    },
+    {
+      "type": 1,
+      "value": "style"
+    },
+    {
+      "type": 0,
+      "value": "~~~⟧"
     }
   ],
   "web.notifications.inbox.dayOlder": [

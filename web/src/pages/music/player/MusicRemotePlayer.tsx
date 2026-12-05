@@ -160,6 +160,15 @@ export default function MusicRemotePlayer({ screen }: { screen: MusicScreen }) {
           }}
           onCollapse={() => setMode("mini")}
           screenName={screen.name}
+          visualizer={
+            state.visualizerStyle
+              ? {
+                  style: state.visualizerStyle,
+                  on: state.visualizer,
+                  onNextStyle: () => send({ name: "visualizer_style" }),
+                }
+              : undefined
+          }
           lyrics={
             lyrics && lyrics.lines.length > 0 ? (
               <MusicLyrics

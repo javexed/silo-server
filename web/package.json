@@ -39,6 +39,8 @@
     "@tanstack/react-virtual": "^3.13.19",
     "@uiw/react-codemirror": "^4.25.10",
     "@zip.js/zip.js": "^2.8.26",
+    "butterchurn": "2.6.7",
+    "butterchurn-presets": "2.4.7",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "embla-carousel": "^8.6.0",

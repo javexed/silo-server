@@ -5,6 +5,7 @@ import {
   Heart,
   LayoutGrid,
   Mic2,
+  Palette,
   Pause,
   Play,
   Repeat,
@@ -20,11 +21,17 @@ import { useLocation, useNavigate } from "react-router";
 import MusicLyrics from "@/components/music/MusicLyrics";
 import { useMusicAlbumShelf } from "@/hooks/queries/musicAlbums";
 import { useLikedTrackIds, useToggleTrackLike } from "@/hooks/queries/musicTracks";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useT, type MessageKey } from "@/i18n";
 import { MUSIC_TV_PATH, musicTvHref } from "@/lib/music/app";
 import { musicTintStyle } from "@/lib/music/tint";
 import { trackAlbumTitle, trackCoverTitle } from "@/lib/music/tracks";
-import { setMusicTvSettings, useMusicTvSettings } from "@/lib/music/tvSettings";
+import {
+  MUSIC_TV_VISUALIZER_STYLE_LABELS,
+  nextMusicTvVisualizerStyle,
+  setMusicTvSettings,
+  useMusicTvSettings,
+} from "@/lib/music/tvSettings";
 import type { MusicPlayerViewProps } from "@/pages/music/player/MusicPlayer";
 import type { MusicQueueSource } from "@/pages/music/player/musicQueue";
 import { MUSIC_SEEK_SECONDS } from "@/pages/music/player/useMusicKeyboardShortcuts";
@@ -32,14 +39,18 @@ import { formatTime } from "@/player/utils/formatTime";
 import { TvArt, TvTrackRow } from "./TvParts";
 import { useTvSlot } from "./tvSlots";
 import TvVisualizer from "./TvVisualizer";
-import { canVisualizeAudio } from "./visualizerSupport";
+import { canVisualizeAudio, drawnVisualizerStyle, useVisualizerStyles } from "./visualizerSupport";
 
 import "@/pages/music/music.css";
 
 /** Without a key for this long, now playing gives way to the ambient view. */
 const AMBIENT_AFTER_MS = 120_000;
-/** How many of the tracks that follow now playing lists. */
-const NEXT_TRACKS = 4;
+/**
+ * How many of the tracks that follow now playing lists. Their room is kept
+ * whatever the track (musicTv.css), under a title's two lines: three rows is
+ * what a 16:9 screen has left.
+ */
+const NEXT_TRACKS = 3;
 /** The ambient view's collage: its tiles, and how often one changes. */
 const COLLAGE_TILES = 15;
 const COLLAGE_SWAP_MS = 9000;
@@ -153,12 +164,12 @@ function TvNowPlaying({ track, playback, queue, lyrics }: MusicPlayerViewProps) 
         <TvArt url={track.posterUrl} title={trackCoverTitle(track)} />
       </div>
       <div className="tv-now-side">
-        <div style={{ display: "grid", gap: "0.5em" }}>
-          {source && (
-            <p className="tv-eyebrow tv-truncate">
-              {[t(SOURCE_LABELS[source.kind]), source.title].join(" · ")}
-            </p>
-          )}
+        {/* Every line keeps its room, with or without words in it: the
+            controls under them stand where they stood for the last track. */}
+        <div className="tv-now-head">
+          <p className="tv-eyebrow tv-truncate" aria-hidden={source ? undefined : true}>
+            {source && [t(SOURCE_LABELS[source.kind]), source.title].join(" · ")}
+          </p>
           <h1 dir="auto" className="tv-title">
             {track.title}
           </h1>
@@ -234,16 +245,18 @@ function TvNowPlaying({ track, playback, queue, lyrics }: MusicPlayerViewProps) 
         </div>
 
         <div className="tv-row">
-          {lyrics && (
-            <button
-              type="button"
-              className="tv-button"
-              onClick={() => void navigate(musicTvHref("lyrics"))}
-            >
-              <Mic2 aria-hidden="true" />
-              {t("web.music.player.lyrics")}
-            </button>
-          )}
+          {/* Without lyrics the button keeps its place, unseen and out of the focus's way. */}
+          <button
+            type="button"
+            className="tv-button"
+            disabled={!lyrics}
+            aria-hidden={lyrics ? undefined : true}
+            data-absent={lyrics ? undefined : ""}
+            onClick={() => void navigate(musicTvHref("lyrics"))}
+          >
+            <Mic2 aria-hidden="true" />
+            {t("web.music.player.lyrics")}
+          </button>
           <button
             type="button"
             className="tv-button"
@@ -262,7 +275,8 @@ function TvNowPlaying({ track, playback, queue, lyrics }: MusicPlayerViewProps) 
           </button>
         </div>
 
-        {upcoming.length > 0 && (
+        {/* As tall with one track to come, or none, as with all its rows. */}
+        {upcoming.length > 0 ? (
           <section aria-labelledby="tv-up-next" className="tv-next">
             <h2 id="tv-up-next" className="tv-eyebrow">
               {t("web.music.player.upNext")}
@@ -275,6 +289,8 @@ function TvNowPlaying({ track, playback, queue, lyrics }: MusicPlayerViewProps) 
               />
             ))}
           </section>
+        ) : (
+          <div aria-hidden="true" className="tv-next" />
         )}
       </div>
     </div>
@@ -363,8 +379,8 @@ function useCollageCovers({ track, queue }: Pick<MusicPlayerViewProps, "track" |
 
 /**
  * The ambient view, for a screen nobody is looking at closely: a slow collage
- * of covers, the sound as bars where the browser can draw it, and what plays
- * small in a corner.
+ * of covers, the sound drawn in the chosen style where the browser can draw
+ * it, and what plays small in a corner.
  */
 function TvAmbient({ track, playback, queue, audioRef }: MusicPlayerViewProps) {
   const t = useT();
@@ -372,6 +388,15 @@ function TvAmbient({ track, playback, queue, audioRef }: MusicPlayerViewProps) {
   const settings = useMusicTvSettings();
   const covers = useCollageCovers({ track, queue });
   const canDraw = canVisualizeAudio();
+  const reducedMotion = usePrefersReducedMotion();
+  const styles = useVisualizerStyles();
+  // What is drawn: nothing, or the chosen style, or the first one when the
+  // chosen one cannot be drawn here. Under reduced motion it is the cover
+  // with its glow, whatever was chosen.
+  const style = drawnVisualizerStyle(settings.visualizerStyle, styles);
+  const drawn = !canDraw || !settings.visualizer ? null : reducedMotion ? "pulse" : style;
+  // Milkdrop covers the screen: the collage under it would be drawn for nobody.
+  const collage = drawn !== "milkdrop";
 
   // Each tile shows a cover; every few seconds one tile takes another.
   const [tiles, setTiles] = useState<number[]>(() =>
@@ -379,7 +404,7 @@ function TvAmbient({ track, playback, queue, audioRef }: MusicPlayerViewProps) {
   );
   const count = covers.length;
   useEffect(() => {
-    if (count <= 1) return;
+    if (count <= 1 || !collage) return;
     const id = window.setInterval(() => {
       setTiles((shown) => {
         const next = [...shown];
@@ -389,27 +414,46 @@ function TvAmbient({ track, playback, queue, audioRef }: MusicPlayerViewProps) {
       });
     }, COLLAGE_SWAP_MS);
     return () => window.clearInterval(id);
-  }, [count]);
+  }, [collage, count]);
 
   const { currentTime, duration } = playback;
   return (
-    <div role="region" aria-label={t("web.music.tv.ambient")} className="tv-ambient">
-      <div aria-hidden="true" className="tv-collage">
-        {tiles.map((cover, tile) => {
-          const shown = count > 0 ? covers[cover % count] : undefined;
-          return (
-            <div key={tile} className="tv-collage-tile">
-              {shown && (
-                <div key={shown.url ?? shown.title} className="tv-collage-cover">
-                  <TvArt url={shown.url} title={shown.title} />
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+    <div
+      role="region"
+      aria-label={t("web.music.tv.ambient")}
+      className="tv-ambient"
+      data-visualizer={drawn ?? undefined}
+    >
+      {collage && (
+        <div aria-hidden="true" className="tv-collage">
+          {tiles.map((cover, tile) => {
+            const shown = count > 0 ? covers[cover % count] : undefined;
+            return (
+              <div key={tile} className="tv-collage-tile">
+                {shown && (
+                  <div key={shown.url ?? shown.title} className="tv-collage-cover">
+                    <TvArt url={shown.url} title={shown.title} />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
       <div aria-hidden="true" className="tv-ambient-shade" />
-      {canDraw && settings.visualizer && <TvVisualizer audioRef={audioRef} />}
+      {drawn && (
+        <TvVisualizer
+          audioRef={audioRef}
+          style={style}
+          cover={{
+            url: track.posterUrl,
+            title: trackCoverTitle(track),
+            thumbhash: track.posterThumbhash,
+            trackKey: track.contentId,
+          }}
+          reducedMotion={reducedMotion}
+        />
+      )}
       <div className="tv-ambient-info">
         <span className="tv-track-cover">
           <TvArt url={track.posterUrl} title={trackCoverTitle(track)} />
@@ -426,6 +470,22 @@ function TvAmbient({ track, playback, queue, audioRef }: MusicPlayerViewProps) {
         </span>
       </div>
       <div className="tv-ambient-controls">
+        {/* First of the row, which is held at its end: a longer or shorter
+            style name moves no other button. */}
+        {drawn && !reducedMotion && styles.length > 1 && (
+          <button
+            type="button"
+            className="tv-button"
+            onClick={() =>
+              setMusicTvSettings({ visualizerStyle: nextMusicTvVisualizerStyle(style, styles) })
+            }
+          >
+            <Palette aria-hidden="true" />
+            {t("web.music.tv.visualizerStyleButton", {
+              style: t(MUSIC_TV_VISUALIZER_STYLE_LABELS[style]),
+            })}
+          </button>
+        )}
         {canDraw && (
           <button
             type="button"

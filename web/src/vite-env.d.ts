@@ -11,3 +11,28 @@ declare module "foliate-js/epub.js";
 declare module "foliate-js/pdf.js";
 declare module "foliate-js/mobi.js";
 declare module "foliate-js/vendor/fflate.js";
+
+// A Milkdrop preset of the butterchurn-presets package with its equations as
+// functions (vite.config.ts, milkdropPresets).
+declare module "milkdrop-preset:*" {
+  const preset: object;
+  export default preset;
+}
+
+declare module "butterchurn" {
+  export interface ButterchurnVisualizer {
+    connectAudio(node: AudioNode): void;
+    disconnectAudio(node: AudioNode): void;
+    loadPreset(preset: object, blendSeconds?: number): void;
+    setRendererSize(width: number, height: number): void;
+    render(): void;
+  }
+  const butterchurn: {
+    createVisualizer(
+      context: AudioContext,
+      canvas: HTMLCanvasElement,
+      options?: { width?: number; height?: number; pixelRatio?: number; textureRatio?: number },
+    ): ButterchurnVisualizer;
+  };
+  export default butterchurn;
+}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { fetchMusicTracksById } from "@/hooks/queries/musicTracks";
 import { useCurrentProfile } from "@/hooks/useCurrentProfile";
+import { prefersReducedMotion, usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { isMusicAutoplayOn, setMusicAutoplay, useMusicAutoplay } from "@/lib/music/radio";
 import {
   MUSIC_REMOTE_PROTOCOL,
@@ -12,8 +13,20 @@ import {
 } from "@/lib/music/remote";
 import { musicScreenQueueOf } from "@/lib/music/remoteQueue";
 import type { MusicTrack } from "@/lib/music/tracks";
+import {
+  musicTvSettings,
+  nextMusicTvVisualizerStyle,
+  setMusicTvSettings,
+  useMusicTvSettings,
+} from "@/lib/music/tvSettings";
 import { useMusicPlaybackController } from "@/pages/music/player/musicPlaybackContext";
 import { currentTrack } from "@/pages/music/player/musicQueue";
+import {
+  canVisualizeAudio,
+  drawnVisualizerStyle,
+  useVisualizerStyles,
+  visualizerStyles,
+} from "./visualizerSupport";
 
 /** How long a handed-over queue's place in its track waits for the player to come up. */
 const SEEK_WAIT_MS = 15_000;
@@ -49,6 +62,37 @@ function useKeyWasPressed(): boolean {
 }
 
 /**
+ * How this screen's ambient view draws the sound, for its reports: nothing
+ * where there is no style to choose, as in a browser that cannot draw the
+ * sound, and under reduced motion, where every style is the same still one.
+ */
+function visualizerReport(): { visualizer_style?: string; visualizer?: boolean } {
+  if (!canVisualizeAudio() || prefersReducedMotion()) return {};
+  const settings = musicTvSettings();
+  return {
+    visualizer_style: drawnVisualizerStyle(settings.visualizerStyle, visualizerStyles()),
+    visualizer: settings.visualizer,
+  };
+}
+
+/** The remote's "next visualizer style": the visualizer on, and when it was on, its next style. */
+function nextVisualizerStyle(): void {
+  if (!canVisualizeAudio() || prefersReducedMotion()) return;
+  const settings = musicTvSettings();
+  if (!settings.visualizer) {
+    setMusicTvSettings({ visualizer: true });
+    return;
+  }
+  const styles = visualizerStyles();
+  setMusicTvSettings({
+    visualizerStyle: nextMusicTvVisualizerStyle(
+      drawnVisualizerStyle(settings.visualizerStyle, styles),
+      styles,
+    ),
+  });
+}
+
+/**
  * Makes this page a screen of the music remote while it is mounted: it says
  * it is there, reports what it plays, and does what the profile's other
  * music clients tell it. `name` is what they call it.
@@ -59,6 +103,9 @@ export function useMusicScreen(name: string): { ready: boolean } {
   const profileId = profile?.id ?? null;
   const autoplay = useMusicAutoplay(profileId);
   const ready = useKeyWasPressed();
+  const { visualizer, visualizerStyle } = useMusicTvSettings();
+  const styles = useVisualizerStyles();
+  const reducedMotion = usePrefersReducedMotion();
 
   // The newest of everything, for the handlers and timers below.
   const latest = useRef({ music, name, ready, profileId });
@@ -104,6 +151,7 @@ export function useMusicScreen(name: string): { ready: boolean } {
           muted: moment?.muted ?? false,
           autoplay: isMusicAutoplayOn(profileNow),
           track_id: track?.contentId ?? null,
+          ...visualizerReport(),
           queue_rev: queueRev.current,
           ...(sendQueue ? { queue: musicScreenQueueOf(now.queue) } : {}),
         },
@@ -127,14 +175,25 @@ export function useMusicScreen(name: string): { ready: boolean } {
   }, []);
 
   // What changed is reported at once: the track, playing or paused, the
-  // queue, the name, and that a key was pressed.
+  // queue, the name, the visualizer, and that a key was pressed.
   const trackId = music?.currentTrack?.contentId ?? null;
   const playing = music?.playing ?? false;
   useEffect(() => {
     // Let the player take the change in before it is asked about it.
     const soon = window.setTimeout(() => report.current("state", false), 150);
     return () => window.clearTimeout(soon);
-  }, [autoplay, name, playing, queue, ready, trackId]);
+  }, [
+    autoplay,
+    name,
+    playing,
+    queue,
+    ready,
+    reducedMotion,
+    styles,
+    trackId,
+    visualizer,
+    visualizerStyle,
+  ]);
 
   // A queue handed over starts where the remote was in its track. The seek
   // waits until the track is playing here: one made while its stream is
@@ -245,6 +304,9 @@ export function useMusicScreen(name: string): { ready: boolean } {
           return;
         case "stop":
           now.stopPlayback();
+          return;
+        case "visualizer_style":
+          nextVisualizerStyle();
           return;
       }
     };

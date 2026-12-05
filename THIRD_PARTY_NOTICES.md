@@ -37,6 +37,15 @@ The web player's browser decode engine depends on Mediabunny
 (https://github.com/Vanilagy/mediabunny), licensed under the Mozilla Public
 License 2.0, through the `mediabunny` npm package.
 
+## Butterchurn and Milkdrop presets
+
+The Milkdrop style of Silo Music's television visualizer is Butterchurn
+(https://github.com/jberg/butterchurn), licensed under the MIT License,
+through the `butterchurn` npm package. The presets it draws come from the
+`butterchurn-presets` npm package (https://github.com/jberg/butterchurn-presets),
+also under the MIT License; each preset's name, kept in
+`web/src/pages/musicApp/tv/milkdropPresets.ts`, names its authors.
+
 ## Shunpike and Network Forks
 
 Shunpike (`github.com/darthShadow/shunpike`) is licensed under the BSD

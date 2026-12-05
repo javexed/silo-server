@@ -15,7 +15,7 @@ the same manifest scope. `pages/musicApp/tv/MusicTv.tsx` is the frame:
 |---|---|
 | `/listen/tv` | Now playing: cover, title, progress, transport, what is up next. Without a queue, how to get music onto the screen |
 | `/listen/tv/lyrics` | The lyrics, the line being sung set off |
-| `/listen/tv/ambient` | A slow collage of covers, the sound as bars, the track small in a corner |
+| `/listen/tv/ambient` | A slow collage of covers, the sound drawn in one of six styles, the track small in a corner |
 | `/listen/tv/browse` | Tabs: Home, Albums, Artists, Playlists, Radio (`tab`) |
 | `/listen/tv/albums/:id`, `artists/:id`, `playlists/:id`, `liked` | One thing to play: Play, Shuffle, Radio, its rows |
 
@@ -65,14 +65,75 @@ every nine seconds and the whole drifts slowly, both off under
 after two minutes without a key while music plays; a toggle there turns that
 off.
 
-The visualizer draws the playing audio through a Web Audio `AnalyserNode`
-(`TvVisualizer.tsx`), about thirty frames a second, 48 bars on a 960-pixel
-canvas, only while the ambient view is open. It listens through
-`HTMLMediaElement.captureStream()` into an analyser that is connected to
-nothing, so the audio element keeps playing through its own output: a
-browser without `captureStream` (Safari, Firefox), or a stream from another
-origin that may not be captured, loses the bars and nothing else. A toggle
-turns it off. Both choices are kept in the browser (`silo-music-tv-settings`).
+The visualizer draws the playing audio in one of six styles, only while the
+ambient view is open. A toggle turns it off, and a Style button beside it
+goes through the styles; both choices are kept in the browser
+(`silo-music-tv-settings`; settings kept before there were styles draw bars).
+
+| Style | What is drawn | How |
+|---|---|---|
+| Bars | 48 white bars along the bottom | 2D canvas, 960×270 |
+| Ring | The spectrum as bars in a circle round the cover, which is round in the middle | 2D canvas, 540×540, over a square in the middle of the view |
+| Waveform | One glowing line that follows the sound, as on an oscilloscope | 2D canvas, 960×540 |
+| Pulse and glow | The cover in the middle swells a little, and a glow behind it brightens with the low end | No canvas: two CSS variables on the cover's box |
+| Particles | Dots that drift, and scatter from the middle when the bass hits | 2D canvas, 960×540 |
+| Milkdrop | Butterchurn's Milkdrop, another preset with each track | WebGL 2, 720 lines at most |
+
+All of them listen through one tap (`visualizerTap.ts`):
+`HTMLMediaElement.captureStream()` into a gain node that an `AnalyserNode`,
+and Milkdrop's own analysers, are fed from, and that is connected to nothing
+else. The audio element keeps playing through its own output, so a browser
+without `captureStream` (Safari, Firefox), or a stream from another origin
+that may not be captured, loses the picture and nothing else; such a browser
+shows neither the toggle nor the Style button.
+
+`visualizerLoop.ts` asks for frames only while the page shows and the audio
+plays, or stopped a second ago, so that a style comes to rest: a paused or
+hidden television draws nothing at all. The canvas styles and the pulse draw
+about thirty frames a second on canvases of a quarter of a 1080p screen's
+pixels or less, which the browser stretches; their glow is wider, fainter
+strokes, not blur. Milkdrop draws every frame the browser offers and stands
+still at once when paused.
+
+Ring, Waveform, Particles and the glow are drawn in the cover's colours
+(`coverColors.ts`): the cover is drawn onto a 24-pixel canvas and its pixels
+gathered by colour; up to four colours that fill the most of it, strong ones
+first, apart from each other and raised to be seen on black. Covers are
+served by the server itself, so the canvas may be read; a cover from another
+origin is asked for with CORS, and when its pixels cannot be had the colours
+come from the cover's thumbhash, and failing that are white and a grey.
+
+Under `prefers-reduced-motion` every style is the still cover with its glow,
+whose strength follows the music slowly, and there is no Style button.
+
+#### Milkdrop
+
+Milkdrop is [Butterchurn](https://github.com/jberg/butterchurn) with presets
+of `butterchurn-presets` (both MIT, pinned in `web/package.json`).
+`TvMilkdrop.tsx` and what it imports are a chunk of their own, fetched when
+the style is first chosen.
+
+The presets package ships a preset's equations as strings of JavaScript,
+which Butterchurn compiles with `new Function`. The server's
+Content-Security-Policy has no `'unsafe-eval'`, and it stays that way: a
+plugin in `vite.config.ts` turns each preset the app imports
+(`milkdrop-preset:<name>`) into a module whose equations are functions,
+written out at build time exactly as Butterchurn would compile them.
+Butterchurn takes such a preset as it is.
+
+`milkdropPresets.ts` is the short list of presets, one of which, another
+than the last, is blended in over three seconds with each track. They were
+chosen from the package's base pack by running each against music and
+measuring the picture's brightness frame by frame: none flashes (an opposing
+pair of changes of a tenth of full brightness or more, in the whole picture
+or a quarter of it) more than once a second, where three a second is the
+limit accessibility guidelines give. That is a measurement of these presets
+with one piece of music, not a certification.
+
+Milkdrop needs WebGL 2. A browser without it is not offered the style, and a
+kept choice of it draws bars. A Milkdrop that fails later (no context after
+all, a lost context, an error while drawing, a chunk that does not load) is
+given up for as long as the page lives, the same way and without a message.
 
 ## The remote
 
@@ -115,7 +176,7 @@ protocol 1):
 |---|---|---|
 | `discover` | a remote | none. Screens answer `hello` |
 | `hello` | a screen | `protocol`, `name`, `ready`, and everything `state` has, with `queue` |
-| `state` | a screen | `playing`, `position`, `duration`, `volume`, `muted`, `autoplay`, `track_id`, `queue_rev`, and `queue` when it changed |
+| `state` | a screen | `playing`, `position`, `duration`, `volume`, `muted`, `autoplay`, `track_id`, `queue_rev`, `visualizer_style` and `visualizer` where the screen has styles to choose from, and `queue` when it changed |
 | `command` | a remote | `name` and its arguments |
 | `bye` | a screen | none |
 
@@ -136,8 +197,18 @@ Commands: `play` (`track_ids`, `start_index`, `shuffle`, `source`, and
 `position` when a queue is handed over), `add`, `radio` (`seed`, `title`,
 `href`, `track_id`, `library_id`), `toggle`, `resume`, `pause`, `next`,
 `previous`, `seek`, `volume`, `jump`, `remove`, `shuffle`, `repeat`,
-`autoplay`, `stop`. A screen carries a command out with the same controls
-its own buttons use.
+`autoplay`, `stop`, `visualizer_style`. A screen carries a command out with
+the same controls its own buttons use.
+
+`visualizer_style` in a report is the style the screen's ambient view draws
+in (`bars`, `ring`, `waveform`, `pulse`, `particles`, `milkdrop`), and
+`visualizer` whether it draws. The command of that name goes to the screen's
+next style, or turns a visualizer that is off on as it is. A remote shows the
+button for it, with the style's name, in its now-playing view while it
+controls a screen that reports a style; a screen that cannot draw the sound,
+or is under reduced motion, reports none. Both are additions to protocol 1: a
+screen that does not know the command ignores it, and a remote that does not
+know the fields does too.
 
 Choosing a screen while music plays on the phone hands the queue over: the
 television starts the same track at the same place and the phone stops.
