@@ -66,10 +66,17 @@ function useKeyWasPressed(): boolean {
  * where there is no style to choose, as in a browser that cannot draw the
  * sound, and under reduced motion, where every style is the same still one.
  */
-function visualizerReport(): { visualizer_style?: string; visualizer?: boolean } {
-  if (!canVisualizeAudio() || prefersReducedMotion()) return {};
+function visualizerReport(): {
+  visualizer_style?: string;
+  visualizer?: boolean;
+  lyrics_overlay: boolean;
+} {
   const settings = musicTvSettings();
+  if (!canVisualizeAudio() || prefersReducedMotion()) {
+    return { lyrics_overlay: settings.lyricsOverlay };
+  }
   return {
+    lyrics_overlay: settings.lyricsOverlay,
     visualizer_style: drawnVisualizerStyle(settings.visualizerStyle, visualizerStyles()),
     visualizer: settings.visualizer,
   };
@@ -103,7 +110,7 @@ export function useMusicScreen(name: string): { ready: boolean } {
   const profileId = profile?.id ?? null;
   const autoplay = useMusicAutoplay(profileId);
   const ready = useKeyWasPressed();
-  const { visualizer, visualizerStyle } = useMusicTvSettings();
+  const { visualizer, visualizerStyle, lyricsOverlay } = useMusicTvSettings();
   const styles = useVisualizerStyles();
   const reducedMotion = usePrefersReducedMotion();
 
@@ -184,6 +191,7 @@ export function useMusicScreen(name: string): { ready: boolean } {
     return () => window.clearTimeout(soon);
   }, [
     autoplay,
+    lyricsOverlay,
     name,
     playing,
     queue,
@@ -307,6 +315,9 @@ export function useMusicScreen(name: string): { ready: boolean } {
           return;
         case "visualizer_style":
           nextVisualizerStyle();
+          return;
+        case "lyrics_overlay":
+          setMusicTvSettings({ lyricsOverlay: command.on === true });
           return;
       }
     };

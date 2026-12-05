@@ -13,6 +13,10 @@ export const MUSIC_TV_VISUALIZER_STYLES = [
   "waveform",
   "pulse",
   "particles",
+  "aurora",
+  "lyric_video",
+  "milkdrop_calm",
+  // The wild presets: the Milkdrop there was before there were two, under the name kept then.
   "milkdrop",
 ] as const;
 export type MusicTvVisualizerStyle = (typeof MUSIC_TV_VISUALIZER_STYLES)[number];
@@ -23,7 +27,10 @@ export const MUSIC_TV_VISUALIZER_STYLE_LABELS: Record<MusicTvVisualizerStyle, Me
   waveform: "web.music.tv.visualizerStyle.waveform",
   pulse: "web.music.tv.visualizerStyle.pulse",
   particles: "web.music.tv.visualizerStyle.particles",
-  milkdrop: "web.music.tv.visualizerStyle.milkdrop",
+  aurora: "web.music.tv.visualizerStyle.aurora",
+  lyric_video: "web.music.tv.visualizerStyle.lyricVideo",
+  milkdrop_calm: "web.music.tv.visualizerStyle.milkdropCalm",
+  milkdrop: "web.music.tv.visualizerStyle.milkdropWild",
 };
 
 export function isMusicTvVisualizerStyle(value: unknown): value is MusicTvVisualizerStyle {
@@ -48,6 +55,8 @@ export interface MusicTvSettings {
   visualizer: boolean;
   /** How it is drawn. Settings kept before there was a choice have none: bars, as they were. */
   visualizerStyle: MusicTvVisualizerStyle;
+  /** Show the line being sung over the ambient view, for a track with synced lyrics. */
+  lyricsOverlay: boolean;
   /** Go to the ambient view after a while without a key on now playing. */
   ambientWhenIdle: boolean;
   /** What the profile's other devices call this screen; "" for the name guessed from the browser. */
@@ -57,6 +66,7 @@ export interface MusicTvSettings {
 const DEFAULTS: MusicTvSettings = {
   visualizer: true,
   visualizerStyle: "bars",
+  lyricsOverlay: false,
   ambientWhenIdle: true,
   name: "",
 };
@@ -75,6 +85,7 @@ function read(): MusicTvSettings {
         visualizerStyle: isMusicTvVisualizerStyle(parsed.visualizerStyle)
           ? parsed.visualizerStyle
           : DEFAULTS.visualizerStyle,
+        lyricsOverlay: parsed.lyricsOverlay === true,
         ambientWhenIdle: parsed.ambientWhenIdle !== false,
         name: typeof parsed.name === "string" ? parsed.name.slice(0, 40) : "",
       };

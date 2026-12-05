@@ -34,7 +34,7 @@ export function useMusicTrackLyrics(trackId: string | undefined) {
 }
 
 /** How far ahead of its time a line becomes the current one, so the eye is there first. */
-const LYRIC_LEAD_MS = 200;
+export const LYRIC_LEAD_MS = 200;
 
 /**
  * The line being sung `seconds` into the track: the last one whose time has

@@ -41,8 +41,15 @@ export function giveUpMilkdrop(): void {
   for (const listener of listeners) listener();
 }
 
+/** Milkdrop's two styles: the calm presets and the wild ones. */
+export type MilkdropStyle = "milkdrop_calm" | "milkdrop";
+
+export function isMilkdropStyle(style: string | null): style is MilkdropStyle {
+  return style === "milkdrop_calm" || style === "milkdrop";
+}
+
 const ALL: readonly MusicTvVisualizerStyle[] = MUSIC_TV_VISUALIZER_STYLES;
-const WITHOUT_MILKDROP = ALL.filter((style) => style !== "milkdrop");
+const WITHOUT_MILKDROP = ALL.filter((style) => !isMilkdropStyle(style));
 
 /** The styles this browser can draw, in the order they are gone through. */
 export function visualizerStyles(): readonly MusicTvVisualizerStyle[] {

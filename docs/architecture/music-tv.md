@@ -15,7 +15,7 @@ the same manifest scope. `pages/musicApp/tv/MusicTv.tsx` is the frame:
 |---|---|
 | `/listen/tv` | Now playing: cover, title, progress, transport, what is up next. Without a queue, how to get music onto the screen |
 | `/listen/tv/lyrics` | The lyrics, the line being sung set off |
-| `/listen/tv/ambient` | A slow collage of covers, the sound drawn in one of six styles, the track small in a corner |
+| `/listen/tv/ambient` | A slow collage of covers, the sound drawn in one of nine styles, the line being sung over it when asked, the track small in a corner |
 | `/listen/tv/browse` | Tabs: Home, Albums, Artists, Playlists, Radio (`tab`) |
 | `/listen/tv/albums/:id`, `artists/:id`, `playlists/:id`, `liked` | One thing to play: Play, Shuffle, Radio, its rows |
 
@@ -65,10 +65,12 @@ every nine seconds and the whole drifts slowly, both off under
 after two minutes without a key while music plays; a toggle there turns that
 off.
 
-The visualizer draws the playing audio in one of six styles, only while the
+The visualizer draws the playing audio in one of nine styles, only while the
 ambient view is open. A toggle turns it off, and a Style button beside it
-goes through the styles; both choices are kept in the browser
-(`silo-music-tv-settings`; settings kept before there were styles draw bars).
+goes through the styles in the order of the table; both choices are kept in
+the browser (`silo-music-tv-settings`; settings kept before there were styles
+draw bars, and `milkdrop`, kept when there was one Milkdrop, is Milkdrop
+Wild).
 
 | Style | What is drawn | How |
 |---|---|---|
@@ -77,7 +79,10 @@ goes through the styles; both choices are kept in the browser
 | Waveform | One glowing line that follows the sound, as on an oscilloscope | 2D canvas, 960×540 |
 | Pulse and glow | The cover in the middle swells a little, and a glow behind it brightens with the low end | No canvas: two CSS variables on the cover's box |
 | Particles | Dots that drift, and scatter from the middle when the bass hits | 2D canvas, 960×540 |
-| Milkdrop | Butterchurn's Milkdrop, another preset with each track | WebGL 2, 720 lines at most |
+| Aurora | A few large, soft blobs in the cover's colours that wander over the whole view and swell a little with the low end | A fragment shader on a canvas of 256×144, or radial gradients on one of 160×90 |
+| Lyric video | Aurora, held back, and over it the line being sung, large, its words lighting up as they are sung | Aurora's canvas, and text |
+| Milkdrop Calm | Butterchurn's Milkdrop with presets that move slowly: clouds, liquids, shapes that turn | WebGL 2, 540 lines at most |
+| Milkdrop Wild | The same with the livelier presets | The same picture, 720 lines at most |
 
 All of them listen through one tap (`visualizerTap.ts`):
 `HTMLMediaElement.captureStream()` into a gain node that an `AnalyserNode`,
@@ -92,10 +97,10 @@ plays, or stopped a second ago, so that a style comes to rest: a paused or
 hidden television draws nothing at all. The canvas styles and the pulse draw
 about thirty frames a second on canvases of a quarter of a 1080p screen's
 pixels or less, which the browser stretches; their glow is wider, fainter
-strokes, not blur. Milkdrop draws every frame the browser offers and stands
-still at once when paused.
+strokes, not blur. Aurora draws twenty. Milkdrop draws every frame the
+browser offers and stands still at once when paused.
 
-Ring, Waveform, Particles and the glow are drawn in the cover's colours
+Ring, Waveform, Particles, Aurora and the glow are drawn in the cover's colours
 (`coverColors.ts`): the cover is drawn onto a 24-pixel canvas and its pixels
 gathered by colour; up to four colours that fill the most of it, strong ones
 first, apart from each other and raised to be seen on black. Covers are
@@ -106,12 +111,27 @@ come from the cover's thumbhash, and failing that are white and a grey.
 Under `prefers-reduced-motion` every style is the still cover with its glow,
 whose strength follows the music slowly, and there is no Style button.
 
+#### Aurora
+
+`auroraPainters.ts` places five blobs, each on two slow sines of its own, a
+turn of which takes minutes, and gives them the cover's colours in turn. The
+shader weighs each blob's colour in as a bell around its middle: where blobs
+meet the colour is their mix, not their sum, so nothing burns out to white,
+and the light grows with their weight. A grain of noise one step of colour
+deep hides the bands of a slow gradient. Without WebGL, or when its context
+is lost, the same blobs are radial gradients laid over each other on a 2D
+canvas. Both canvases are small, 256×144 and 160×90, and are stretched: there
+are no edges in the picture to show it. The cover's colours, which are raised
+to draw lines with, are made stronger and darker for a screen full of them.
+The blobs swell, and the picture brightens, with the low end, slowly; when
+the track changes the colours go over to the new cover's in a few seconds.
+
 #### Milkdrop
 
 Milkdrop is [Butterchurn](https://github.com/jberg/butterchurn) with presets
 of `butterchurn-presets` (both MIT, pinned in `web/package.json`).
 `TvMilkdrop.tsx` and what it imports are a chunk of their own, fetched when
-the style is first chosen.
+one of its two styles is first chosen.
 
 The presets package ships a preset's equations as strings of JavaScript,
 which Butterchurn compiles with `new Function`. The server's
@@ -121,19 +141,80 @@ plugin in `vite.config.ts` turns each preset the app imports
 written out at build time exactly as Butterchurn would compile them.
 Butterchurn takes such a preset as it is.
 
-`milkdropPresets.ts` is the short list of presets, one of which, another
-than the last, is blended in over three seconds with each track. They were
-chosen from the package's base pack by running each against music and
-measuring the picture's brightness frame by frame: none flashes (an opposing
-pair of changes of a tenth of full brightness or more, in the whole picture
-or a quarter of it) more than once a second, where three a second is the
-limit accessibility guidelines give. That is a measurement of these presets
-with one piece of music, not a certification.
+`milkdropPresets.ts` has the presets, in two sets, each a style: eight calm
+ones and ten wild ones. A preset stays: the first track to start after it has
+been up five minutes brings the next of its set, blended in over eight
+seconds, and a preset that has been up twelve minutes gives way without a
+track change. Each set is gone through in an order shuffled when the picture
+starts, so every preset has its turn before one comes again. Going from one
+of the two styles to the other keeps the picture and blends to a preset of
+the other set. The calm presets are the costlier ones to draw (shaders that
+march through clouds and water), and soft: they are drawn at 540 lines at
+most, the wild ones at 720.
 
-Milkdrop needs WebGL 2. A browser without it is not offered the style, and a
-kept choice of it draws bars. A Milkdrop that fails later (no context after
+The wild set was chosen from the package's base pack by running each preset
+against music and measuring the picture's brightness frame by frame: none
+flashes (an opposing pair of changes of a tenth of full brightness or more,
+in the whole picture or a quarter of it) more than once a second, where three
+a second is the limit accessibility guidelines give.
+
+The calm set was chosen from the base and extra packs (455 presets, 395 of
+them different) for how little it moves as well, against a rock track and an
+electronic one. There are two measures, both of the picture taken down to 64
+by 36, as a share of full scale:
+
+| | Calm, eight presets | Wild, ten presets |
+|---|---|---|
+| How far the average pixel is from where it was a quarter of a second before | 0.02 to 0.06, 0.04 on average | 0.03 to 0.19, 0.09 on average |
+| How much the average pixel changes in a second, frame by frame | 0.1 to 0.5, 0.25 on average | 0.3 to 3.5, 1.0 on average |
+
+The first does not depend on how many frames a second were drawn; the second
+counts a flicker in full, and falls with the frame rate. So the calm set
+moves about half as far as the wild one and flickers much less, and the two
+stillest wild presets are as still as the calm ones. None of the calm eight
+swings in brightness more than once in any second, in either run, and they
+were looked at as pictures. How far the brightness wanders over ten seconds
+is no smaller than in the wild set: the calm ones were chosen for motion.
+These are measurements of these presets with two pieces of music, in a
+browser that draws in software, not a certification.
+
+Milkdrop needs WebGL 2. A browser without it is not offered its styles, and a
+kept choice of one draws bars. A Milkdrop that fails later (no context after
 all, a lost context, an error while drawing, a chunk that does not load) is
 given up for as long as the page lives, the same way and without a message.
+
+### Lyrics on the picture
+
+For a track whose lyrics have times, the ambient view can show the words in
+two ways. Both are `TvLyricLines.tsx`, placed by `lyricMoments.ts`.
+
+- **Lyrics on screen**, a toggle of the ambient view's row, kept with the
+  television's other settings and off until asked for: the line being sung,
+  large, and the next one faint under it, above the bottom row, over
+  whichever style is drawn. The lines have a shade of their own, which is a
+  gradient, and a shadow; nothing is blurred. A cover in the middle of the
+  view moves up to make room.
+- **Lyric video**, a style: the same lines as the picture, larger, in the
+  middle of the screen, over Aurora. Until the first line and after the last,
+  and for a track without synced lyrics, the track's title and artist stand
+  there. The toggle is not shown with this style.
+
+A line's words light up as they are sung. Synced lyrics give a line its time
+and no more, so the words' times are guessed: spread over the line's time,
+which ends when the next line starts or when its letters could have been sung
+at the slowest (260 ms a letter, between 1.2 and 12 seconds), a longer word
+taking longer. The server drops the word times of "enhanced" LRC when it
+parses lyrics, so they are not used. A line comes in and goes out with a
+short fade and rise. A pause written into the lyrics (a time without words),
+and a line that has been over for some seconds when the next is not near,
+show three dots and the line to come.
+
+The line follows the audio element's own time, looked at twenty times a
+second while the music plays and not at all while it is paused or the page is
+hidden; the screen changes only when a word or a line does. Under
+`prefers-reduced-motion` a line is there, whole, and then the next one is:
+no words lighting up, no movement, and the lyric video's lines stand under
+the still cover.
 
 ## The remote
 
@@ -176,7 +257,7 @@ protocol 1):
 |---|---|---|
 | `discover` | a remote | none. Screens answer `hello` |
 | `hello` | a screen | `protocol`, `name`, `ready`, and everything `state` has, with `queue` |
-| `state` | a screen | `playing`, `position`, `duration`, `volume`, `muted`, `autoplay`, `track_id`, `queue_rev`, `visualizer_style` and `visualizer` where the screen has styles to choose from, and `queue` when it changed |
+| `state` | a screen | `playing`, `position`, `duration`, `volume`, `muted`, `autoplay`, `track_id`, `queue_rev`, `lyrics_overlay`, `visualizer_style` and `visualizer` where the screen has styles to choose from, and `queue` when it changed |
 | `command` | a remote | `name` and its arguments |
 | `bye` | a screen | none |
 
@@ -197,18 +278,22 @@ Commands: `play` (`track_ids`, `start_index`, `shuffle`, `source`, and
 `position` when a queue is handed over), `add`, `radio` (`seed`, `title`,
 `href`, `track_id`, `library_id`), `toggle`, `resume`, `pause`, `next`,
 `previous`, `seek`, `volume`, `jump`, `remove`, `shuffle`, `repeat`,
-`autoplay`, `stop`, `visualizer_style`. A screen carries a command out with
-the same controls its own buttons use.
+`autoplay`, `stop`, `visualizer_style`, `lyrics_overlay` (`on`). A screen
+carries a command out with the same controls its own buttons use.
 
 `visualizer_style` in a report is the style the screen's ambient view draws
-in (`bars`, `ring`, `waveform`, `pulse`, `particles`, `milkdrop`), and
+in (`bars`, `ring`, `waveform`, `pulse`, `particles`, `aurora`,
+`lyric_video`, `milkdrop_calm`, `milkdrop`), and
 `visualizer` whether it draws. The command of that name goes to the screen's
 next style, or turns a visualizer that is off on as it is. A remote shows the
 button for it, with the style's name, in its now-playing view while it
 controls a screen that reports a style; a screen that cannot draw the sound,
-or is under reduced motion, reports none. Both are additions to protocol 1: a
-screen that does not know the command ignores it, and a remote that does not
-know the fields does too.
+or is under reduced motion, reports none. `lyrics_overlay` in a report is
+whether the screen sets the line being sung over its picture, and the command
+of that name turns that on or off; the remote shows a button for it beside
+the other, except while the screen shows the lyric video. All of these are
+additions to protocol 1: a screen that does not know a command ignores it,
+and a remote that does not know a field does too.
 
 Choosing a screen while music plays on the phone hands the queue over: the
 television starts the same track at the same place and the phone stops.

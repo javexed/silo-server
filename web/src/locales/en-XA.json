@@ -146375,6 +146375,12 @@
       "value": "⟦Ñöţĥîñĝ îš þļåýîñĝ~~~~~~~~⟧"
     }
   ],
+  "web.music.tv.lyricsOverlay": [
+    {
+      "type": 0,
+      "value": "⟦Ļýŕîçš öñ šçŕééñ~~~~~~~⟧"
+    }
+  ],
   "web.music.tv.open": [
     {
       "type": 0,
@@ -146399,16 +146405,34 @@
       "value": "⟦Ṽîšûåļîžéŕ~~~~⟧"
     }
   ],
+  "web.music.tv.visualizerStyle.aurora": [
+    {
+      "type": 0,
+      "value": "⟦Åûŕöŕå~~~⟧"
+    }
+  ],
   "web.music.tv.visualizerStyle.bars": [
     {
       "type": 0,
       "value": "⟦Ɓåŕš~~⟧"
     }
   ],
-  "web.music.tv.visualizerStyle.milkdrop": [
+  "web.music.tv.visualizerStyle.lyricVideo": [
     {
       "type": 0,
-      "value": "⟦Ṁîļķđŕöþ~~~~⟧"
+      "value": "⟦Ļýŕîç ṽîđéö~~~~~⟧"
+    }
+  ],
+  "web.music.tv.visualizerStyle.milkdropCalm": [
+    {
+      "type": 0,
+      "value": "⟦Ṁîļķđŕöþ Çåļɱ~~~~~~⟧"
+    }
+  ],
+  "web.music.tv.visualizerStyle.milkdropWild": [
+    {
+      "type": 0,
+      "value": "⟦Ṁîļķđŕöþ Ŵîļđ~~~~~~⟧"
     }
   ],
   "web.music.tv.visualizerStyle.particles": [

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { AudioLines, Cast, ChevronDown, ListMusic, X } from "lucide-react";
+import { AudioLines, Cast, ChevronDown, ListMusic, Mic2, X } from "lucide-react";
 import { useMusicHref } from "@/components/music/musicHref";
 import MusicCoverPlaceholder from "@/components/music/MusicCoverPlaceholder";
 import PlayingBars from "@/components/music/PlayingBars";
@@ -53,7 +53,13 @@ interface NowPlayingProps {
    * the style it draws in, whether it draws, and what goes to the next style.
    */
   visualizer?: { style: string; on: boolean; onNextStyle: () => void };
+  /** Whether the controlled screen sets the line being sung over its ambient view, and what changes that. */
+  lyricsOverlay?: { on: boolean; onToggle: () => void };
 }
+
+/** A button of the view that changes what the controlled screen shows. */
+const SCREEN_BUTTON =
+  "bg-foreground/10 hover:bg-foreground/15 aria-pressed:text-primary flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors";
 
 /**
  * The full-screen player: the cover on a surface tinted from it, what the
@@ -70,6 +76,7 @@ export function NowPlaying({
   lyrics,
   screenName,
   visualizer,
+  lyricsOverlay,
 }: NowPlayingProps) {
   const t = useT();
   const [panel, setPanel] = useState<"queue" | "lyrics">("queue");
@@ -224,21 +231,37 @@ export function NowPlaying({
 
           <MusicTransport playback={playback} queue={queue} size="full" />
 
-          {visualizer && (
-            <button
-              type="button"
-              aria-pressed={visualizer.on}
-              onClick={visualizer.onNextStyle}
-              className="bg-foreground/10 hover:bg-foreground/15 aria-pressed:text-primary flex min-h-11 items-center gap-2 self-center rounded-full px-4 text-sm font-semibold transition-colors"
-            >
-              <AudioLines aria-hidden="true" className="size-5 shrink-0" />
-              {/* A screen with a newer app may draw in a style this one has no name for. */}
-              {isMusicTvVisualizerStyle(visualizer.style)
-                ? t("web.music.remote.visualizerStyle", {
-                    style: t(MUSIC_TV_VISUALIZER_STYLE_LABELS[visualizer.style]),
-                  })
-                : t("web.music.tv.visualizer")}
-            </button>
+          {(visualizer || lyricsOverlay) && (
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {visualizer && (
+                <button
+                  type="button"
+                  aria-pressed={visualizer.on}
+                  onClick={visualizer.onNextStyle}
+                  className={SCREEN_BUTTON}
+                >
+                  <AudioLines aria-hidden="true" className="size-5 shrink-0" />
+                  {/* A screen with a newer app may draw in a style this one has no name for. */}
+                  {isMusicTvVisualizerStyle(visualizer.style)
+                    ? t("web.music.remote.visualizerStyle", {
+                        style: t(MUSIC_TV_VISUALIZER_STYLE_LABELS[visualizer.style]),
+                      })
+                    : t("web.music.tv.visualizer")}
+                </button>
+              )}
+              {/* A screen that shows the lyric video has its words already. */}
+              {lyricsOverlay && !(visualizer?.on && visualizer.style === "lyric_video") && (
+                <button
+                  type="button"
+                  aria-pressed={lyricsOverlay.on}
+                  onClick={lyricsOverlay.onToggle}
+                  className={SCREEN_BUTTON}
+                >
+                  <Mic2 aria-hidden="true" className="size-5 shrink-0" />
+                  {t("web.music.tv.lyricsOverlay")}
+                </button>
+              )}
+            </div>
           )}
 
           <div className="text-foreground/70 flex items-center justify-between gap-3">

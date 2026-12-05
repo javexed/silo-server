@@ -409,10 +409,22 @@
     height: 100%;
     opacity: 1;
   }
-  .tv-milkdrop {
+  .tv-milkdrop,
+  .tv-aurora {
     position: absolute;
     inset: 0;
     background: #000;
+  }
+  /* Its light is everywhere: the bottom row gets a shade to stand on. */
+  .tv-aurora::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.6), transparent 34%);
+  }
+  /* Behind the lyric video's words the picture is held back. */
+  .tv-ambient[data-visualizer="lyric_video"] .tv-aurora canvas {
+    opacity: 0.62;
   }
   /* Their colours need a darker collage than the bars do. */
   .tv-ambient:is([data-visualizer="ring"], [data-visualizer="waveform"]) .tv-ambient-shade,
@@ -485,9 +497,124 @@
     border-radius: 0.5em;
     flex: none;
   }
-  /* Milkdrop is bright anywhere: keep the words readable over it. */
-  .tv-ambient[data-visualizer="milkdrop"] .tv-ambient-info {
+  /* These are bright anywhere: keep the words readable over them. */
+  .tv-ambient:is([data-visualizer^="milkdrop"], [data-visualizer="aurora"]) .tv-ambient-info,
+  .tv-ambient[data-visualizer="lyric_video"] .tv-ambient-info {
     text-shadow: 0 0 0.5em #000;
+  }
+
+  /* The line being sung and, faint under it, the next one. Over a picture
+     (overlay) they stand above the bottom row, on a shade of their own that
+     is a gradient and no blur; as the lyric video they are the middle of the
+     screen. A word is dim until it is sung. */
+  .tv-lyric-lines {
+    position: absolute;
+    inset-inline: 9%;
+    display: grid;
+    justify-items: center;
+    gap: 0.5em;
+    color: #fff;
+    text-align: center;
+    text-wrap: balance;
+    text-shadow:
+      0 0.05em 0.14em rgb(0 0 0 / 0.95),
+      0 0 0.7em rgb(0 0 0 / 0.7);
+    pointer-events: none;
+  }
+  .tv-lyric-lines[data-variant="overlay"] {
+    bottom: 9.2em;
+    padding: 1.4em 2em 1em;
+    background: radial-gradient(closest-side, rgb(0 0 0 / 0.82), rgb(0 0 0 / 0.6) 62%, transparent);
+  }
+  .tv-lyric-lines[data-variant="overlay"]:is([data-mode="none"], [data-mode="after"]) {
+    display: none;
+  }
+  .tv-lyric-lines[data-variant="video"] {
+    top: 0;
+    bottom: 12%;
+    align-content: center;
+    gap: 1.1em;
+  }
+  /* The line that goes and the line that comes share one place. */
+  .tv-lyric-now {
+    display: grid;
+    justify-items: center;
+    align-items: center;
+  }
+  .tv-lyric-now > * {
+    grid-area: 1 / 1;
+  }
+  .tv-lyric-line {
+    font-size: 2.7em;
+    font-weight: 800;
+    line-height: 1.16;
+    letter-spacing: -0.01em;
+    animation: tv-lyric-in 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .tv-lyric-lines[data-variant="video"] .tv-lyric-line {
+    font-size: 4.6em;
+  }
+  .tv-lyric-line[data-gone] {
+    animation: tv-lyric-out 420ms ease-in both;
+  }
+  .tv-lyric-word {
+    display: inline-block;
+    opacity: 0.42;
+    transform: translateY(0.06em);
+    transition:
+      opacity 320ms ease-out,
+      transform 320ms ease-out;
+  }
+  .tv-lyric-word[data-sung] {
+    opacity: 1;
+    transform: none;
+  }
+  .tv-lyric-next {
+    min-height: 1.3em;
+    font-size: 1.5em;
+    font-weight: 600;
+    opacity: 0.6;
+  }
+  .tv-lyric-lines[data-variant="video"] .tv-lyric-next {
+    font-size: 2em;
+    opacity: 0.5;
+  }
+  .tv-lyric-dots {
+    display: flex;
+    gap: 0.5em;
+    height: 3.1em;
+    align-items: center;
+  }
+  .tv-lyric-lines[data-variant="video"] .tv-lyric-dots {
+    height: 3.4em;
+    font-size: 1.3em;
+  }
+  .tv-lyric-dots span {
+    width: 0.7em;
+    height: 0.7em;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 0.6em rgb(0 0 0 / 0.8);
+    opacity: 0.35;
+    animation: tv-lyric-dot 1.8s ease-in-out infinite;
+  }
+  .tv-lyric-dots span:nth-child(2) {
+    animation-delay: 0.3s;
+  }
+  .tv-lyric-dots span:nth-child(3) {
+    animation-delay: 0.6s;
+  }
+  /* Motion spared: a line is there, whole, and then the next one is. */
+  .tv-lyric-lines[data-still] :is(.tv-lyric-line, .tv-lyric-dots span) {
+    animation: none;
+  }
+  .tv-lyric-lines[data-still] .tv-lyric-word {
+    transition: none;
+  }
+  /* With the words under it, the cover in the middle makes room for them. */
+  .tv-ambient[data-lyrics="overlay"] .tv-ambient-center {
+    top: 38%;
+    height: 62%;
   }
   .tv-ambient-controls {
     position: absolute;
@@ -522,6 +649,27 @@
     }
     to {
       transform: scale(1.07) translate3d(-1.5%, 1.5%, 0);
+    }
+  }
+  @keyframes tv-lyric-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.35em) scale(0.97);
+    }
+  }
+  @keyframes tv-lyric-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-0.4em) scale(0.98);
+    }
+  }
+  @keyframes tv-lyric-dot {
+    50% {
+      opacity: 1;
+      transform: scale(1.25);
     }
   }
   @keyframes tv-appear {

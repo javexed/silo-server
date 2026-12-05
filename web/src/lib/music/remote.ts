@@ -63,6 +63,8 @@ export interface MusicScreenState {
    */
   visualizerStyle: string | null;
   visualizer: boolean;
+  /** Whether the screen's ambient view sets the line being sung over its picture; null from a screen that does not say. */
+  lyricsOverlay: boolean | null;
   /** Changes when the queue does; a report carries the queue only then. */
   queueRev: number;
   queue: MusicScreenQueue | null;
@@ -102,6 +104,8 @@ export type MusicScreenCommand =
   | { name: "toggle" | "resume" | "pause" | "next" | "previous" | "shuffle" | "repeat" | "stop" }
   /** The next visualizer style; a visualizer that is off is turned on as it is. */
   | { name: "visualizer_style" }
+  /** The line being sung over the ambient view's picture, on or off. */
+  | { name: "lyrics_overlay"; on: boolean }
   | { name: "seek"; position: number }
   | { name: "volume"; volume: number; muted?: boolean }
   | { name: "jump" | "remove"; position: number }
@@ -212,6 +216,7 @@ function readState(data: Record<string, unknown>, before: MusicScreenState | nul
         ? data.visualizer_style
         : null,
     visualizer: data.visualizer === true,
+    lyricsOverlay: typeof data.lyrics_overlay === "boolean" ? data.lyrics_overlay : null,
     queueRev: data.queue_rev,
     // A report without the queue leaves the one known, while it is the same one.
     queue: queue ?? (before && before.queueRev === data.queue_rev ? before.queue : null),

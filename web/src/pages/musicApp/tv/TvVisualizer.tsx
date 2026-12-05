@@ -11,6 +11,7 @@ import {
 
 import type { MusicTvVisualizerStyle } from "@/lib/music/tvSettings";
 import { rgbCss, useCoverColors, type Rgb } from "./coverColors";
+import TvAurora from "./TvAurora";
 import { TvArt } from "./TvParts";
 import { runVisualizerFrames } from "./visualizerLoop";
 import {
@@ -24,7 +25,8 @@ import { bassLevel, visualizerTapOf } from "./visualizerTap";
 // The sound, drawn in the ambient view. The styles listen to the audio
 // element through one tap (visualizerTap.ts) and draw only while the view is
 // open, the page shows and the music plays (visualizerLoop.ts). Milkdrop is
-// code of its own, fetched when it is first chosen.
+// code of its own, fetched when one of its two styles is first chosen. The
+// lyric video is Aurora here; the view sets the words over it.
 
 const TvMilkdrop = lazy(() => import("./TvMilkdrop"));
 
@@ -233,11 +235,16 @@ export default function TvVisualizer({
           <TvCanvasVisualizer audioRef={audioRef} style="ring" colors={colors} />
         </TvCoverCenter>
       );
+    case "aurora":
+    case "lyric_video":
+      return <TvAurora audioRef={audioRef} colors={colors} styleName={style} />;
+    case "milkdrop_calm":
     case "milkdrop":
+      // One picture for both: going from one to the other blends.
       return (
         <MilkdropBoundary>
           <Suspense fallback={null}>
-            <TvMilkdrop audioRef={audioRef} trackKey={cover.trackKey} />
+            <TvMilkdrop audioRef={audioRef} styleName={style} trackKey={cover.trackKey} />
           </Suspense>
         </MilkdropBoundary>
       );

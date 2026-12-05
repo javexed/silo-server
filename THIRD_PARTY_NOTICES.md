@@ -39,7 +39,7 @@ License 2.0, through the `mediabunny` npm package.
 
 ## Butterchurn and Milkdrop presets
 
-The Milkdrop style of Silo Music's television visualizer is Butterchurn
+The Milkdrop styles of Silo Music's television visualizer are Butterchurn
 (https://github.com/jberg/butterchurn), licensed under the MIT License,
 through the `butterchurn` npm package. The presets it draws come from the
 `butterchurn-presets` npm package (https://github.com/jberg/butterchurn-presets),

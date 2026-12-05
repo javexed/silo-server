@@ -141351,6 +141351,12 @@
       "value": "\u200F\u202ENothing is playing\u202C"
     }
   ],
+  "web.music.tv.lyricsOverlay": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ELyrics on screen\u202C"
+    }
+  ],
   "web.music.tv.open": [
     {
       "type": 0,
@@ -141375,16 +141381,34 @@
       "value": "\u200F\u202EVisualizer\u202C"
     }
   ],
+  "web.music.tv.visualizerStyle.aurora": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EAurora\u202C"
+    }
+  ],
   "web.music.tv.visualizerStyle.bars": [
     {
       "type": 0,
       "value": "\u200F\u202EBars\u202C"
     }
   ],
-  "web.music.tv.visualizerStyle.milkdrop": [
+  "web.music.tv.visualizerStyle.lyricVideo": [
     {
       "type": 0,
-      "value": "\u200F\u202EMilkdrop\u202C"
+      "value": "\u200F\u202ELyric video\u202C"
+    }
+  ],
+  "web.music.tv.visualizerStyle.milkdropCalm": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EMilkdrop Calm\u202C"
+    }
+  ],
+  "web.music.tv.visualizerStyle.milkdropWild": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EMilkdrop Wild\u202C"
     }
   ],
   "web.music.tv.visualizerStyle.particles": [

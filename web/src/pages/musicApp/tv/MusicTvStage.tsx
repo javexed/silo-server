@@ -36,10 +36,16 @@ import type { MusicPlayerViewProps } from "@/pages/music/player/MusicPlayer";
 import type { MusicQueueSource } from "@/pages/music/player/musicQueue";
 import { MUSIC_SEEK_SECONDS } from "@/pages/music/player/useMusicKeyboardShortcuts";
 import { formatTime } from "@/player/utils/formatTime";
+import TvLyricLines from "./TvLyricLines";
 import { TvArt, TvTrackRow } from "./TvParts";
 import { useTvSlot } from "./tvSlots";
 import TvVisualizer from "./TvVisualizer";
-import { canVisualizeAudio, drawnVisualizerStyle, useVisualizerStyles } from "./visualizerSupport";
+import {
+  canVisualizeAudio,
+  drawnVisualizerStyle,
+  isMilkdropStyle,
+  useVisualizerStyles,
+} from "./visualizerSupport";
 
 import "@/pages/music/music.css";
 
@@ -382,7 +388,7 @@ function useCollageCovers({ track, queue }: Pick<MusicPlayerViewProps, "track" |
  * of covers, the sound drawn in the chosen style where the browser can draw
  * it, and what plays small in a corner.
  */
-function TvAmbient({ track, playback, queue, audioRef }: MusicPlayerViewProps) {
+function TvAmbient({ track, playback, queue, lyrics, audioRef }: MusicPlayerViewProps) {
   const t = useT();
   const navigate = useNavigate();
   const settings = useMusicTvSettings();
@@ -395,8 +401,19 @@ function TvAmbient({ track, playback, queue, audioRef }: MusicPlayerViewProps) {
   // with its glow, whatever was chosen.
   const style = drawnVisualizerStyle(settings.visualizerStyle, styles);
   const drawn = !canDraw || !settings.visualizer ? null : reducedMotion ? "pulse" : style;
-  // Milkdrop covers the screen: the collage under it would be drawn for nobody.
-  const collage = drawn !== "milkdrop";
+  // These cover the screen: the collage under them would be drawn for nobody.
+  const collage = !isMilkdropStyle(drawn) && drawn !== "aurora" && drawn !== "lyric_video";
+  // The words: the lyric video's, which are that style, or the line set over
+  // any other picture when that is asked for and the track's lyrics have
+  // times. Motion spared, the video's words are set over the still cover.
+  const video = canDraw && settings.visualizer && style === "lyric_video";
+  const words = video
+    ? reducedMotion
+      ? "overlay"
+      : "video"
+    : settings.lyricsOverlay && lyrics?.synced
+      ? "overlay"
+      : null;
 
   // Each tile shows a cover; every few seconds one tile takes another.
   const [tiles, setTiles] = useState<number[]>(() =>
@@ -423,6 +440,7 @@ function TvAmbient({ track, playback, queue, audioRef }: MusicPlayerViewProps) {
       aria-label={t("web.music.tv.ambient")}
       className="tv-ambient"
       data-visualizer={drawn ?? undefined}
+      data-lyrics={words ?? undefined}
     >
       {collage && (
         <div aria-hidden="true" className="tv-collage">
@@ -452,6 +470,19 @@ function TvAmbient({ track, playback, queue, audioRef }: MusicPlayerViewProps) {
             trackKey: track.contentId,
           }}
           reducedMotion={reducedMotion}
+        />
+      )}
+      {words && (
+        <TvLyricLines
+          // A track's lines are not the last one's.
+          key={track.contentId}
+          audioRef={audioRef}
+          lyrics={lyrics}
+          currentTime={playback.currentTime}
+          variant={words}
+          still={reducedMotion}
+          title={track.title}
+          artist={track.artist}
         />
       )}
       <div className="tv-ambient-info">
@@ -484,6 +515,18 @@ function TvAmbient({ track, playback, queue, audioRef }: MusicPlayerViewProps) {
             {t("web.music.tv.visualizerStyleButton", {
               style: t(MUSIC_TV_VISUALIZER_STYLE_LABELS[style]),
             })}
+          </button>
+        )}
+        {/* The lyric video has its words already. */}
+        {!video && (
+          <button
+            type="button"
+            className="tv-button"
+            aria-pressed={settings.lyricsOverlay}
+            onClick={() => setMusicTvSettings({ lyricsOverlay: !settings.lyricsOverlay })}
+          >
+            <Mic2 aria-hidden="true" />
+            {t("web.music.tv.lyricsOverlay")}
           </button>
         )}
         {canDraw && (

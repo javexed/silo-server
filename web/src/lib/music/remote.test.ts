@@ -24,6 +24,7 @@ import { cutMusicRemoteQueue, musicQueueOfScreen } from "./remoteQueue";
 import type { MusicTrack } from "./tracks";
 import {
   guessMusicTvName,
+  MUSIC_TV_VISUALIZER_STYLE_LABELS,
   MUSIC_TV_VISUALIZER_STYLES,
   musicTvSettings,
   nextMusicTvVisualizerStyle,
@@ -157,6 +158,7 @@ describe("a screen's place in its track", () => {
     trackId: "a",
     visualizerStyle: null,
     visualizer: false,
+    lyricsOverlay: null,
     queueRev: 1,
     queue: null,
     receivedAt: 1000,
@@ -219,12 +221,40 @@ describe("the visualizer over the remote", () => {
     expect(musicRemoteTarget()?.state).toMatchObject({ visualizerStyle: "ring", visualizer: true });
   });
 
+  it("reads whether a screen sets the lyrics over its picture, and nothing from one that does not say", () => {
+    setMusicRemoteListening(true);
+    receiveMusicRemoteMessage(hello("tv-1"));
+    setMusicRemoteTarget("tv-1");
+    receiveMusicRemoteMessage({ from: "tv-1", kind: "state", data: { queue_rev: 1 } });
+    expect(musicRemoteTarget()?.state?.lyricsOverlay).toBeNull();
+    receiveMusicRemoteMessage({
+      from: "tv-1",
+      kind: "state",
+      data: { queue_rev: 1, lyrics_overlay: true },
+    });
+    expect(musicRemoteTarget()?.state?.lyricsOverlay).toBe(true);
+  });
+
   it("goes through the styles in their order, around at the end, past the ones left out", () => {
     expect(nextMusicTvVisualizerStyle("bars")).toBe("ring");
-    expect(nextMusicTvVisualizerStyle("particles")).toBe("milkdrop");
+    expect(MUSIC_TV_VISUALIZER_STYLES).toEqual([
+      "bars",
+      "ring",
+      "waveform",
+      "pulse",
+      "particles",
+      "aurora",
+      "lyric_video",
+      "milkdrop_calm",
+      "milkdrop",
+    ]);
+    expect(nextMusicTvVisualizerStyle("particles")).toBe("aurora");
+    expect(nextMusicTvVisualizerStyle("lyric_video")).toBe("milkdrop_calm");
+    expect(nextMusicTvVisualizerStyle("milkdrop_calm")).toBe("milkdrop");
     expect(nextMusicTvVisualizerStyle("milkdrop")).toBe("bars");
-    const noMilkdrop = MUSIC_TV_VISUALIZER_STYLES.filter((style) => style !== "milkdrop");
-    expect(nextMusicTvVisualizerStyle("particles", noMilkdrop)).toBe("bars");
+    const noMilkdrop = MUSIC_TV_VISUALIZER_STYLES.filter((style) => !style.startsWith("milkdrop"));
+    expect(nextMusicTvVisualizerStyle("lyric_video", noMilkdrop)).toBe("bars");
+    expect(nextMusicTvVisualizerStyle("milkdrop_calm", noMilkdrop)).toBe("bars");
     expect(nextMusicTvVisualizerStyle("milkdrop", noMilkdrop)).toBe("bars");
   });
 });
@@ -239,6 +269,16 @@ describe("the television's settings", () => {
     expect(musicTvSettings().visualizerStyle).toBe("bars");
     setMusicTvSettings({ visualizerStyle: "waveform" });
     expect(musicTvSettings()).toMatchObject({ visualizer: true, visualizerStyle: "waveform" });
+  });
+
+  it("reads the Milkdrop kept before there were two as the wild one, and no lyrics over the picture until asked", () => {
+    localStorage.setItem("silo-music-tv-settings", JSON.stringify({ visualizerStyle: "milkdrop" }));
+    expect(musicTvSettings()).toMatchObject({ visualizerStyle: "milkdrop", lyricsOverlay: false });
+    expect(MUSIC_TV_VISUALIZER_STYLE_LABELS.milkdrop).toBe(
+      "web.music.tv.visualizerStyle.milkdropWild",
+    );
+    setMusicTvSettings({ lyricsOverlay: true });
+    expect(musicTvSettings()).toMatchObject({ visualizerStyle: "milkdrop", lyricsOverlay: true });
   });
 });
 

@@ -169,6 +169,14 @@ export default function MusicRemotePlayer({ screen }: { screen: MusicScreen }) {
                 }
               : undefined
           }
+          lyricsOverlay={
+            state.lyricsOverlay !== null
+              ? {
+                  on: state.lyricsOverlay,
+                  onToggle: () => send({ name: "lyrics_overlay", on: !state.lyricsOverlay }),
+                }
+              : undefined
+          }
           lyrics={
             lyrics && lyrics.lines.length > 0 ? (
               <MusicLyrics
