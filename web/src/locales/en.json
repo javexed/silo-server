@@ -134587,6 +134587,12 @@
       "value": "Full screen"
     }
   ],
+  "web.music.tv.hideScene": [
+    {
+      "type": 0,
+      "value": "Hide scene"
+    }
+  ],
   "web.music.tv.idleBody": [
     {
       "type": 0,
@@ -134613,6 +134619,12 @@
       "value": "Lyrics on screen"
     }
   ],
+  "web.music.tv.nextScene": [
+    {
+      "type": 0,
+      "value": "Next scene"
+    }
+  ],
   "web.music.tv.open": [
     {
       "type": 0,
@@ -134629,6 +134641,20 @@
     {
       "type": 0,
       "value": "Position in the track"
+    }
+  ],
+  "web.music.tv.showHiddenScenes": [
+    {
+      "type": 0,
+      "value": "Show hidden scenes ("
+    },
+    {
+      "type": 1,
+      "value": "count"
+    },
+    {
+      "type": 0,
+      "value": ")"
     }
   ],
   "web.music.tv.visualizer": [

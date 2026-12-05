@@ -146355,6 +146355,12 @@
       "value": "⟦Ƒûļļ šçŕééñ~~~~~⟧"
     }
   ],
+  "web.music.tv.hideScene": [
+    {
+      "type": 0,
+      "value": "⟦Ĥîđé šçéñé~~~~⟧"
+    }
+  ],
   "web.music.tv.idleBody": [
     {
       "type": 0,
@@ -146381,6 +146387,12 @@
       "value": "⟦Ļýŕîçš öñ šçŕééñ~~~~~~~⟧"
     }
   ],
+  "web.music.tv.nextScene": [
+    {
+      "type": 0,
+      "value": "⟦Ñéẋţ šçéñé~~~~⟧"
+    }
+  ],
   "web.music.tv.open": [
     {
       "type": 0,
@@ -146397,6 +146409,20 @@
     {
       "type": 0,
       "value": "⟦Þöšîţîöñ îñ ţĥé ţŕåçķ~~~~~~~~~⟧"
+    }
+  ],
+  "web.music.tv.showHiddenScenes": [
+    {
+      "type": 0,
+      "value": "⟦Šĥöŵ ĥîđđéñ šçéñéš ("
+    },
+    {
+      "type": 1,
+      "value": "count"
+    },
+    {
+      "type": 0,
+      "value": ")~~~~~~~~~⟧"
     }
   ],
   "web.music.tv.visualizer": [

@@ -159,6 +159,9 @@ describe("a screen's place in its track", () => {
     visualizerStyle: null,
     visualizer: false,
     lyricsOverlay: null,
+    milkdropScene: null,
+    milkdropCanHide: false,
+    milkdropHidden: 0,
     queueRev: 1,
     queue: null,
     receivedAt: 1000,
@@ -235,6 +238,79 @@ describe("the visualizer over the remote", () => {
     expect(musicRemoteTarget()?.state?.lyricsOverlay).toBe(true);
   });
 
+  it("reads the Milkdrop scene a screen shows and how many it hides, and none from a screen that does not say", () => {
+    setMusicRemoteListening(true);
+    receiveMusicRemoteMessage(hello("tv-1"));
+    setMusicRemoteTarget("tv-1");
+    // A screen with the page of before: a style, and nothing of scenes.
+    receiveMusicRemoteMessage({
+      from: "tv-1",
+      kind: "state",
+      data: { queue_rev: 1, visualizer_style: "milkdrop", visualizer: true },
+    });
+    expect(musicRemoteTarget()?.state).toMatchObject({
+      milkdropScene: null,
+      milkdropCanHide: false,
+      milkdropHidden: 0,
+    });
+    receiveMusicRemoteMessage({
+      from: "tv-1",
+      kind: "state",
+      data: {
+        queue_rev: 1,
+        visualizer_style: "milkdrop",
+        visualizer: true,
+        milkdrop_scene: "Mindblob",
+        milkdrop_can_hide: true,
+        milkdrop_hidden: 3,
+      },
+    });
+    expect(musicRemoteTarget()?.state).toMatchObject({
+      milkdropScene: "Mindblob",
+      milkdropCanHide: true,
+      milkdropHidden: 3,
+    });
+    // Nothing that is not a name or a count is taken for one.
+    receiveMusicRemoteMessage({
+      from: "tv-1",
+      kind: "state",
+      data: { queue_rev: 1, milkdrop_scene: 7, milkdrop_can_hide: "yes", milkdrop_hidden: -2.5 },
+    });
+    expect(musicRemoteTarget()?.state).toMatchObject({
+      milkdropScene: null,
+      milkdropCanHide: false,
+      milkdropHidden: 0,
+    });
+  });
+
+  it("sends the scene commands to the screen, and a screen's handler gets them as they are", async () => {
+    setMusicRemoteListening(true);
+    receiveMusicRemoteMessage(hello("tv-1"));
+    setMusicRemoteTarget("tv-1");
+    sent.length = 0;
+    await sendMusicScreenCommand({ name: "milkdrop_next" });
+    await sendMusicScreenCommand({ name: "milkdrop_hide" });
+    await sendMusicScreenCommand({ name: "milkdrop_unhide_all" });
+    expect(sent).toEqual(
+      ["milkdrop_next", "milkdrop_hide", "milkdrop_unhide_all"].map((name) => ({
+        from: MUSIC_REMOTE_CLIENT_ID,
+        kind: "command",
+        to: "tv-1",
+        data: { name },
+      })),
+    );
+    const onCommand = vi.fn();
+    setMusicScreenHandler({ onDiscover: vi.fn(), onCommand });
+    for (const message of sent as { data: unknown }[]) {
+      receiveMusicRemoteMessage({ from: "phone-1", kind: "command", data: message.data });
+    }
+    expect(onCommand.mock.calls.map(([command]) => (command as { name: string }).name)).toEqual([
+      "milkdrop_next",
+      "milkdrop_hide",
+      "milkdrop_unhide_all",
+    ]);
+  });
+
   it("goes through the styles in their order, around at the end, past the ones left out", () => {
     expect(nextMusicTvVisualizerStyle("bars")).toBe("ring");
     expect(MUSIC_TV_VISUALIZER_STYLES).toEqual([
@@ -279,6 +355,34 @@ describe("the television's settings", () => {
     );
     setMusicTvSettings({ lyricsOverlay: true });
     expect(musicTvSettings()).toMatchObject({ visualizerStyle: "milkdrop", lyricsOverlay: true });
+  });
+});
+
+describe("the television's hidden scenes", () => {
+  afterEach(() => localStorage.removeItem("silo-music-tv-settings"));
+
+  it("has none in settings kept before there were any, and keeps the ones given with the rest", () => {
+    localStorage.setItem("silo-music-tv-settings", JSON.stringify({ visualizerStyle: "milkdrop" }));
+    expect(musicTvSettings().hiddenScenes).toEqual([]);
+    setMusicTvSettings({ hiddenScenes: ["milkdrop:a", "milkdrop_calm:b"] });
+    expect(musicTvSettings()).toMatchObject({
+      visualizerStyle: "milkdrop",
+      hiddenScenes: ["milkdrop:a", "milkdrop_calm:b"],
+    });
+    setMusicTvSettings({ lyricsOverlay: true });
+    expect(musicTvSettings().hiddenScenes).toEqual(["milkdrop:a", "milkdrop_calm:b"]);
+    setMusicTvSettings({ hiddenScenes: [] });
+    expect(musicTvSettings()).toMatchObject({ lyricsOverlay: true, hiddenScenes: [] });
+  });
+
+  it("reads only names out of what is kept", () => {
+    localStorage.setItem(
+      "silo-music-tv-settings",
+      JSON.stringify({ hiddenScenes: ["milkdrop:a", 3, null, "milkdrop:b"] }),
+    );
+    expect(musicTvSettings().hiddenScenes).toEqual(["milkdrop:a", "milkdrop:b"]);
+    localStorage.setItem("silo-music-tv-settings", JSON.stringify({ hiddenScenes: "all" }));
+    expect(musicTvSettings().hiddenScenes).toEqual([]);
   });
 });
 

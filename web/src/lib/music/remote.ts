@@ -65,6 +65,15 @@ export interface MusicScreenState {
   visualizer: boolean;
   /** Whether the screen's ambient view sets the line being sung over its picture; null from a screen that does not say. */
   lyricsOverlay: boolean | null;
+  /**
+   * The Milkdrop scene on the screen, by the name it shows, and whether it
+   * can be hidden; null from a screen whose ambient view shows no Milkdrop
+   * now, or that does not say.
+   */
+  milkdropScene: string | null;
+  milkdropCanHide: boolean;
+  /** How many Milkdrop scenes are hidden on the screen. */
+  milkdropHidden: number;
   /** Changes when the queue does; a report carries the queue only then. */
   queueRev: number;
   queue: MusicScreenQueue | null;
@@ -106,6 +115,11 @@ export type MusicScreenCommand =
   | { name: "visualizer_style" }
   /** The line being sung over the ambient view's picture, on or off. */
   | { name: "lyrics_overlay"; on: boolean }
+  /**
+   * Milkdrop's next scene now; the scene that shows hidden on that screen
+   * for good, and the next one; the hidden ones shown again.
+   */
+  | { name: "milkdrop_next" | "milkdrop_hide" | "milkdrop_unhide_all" }
   | { name: "seek"; position: number }
   | { name: "volume"; volume: number; muted?: boolean }
   | { name: "jump" | "remove"; position: number }
@@ -217,6 +231,10 @@ function readState(data: Record<string, unknown>, before: MusicScreenState | nul
         : null,
     visualizer: data.visualizer === true,
     lyricsOverlay: typeof data.lyrics_overlay === "boolean" ? data.lyrics_overlay : null,
+    milkdropScene:
+      typeof data.milkdrop_scene === "string" && data.milkdrop_scene ? data.milkdrop_scene : null,
+    milkdropCanHide: data.milkdrop_can_hide === true,
+    milkdropHidden: Math.max(0, Math.floor(readNumber(data.milkdrop_hidden, 0))),
     queueRev: data.queue_rev,
     // A report without the queue leaves the one known, while it is the same one.
     queue: queue ?? (before && before.queueRev === data.queue_rev ? before.queue : null),

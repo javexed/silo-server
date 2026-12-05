@@ -57,16 +57,22 @@ export interface MusicTvSettings {
   visualizerStyle: MusicTvVisualizerStyle;
   /** Show the line being sung over the ambient view, for a track with synced lyrics. */
   lyricsOverlay: boolean;
+  /** Milkdrop's scenes that were hidden here, each by its set and name (milkdropScenes.ts). */
+  hiddenScenes: readonly string[];
   /** Go to the ambient view after a while without a key on now playing. */
   ambientWhenIdle: boolean;
   /** What the profile's other devices call this screen; "" for the name guessed from the browser. */
   name: string;
 }
 
+/** More hidden scenes than there could be presets are not kept. */
+const MAX_HIDDEN_SCENES = 200;
+
 const DEFAULTS: MusicTvSettings = {
   visualizer: true,
   visualizerStyle: "bars",
   lyricsOverlay: false,
+  hiddenScenes: [],
   ambientWhenIdle: true,
   name: "",
 };
@@ -86,6 +92,11 @@ function read(): MusicTvSettings {
           ? parsed.visualizerStyle
           : DEFAULTS.visualizerStyle,
         lyricsOverlay: parsed.lyricsOverlay === true,
+        hiddenScenes: Array.isArray(parsed.hiddenScenes)
+          ? parsed.hiddenScenes
+              .filter((key): key is string => typeof key === "string")
+              .slice(0, MAX_HIDDEN_SCENES)
+          : DEFAULTS.hiddenScenes,
         ambientWhenIdle: parsed.ambientWhenIdle !== false,
         name: typeof parsed.name === "string" ? parsed.name.slice(0, 40) : "",
       };

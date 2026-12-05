@@ -51,45 +51,69 @@ import alternativeVarnish from "milkdrop-preset:cope, martin + flexi - the slick
 import type { MilkdropStyle } from "./visualizerSupport";
 
 export interface MilkdropPreset {
+  /** The preset's name in its package: what the picture says it shows, and what a hidden scene is kept by. */
   name: string;
+  /** The name shown on the screen: the preset's, without its authors and its remarks. */
+  title: string;
   preset: object;
 }
 
 const WILD: readonly MilkdropPreset[] = [
-  { name: "Flexi - mindblob mix", preset: mindblob },
-  { name: "flexi + amandio c - organic [random mashup]", preset: organic },
-  { name: "Flexi + amandio c - piercing 05 - Kopie (2) - Kopie", preset: piercing },
+  { name: "Flexi - mindblob mix", title: "Mindblob", preset: mindblob },
+  { name: "flexi + amandio c - organic [random mashup]", title: "Organic", preset: organic },
+  {
+    name: "Flexi + amandio c - piercing 05 - Kopie (2) - Kopie",
+    title: "Piercing",
+    preset: piercing,
+  },
   {
     name: "flexi - patternton, district of media, capitol of the united abstractions of fractopia",
+    title: "Patternton",
     preset: patternton,
   },
-  { name: "Flexi - predator-prey-spirals", preset: predatorPrey },
+  { name: "Flexi - predator-prey-spirals", title: "Predator-Prey Spirals", preset: predatorPrey },
   {
     name: "Unchained & Rovastar - Wormhole Pillars (Hall of Shadows mix)",
+    title: "Wormhole Pillars",
     preset: wormholePillars,
   },
-  { name: "Phat+fiShbRaiN+Eo.S_Mandala_Chasers_remix", preset: mandalaChasers },
-  { name: "Flexi + Martin - cascading decay swing", preset: cascadingDecay },
-  { name: "flexi - swing out on the spiral", preset: swingOut },
-  { name: "fiShbRaiN + Flexi - witchcraft 2.0", preset: witchcraft },
+  {
+    name: "Phat+fiShbRaiN+Eo.S_Mandala_Chasers_remix",
+    title: "Mandala Chasers",
+    preset: mandalaChasers,
+  },
+  {
+    name: "Flexi + Martin - cascading decay swing",
+    title: "Cascading Decay Swing",
+    preset: cascadingDecay,
+  },
+  { name: "flexi - swing out on the spiral", title: "Swing Out on the Spiral", preset: swingOut },
+  { name: "fiShbRaiN + Flexi - witchcraft 2.0", title: "Witchcraft 2.0", preset: witchcraft },
 ];
 
 const CALM: readonly MilkdropPreset[] = [
-  { name: "martin - castle in the air", preset: castleInTheAir },
-  { name: "flexi + stahlregen - jelly strike", preset: jellyStrike },
-  { name: "fishbrain + flexi - stitchcraft", preset: stitchcraft },
+  { name: "martin - castle in the air", title: "Castle in the Air", preset: castleInTheAir },
+  { name: "flexi + stahlregen - jelly strike", title: "Jelly Strike", preset: jellyStrike },
+  { name: "fishbrain + flexi - stitchcraft", title: "Stitchcraft", preset: stitchcraft },
   {
     name: "cope - strange attractor [flexis let it grow mix] (Jelly 5.56 [volume noise zoom-in])",
+    title: "Strange Attractor",
     preset: strangeAttractor,
   },
-  { name: "flexi - alien canvas [learning]", preset: alienCanvas },
-  { name: "Flexi + fiShbRaiN - operation fatcap II", preset: operationFatcap },
+  { name: "flexi - alien canvas [learning]", title: "Alien Canvas", preset: alienCanvas },
+  {
+    name: "Flexi + fiShbRaiN - operation fatcap II",
+    title: "Operation Fatcap II",
+    preset: operationFatcap,
+  },
   {
     name: "martin - Flexis swarm in Martins pond [not yet a boid implementation]",
+    title: "Swarm in the Pond",
     preset: swarmInPond,
   },
   {
     name: "cope, martin + flexi - the slickery of alternative varnish",
+    title: "The Slickery of Alternative Varnish",
     preset: alternativeVarnish,
   },
 ];

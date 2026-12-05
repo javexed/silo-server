@@ -177,6 +177,19 @@ export default function MusicRemotePlayer({ screen }: { screen: MusicScreen }) {
                 }
               : undefined
           }
+          scenes={
+            // Milkdrop's two styles, and any it gets later.
+            state.visualizer && state.visualizerStyle?.startsWith("milkdrop")
+              ? {
+                  showing: state.milkdropScene !== null,
+                  canHide: state.milkdropCanHide,
+                  hidden: state.milkdropHidden,
+                  onNext: () => send({ name: "milkdrop_next" }),
+                  onHide: () => send({ name: "milkdrop_hide" }),
+                  onShowHidden: () => send({ name: "milkdrop_unhide_all" }),
+                }
+              : undefined
+          }
           lyrics={
             lyrics && lyrics.lines.length > 0 ? (
               <MusicLyrics

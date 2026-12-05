@@ -21,6 +21,7 @@ import {
 } from "@/lib/music/tvSettings";
 import { useMusicPlaybackController } from "@/pages/music/player/musicPlaybackContext";
 import { currentTrack } from "@/pages/music/player/musicQueue";
+import { milkdropScene, milkdropSceneCommand, useMilkdropScene } from "./milkdropScenes";
 import {
   canVisualizeAudio,
   drawnVisualizerStyle,
@@ -65,20 +66,27 @@ function useKeyWasPressed(): boolean {
  * How this screen's ambient view draws the sound, for its reports: nothing
  * where there is no style to choose, as in a browser that cannot draw the
  * sound, and under reduced motion, where every style is the same still one.
+ * The Milkdrop scene while one is on the screen, and how many are hidden.
  */
 function visualizerReport(): {
   visualizer_style?: string;
   visualizer?: boolean;
   lyrics_overlay: boolean;
+  milkdrop_scene?: string;
+  milkdrop_can_hide?: boolean;
+  milkdrop_hidden?: number;
 } {
   const settings = musicTvSettings();
   if (!canVisualizeAudio() || prefersReducedMotion()) {
     return { lyrics_overlay: settings.lyricsOverlay };
   }
+  const scene = milkdropScene();
   return {
     lyrics_overlay: settings.lyricsOverlay,
     visualizer_style: drawnVisualizerStyle(settings.visualizerStyle, visualizerStyles()),
     visualizer: settings.visualizer,
+    ...(scene ? { milkdrop_scene: scene.title, milkdrop_can_hide: scene.canHide } : {}),
+    milkdrop_hidden: settings.hiddenScenes.length,
   };
 }
 
@@ -110,7 +118,8 @@ export function useMusicScreen(name: string): { ready: boolean } {
   const profileId = profile?.id ?? null;
   const autoplay = useMusicAutoplay(profileId);
   const ready = useKeyWasPressed();
-  const { visualizer, visualizerStyle, lyricsOverlay } = useMusicTvSettings();
+  const { visualizer, visualizerStyle, lyricsOverlay, hiddenScenes } = useMusicTvSettings();
+  const scene = useMilkdropScene();
   const styles = useVisualizerStyles();
   const reducedMotion = usePrefersReducedMotion();
 
@@ -182,7 +191,7 @@ export function useMusicScreen(name: string): { ready: boolean } {
   }, []);
 
   // What changed is reported at once: the track, playing or paused, the
-  // queue, the name, the visualizer, and that a key was pressed.
+  // queue, the name, the visualizer and its scene, and that a key was pressed.
   const trackId = music?.currentTrack?.contentId ?? null;
   const playing = music?.playing ?? false;
   useEffect(() => {
@@ -191,12 +200,14 @@ export function useMusicScreen(name: string): { ready: boolean } {
     return () => window.clearTimeout(soon);
   }, [
     autoplay,
+    hiddenScenes,
     lyricsOverlay,
     name,
     playing,
     queue,
     ready,
     reducedMotion,
+    scene,
     styles,
     trackId,
     visualizer,
@@ -318,6 +329,15 @@ export function useMusicScreen(name: string): { ready: boolean } {
           return;
         case "lyrics_overlay":
           setMusicTvSettings({ lyricsOverlay: command.on === true });
+          return;
+        case "milkdrop_next":
+          milkdropSceneCommand("next");
+          return;
+        case "milkdrop_hide":
+          milkdropSceneCommand("hide");
+          return;
+        case "milkdrop_unhide_all":
+          setMusicTvSettings({ hiddenScenes: [] });
           return;
       }
     };

@@ -1,5 +1,15 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { AudioLines, Cast, ChevronDown, ListMusic, Mic2, X } from "lucide-react";
+import {
+  AudioLines,
+  Cast,
+  ChevronDown,
+  ChevronsRight,
+  Eye,
+  EyeOff,
+  ListMusic,
+  Mic2,
+  X,
+} from "lucide-react";
 import { useMusicHref } from "@/components/music/musicHref";
 import MusicCoverPlaceholder from "@/components/music/MusicCoverPlaceholder";
 import PlayingBars from "@/components/music/PlayingBars";
@@ -55,6 +65,19 @@ interface NowPlayingProps {
   visualizer?: { style: string; on: boolean; onNextStyle: () => void };
   /** Whether the controlled screen sets the line being sung over its ambient view, and what changes that. */
   lyricsOverlay?: { on: boolean; onToggle: () => void };
+  /**
+   * The controlled screen's Milkdrop scenes, while Milkdrop is its style:
+   * whether one is on the screen now, whether that one can be hidden, and
+   * how many are hidden there.
+   */
+  scenes?: {
+    showing: boolean;
+    canHide: boolean;
+    hidden: number;
+    onNext: () => void;
+    onHide: () => void;
+    onShowHidden: () => void;
+  };
 }
 
 /** A button of the view that changes what the controlled screen shows. */
@@ -77,6 +100,7 @@ export function NowPlaying({
   screenName,
   visualizer,
   lyricsOverlay,
+  scenes,
 }: NowPlayingProps) {
   const t = useT();
   const [panel, setPanel] = useState<"queue" | "lyrics">("queue");
@@ -231,7 +255,7 @@ export function NowPlaying({
 
           <MusicTransport playback={playback} queue={queue} size="full" />
 
-          {(visualizer || lyricsOverlay) && (
+          {(visualizer || lyricsOverlay || scenes) && (
             <div className="flex flex-wrap items-center justify-center gap-2">
               {visualizer && (
                 <button
@@ -259,6 +283,24 @@ export function NowPlaying({
                 >
                   <Mic2 aria-hidden="true" className="size-5 shrink-0" />
                   {t("web.music.tv.lyricsOverlay")}
+                </button>
+              )}
+              {scenes?.showing && (
+                <button type="button" onClick={scenes.onNext} className={SCREEN_BUTTON}>
+                  <ChevronsRight aria-hidden="true" className="size-5 shrink-0" />
+                  {t("web.music.tv.nextScene")}
+                </button>
+              )}
+              {scenes?.showing && scenes.canHide && (
+                <button type="button" onClick={scenes.onHide} className={SCREEN_BUTTON}>
+                  <EyeOff aria-hidden="true" className="size-5 shrink-0" />
+                  {t("web.music.tv.hideScene")}
+                </button>
+              )}
+              {scenes && scenes.hidden > 0 && (
+                <button type="button" onClick={scenes.onShowHidden} className={SCREEN_BUTTON}>
+                  <Eye aria-hidden="true" className="size-5 shrink-0" />
+                  {t("web.music.tv.showHiddenScenes", { count: scenes.hidden })}
                 </button>
               )}
             </div>

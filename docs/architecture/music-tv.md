@@ -160,6 +160,28 @@ the other set. The calm presets are the costlier ones to draw (shaders that
 march through clouds and water), and soft: they are drawn at 540 lines at
 most, the wild ones at 720.
 
+A preset is a scene to the listener. While one of the two styles is drawn the
+ambient view has a second row over its own, held at the same end (the view's
+row has no room for more buttons beside a track's name): Next scene, Hide
+scene to its left, and Show hidden scenes (N) left of that while any are
+hidden. Next scene blends to the next of the set over three seconds and
+starts its five minutes anew. Hide scene keeps the scene as hidden in the
+browser (`hiddenScenes` of `silo-music-tv-settings`, each as
+`<set>:<preset name>`) and goes on to the next; hidden scenes are passed over
+in the order, by itself or asked for. A set never shows fewer than two: with
+two left Hide scene is not offered and keeps its place unseen, so that Next
+scene does not move, and a kept list that would leave fewer (presets taken
+out of a set later) hides none of that set. Show hidden scenes empties the
+list, of both sets. A scene that was asked for, by Next scene or by hiding
+the one before, has its name in a corner for four seconds; one that comes by
+itself has none. The name is the preset's `title` in `milkdropPresets.ts`,
+written by hand without the authors and remarks of the preset's own name,
+which stays what the scene is kept by. `milkdropScenes.ts` has the rules and
+is what the picture, the view's buttons and the remote meet through: the
+picture says which scene it shows and takes "next" and "hide", so neither
+the view nor the remote loads the presets. Under reduced motion there is no
+Milkdrop and none of this.
+
 The wild set was chosen from the package's base pack by running each preset
 against music and measuring the picture's brightness frame by frame: none
 flashes (an opposing pair of changes of a tenth of full brightness or more,
@@ -265,7 +287,7 @@ protocol 1):
 |---|---|---|
 | `discover` | a remote | none. Screens answer `hello` |
 | `hello` | a screen | `protocol`, `name`, `ready`, and everything `state` has, with `queue` |
-| `state` | a screen | `playing`, `position`, `duration`, `volume`, `muted`, `autoplay`, `track_id`, `queue_rev`, `lyrics_overlay`, `visualizer_style` and `visualizer` where the screen has styles to choose from, and `queue` when it changed |
+| `state` | a screen | `playing`, `position`, `duration`, `volume`, `muted`, `autoplay`, `track_id`, `queue_rev`, `lyrics_overlay`, `visualizer_style`, `visualizer` and `milkdrop_hidden` where the screen has styles to choose from, `milkdrop_scene` and `milkdrop_can_hide` while its ambient view shows Milkdrop, and `queue` when it changed |
 | `command` | a remote | `name` and its arguments |
 | `bye` | a screen | none |
 
@@ -286,7 +308,8 @@ Commands: `play` (`track_ids`, `start_index`, `shuffle`, `source`, and
 `position` when a queue is handed over), `add`, `radio` (`seed`, `title`,
 `href`, `track_id`, `library_id`), `toggle`, `resume`, `pause`, `next`,
 `previous`, `seek`, `volume`, `jump`, `remove`, `shuffle`, `repeat`,
-`autoplay`, `stop`, `visualizer_style`, `lyrics_overlay` (`on`). A screen
+`autoplay`, `stop`, `visualizer_style`, `lyrics_overlay` (`on`),
+`milkdrop_next`, `milkdrop_hide`, `milkdrop_unhide_all`. A screen
 carries a command out with the same controls its own buttons use.
 
 `visualizer_style` in a report is the style the screen's ambient view draws
@@ -299,7 +322,15 @@ controls a screen that reports a style; a screen that cannot draw the sound,
 or is under reduced motion, reports none. `lyrics_overlay` in a report is
 whether the screen sets the line being sung over its picture, and the command
 of that name turns that on or off; the remote shows a button for it beside
-the other, except while the screen shows the lyric video. All of these are
+the other, except while the screen shows the lyric video.
+`milkdrop_scene` is the name shown for the scene on the screen, there only
+while the screen's ambient view shows Milkdrop; `milkdrop_can_hide` whether
+that scene can be hidden, and `milkdrop_hidden` how many are. The commands
+`milkdrop_next` and `milkdrop_hide` do what the screen's Next scene and Hide
+scene do, and nothing without a scene on the screen; `milkdrop_unhide_all`
+shows the hidden ones again. A remote has Next scene while a scene is
+reported, Hide scene while it can be hidden, and Show hidden scenes (N)
+while the screen's style is a Milkdrop one and N is not zero. All of these are
 additions to protocol 1: a screen that does not know a command ignores it,
 and a remote that does not know a field does too.
 

@@ -628,6 +628,29 @@
   .tv-ambient-controls:focus-within {
     opacity: 1;
   }
+  /* Milkdrop's own row, over the view's row and held at the same end. */
+  .tv-ambient-scenes {
+    position: absolute;
+    inset-inline-end: 0;
+    bottom: calc(100% + 0.8em);
+    display: flex;
+    gap: 0.8em;
+  }
+  /* The name of a scene that was asked for: there for four seconds, and gone. */
+  .tv-scene-name {
+    position: absolute;
+    inset-inline-start: 3.2em;
+    top: 2.6em;
+    max-width: 60%;
+    color: #fff;
+    font-size: 1.3em;
+    font-weight: 600;
+    text-shadow:
+      0 0.05em 0.14em rgb(0 0 0 / 0.95),
+      0 0 0.7em rgb(0 0 0 / 0.7);
+    pointer-events: none;
+    animation: tv-scene-name 4s ease-in-out both;
+  }
   .tv-ambient .tv-button {
     --foreground: #fff;
     --background: #000;
@@ -649,6 +672,16 @@
     }
     to {
       transform: scale(1.07) translate3d(-1.5%, 1.5%, 0);
+    }
+  }
+  @keyframes tv-scene-name {
+    from,
+    to {
+      opacity: 0;
+    }
+    10%,
+    80% {
+      opacity: 0.92;
     }
   }
   @keyframes tv-lyric-in {

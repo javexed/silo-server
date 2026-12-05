@@ -1,7 +1,18 @@
-import { useEffect, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import { createPortal } from "react-dom";
 import {
   AudioLines,
+  ChevronsRight,
+  Eye,
+  EyeOff,
   Heart,
   LayoutGrid,
   Mic2,
@@ -36,6 +47,7 @@ import type { MusicPlayerViewProps } from "@/pages/music/player/MusicPlayer";
 import type { MusicQueueSource } from "@/pages/music/player/musicQueue";
 import { MUSIC_SEEK_SECONDS } from "@/pages/music/player/useMusicKeyboardShortcuts";
 import { formatTime } from "@/player/utils/formatTime";
+import { milkdropSceneCommand, useMilkdropScene } from "./milkdropScenes";
 import TvLyricLines from "./TvLyricLines";
 import { TvArt, TvTrackRow } from "./TvParts";
 import { useTvSlot } from "./tvSlots";
@@ -60,6 +72,8 @@ const NEXT_TRACKS = 3;
 /** The ambient view's collage: its tiles, and how often one changes. */
 const COLLAGE_TILES = 15;
 const COLLAGE_SWAP_MS = 9000;
+/** A scene that was asked for has its name on the screen for this long. */
+const SCENE_NAME_MS = 4000;
 
 const SOURCE_LABELS: Record<MusicQueueSource["kind"], MessageKey> = {
   album: "web.music.player.fromAlbum",
@@ -383,6 +397,81 @@ function useCollageCovers({ track, queue }: Pick<MusicPlayerViewProps, "track" |
   }, [queue.state.order, queue.state.tracks, shelf.data]);
 }
 
+/** The name of a Milkdrop scene that was asked for, for a few seconds; nothing for one that came by itself. */
+function TvSceneName() {
+  const scene = useMilkdropScene();
+  const asked = scene?.asked ?? 0;
+  // The asking whose name has had its time.
+  const [over, setOver] = useState(asked);
+  useEffect(() => {
+    if (asked === over) return;
+    const timer = window.setTimeout(() => setOver(asked), SCENE_NAME_MS);
+    return () => window.clearTimeout(timer);
+  }, [asked, over]);
+  if (!scene || asked === 0 || asked === over) return null;
+  return (
+    <p key={asked} role="status" className="tv-scene-name">
+      {scene.title}
+    </p>
+  );
+}
+
+/**
+ * Milkdrop's own buttons, in a row above the view's: the hidden scenes back,
+ * this scene hidden, the next scene. The row is held at its end, where Next
+ * scene is; Hide scene keeps its place while hiding is not offered.
+ */
+function TvSceneButtons() {
+  const t = useT();
+  const scene = useMilkdropScene();
+  const hidden = useMusicTvSettings().hiddenScenes.length;
+  const canHide = scene?.canHide ?? false;
+  const hideRef = useRef<HTMLButtonElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
+  // A button that goes away under the focus hands it to Next scene.
+  useLayoutEffect(() => {
+    if (!canHide && document.activeElement === hideRef.current) nextRef.current?.focus();
+  }, [canHide]);
+  return (
+    <div className="tv-ambient-scenes">
+      {hidden > 0 && (
+        <button
+          type="button"
+          className="tv-button"
+          onClick={() => {
+            nextRef.current?.focus();
+            setMusicTvSettings({ hiddenScenes: [] });
+          }}
+        >
+          <Eye aria-hidden="true" />
+          {t("web.music.tv.showHiddenScenes", { count: hidden })}
+        </button>
+      )}
+      <button
+        ref={hideRef}
+        type="button"
+        className="tv-button"
+        disabled={!canHide}
+        aria-hidden={canHide ? undefined : true}
+        data-absent={canHide ? undefined : ""}
+        onClick={() => milkdropSceneCommand("hide")}
+      >
+        <EyeOff aria-hidden="true" />
+        {t("web.music.tv.hideScene")}
+      </button>
+      <button
+        ref={nextRef}
+        type="button"
+        className="tv-button"
+        onClick={() => milkdropSceneCommand("next")}
+      >
+        <ChevronsRight aria-hidden="true" />
+        {t("web.music.tv.nextScene")}
+      </button>
+    </div>
+  );
+}
+
 /**
  * The ambient view, for a screen nobody is looking at closely: a slow collage
  * of covers, the sound drawn in the chosen style where the browser can draw
@@ -500,7 +589,9 @@ function TvAmbient({ track, playback, queue, lyrics, audioRef }: MusicPlayerView
           )}
         </span>
       </div>
+      {isMilkdropStyle(drawn) && <TvSceneName />}
       <div className="tv-ambient-controls">
+        {isMilkdropStyle(drawn) && <TvSceneButtons />}
         {/* First of the row, which is held at its end: a longer or shorter
             style name moves no other button. */}
         {drawn && !reducedMotion && styles.length > 1 && (

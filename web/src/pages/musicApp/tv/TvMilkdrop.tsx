@@ -1,7 +1,17 @@
 import { useEffect, useRef, type RefObject } from "react";
 import butterchurn, { type ButterchurnVisualizer } from "butterchurn";
 
+import { musicTvSettings, setMusicTvSettings, useMusicTvSettings } from "@/lib/music/tvSettings";
 import { MILKDROP_PRESETS, type MilkdropPreset } from "./milkdropPresets";
+import {
+  canHideScene,
+  hiddenScenesOf,
+  milkdropScene,
+  nextSceneTurn,
+  setMilkdropScene,
+  setMilkdropSceneActor,
+  withSceneHidden,
+} from "./milkdropScenes";
 import { runVisualizerFrames } from "./visualizerLoop";
 import { giveUpMilkdrop, type CapturingAudio, type MilkdropStyle } from "./visualizerSupport";
 import { visualizerTapOf } from "./visualizerTap";
@@ -22,9 +32,18 @@ const MAX_LINES: Record<MilkdropStyle, number> = { milkdrop_calm: 540, milkdrop:
  */
 const HOLD_MS = 5 * 60_000;
 const LONGEST_HOLD_MS = 12 * 60_000;
-/** Another preset is blended in over this many seconds, and the other set's over these. */
+/**
+ * Another preset is blended in over this many seconds, and the other set's,
+ * or one asked for by hand, over these.
+ */
 const BLEND_SECONDS = 8;
 const SET_BLEND_SECONDS = 3;
+const ASKED_BLEND_SECONDS = 3;
+
+const NAMES: Record<MilkdropStyle, readonly string[]> = {
+  milkdrop_calm: MILKDROP_PRESETS.milkdrop_calm.map((preset) => preset.name),
+  milkdrop: MILKDROP_PRESETS.milkdrop.map((preset) => preset.name),
+};
 
 /** The presets in an order of this page's own. */
 function shuffled(presets: readonly MilkdropPreset[]): MilkdropPreset[] {
@@ -51,8 +70,10 @@ function sizeOf(host: HTMLElement, set: MilkdropStyle): { width: number; height:
  * Milkdrop across the ambient view, with the presets of the style's set:
  * every frame the browser offers while the music plays and the page shows,
  * none otherwise. A preset stays for minutes, and the next one, each of the
- * set in its turn, is blended in slowly when a track starts. When Milkdrop
- * cannot be drawn it gives itself up, and the view draws another style.
+ * set in its turn, is blended in slowly when a track starts, or at once when
+ * it is asked for (milkdropScenes.ts); the ones hidden on this television are
+ * passed over. When Milkdrop cannot be drawn it gives itself up, and the view
+ * draws another style.
  */
 export default function TvMilkdrop({
   audioRef,
@@ -67,6 +88,8 @@ export default function TvMilkdrop({
   const picture = useRef<{
     load: (set: MilkdropStyle, blendSeconds: number) => void;
     since: () => number;
+    /** Says again which scene shows: whether it can be hidden may have changed. */
+    tell: () => void;
   } | null>(null);
   const chosen = useRef(styleName);
 
@@ -122,22 +145,51 @@ export default function TvMilkdrop({
       canvas.height = size.height;
       visualizer.setRendererSize(size.width, size.height);
     };
-    const load = (to: MilkdropStyle, blendSeconds: number) => {
+    let shown: MilkdropPreset | null = null;
+    const tell = (asked = false) => {
+      if (!shown) return;
+      const before = milkdropScene()?.asked ?? 0;
+      setMilkdropScene({
+        set,
+        name: shown.name,
+        title: shown.title,
+        canHide: canHideScene(set, NAMES[set], musicTvSettings().hiddenScenes, shown.name),
+        asked: asked ? Date.now() : before,
+      });
+    };
+    const load = (to: MilkdropStyle, blendSeconds: number, asked = false) => {
       set = to;
       const order = orders[to];
-      const { name, preset } = order[turns[to]++ % order.length]!;
+      const hidden = hiddenScenesOf(to, NAMES[to], musicTvSettings().hiddenScenes);
+      const turn = nextSceneTurn(
+        order.map((preset) => preset.name),
+        turns[to],
+        hidden,
+      );
+      turns[to] = turn + 1;
+      const next = order[turn % order.length]!;
       try {
         fit();
-        visualizer.loadPreset(preset, blendSeconds);
+        visualizer.loadPreset(next.preset, blendSeconds);
         shownAt = Date.now();
+        shown = next;
         canvas.dataset.visualizerStyle = to;
-        canvas.dataset.preset = name;
+        canvas.dataset.preset = next.name;
+        tell(asked);
       } catch {
         giveUpMilkdrop();
       }
     };
-    picture.current = { load, since: () => Date.now() - shownAt };
+    picture.current = { load, since: () => Date.now() - shownAt, tell: () => tell() };
     load(set, 0);
+    setMilkdropSceneActor((command) => {
+      if (command === "hide") {
+        const kept = musicTvSettings().hiddenScenes;
+        if (!shown || !canHideScene(set, NAMES[set], kept, shown.name)) return;
+        setMusicTvSettings({ hiddenScenes: withSceneHidden(kept, set, shown.name) });
+      }
+      load(set, ASKED_BLEND_SECONDS, true);
+    });
 
     const lost = () => giveUpMilkdrop();
     canvas.addEventListener("webglcontextlost", lost);
@@ -168,6 +220,8 @@ export default function TvMilkdrop({
       resize.disconnect();
       canvas.removeEventListener("webglcontextlost", lost);
       picture.current = null;
+      setMilkdropSceneActor(null);
+      setMilkdropScene(null);
       try {
         visualizer.disconnectAudio(tap.bus);
       } catch {
@@ -193,6 +247,12 @@ export default function TvMilkdrop({
       picture.current.load(chosen.current, BLEND_SECONDS);
     }
   }, [trackKey]);
+
+  // Scenes hidden or shown again: whether this one can be hidden is said anew.
+  const { hiddenScenes } = useMusicTvSettings();
+  useEffect(() => {
+    picture.current?.tell();
+  }, [hiddenScenes]);
 
   return <div ref={hostRef} className="tv-milkdrop" />;
 }
