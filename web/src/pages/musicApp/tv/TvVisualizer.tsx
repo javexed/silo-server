@@ -20,7 +20,7 @@ import {
   type CanvasVisualizerStyle,
 } from "./visualizerPainters";
 import { giveUpMilkdrop, type CapturingAudio } from "./visualizerSupport";
-import { bassLevel, visualizerTapOf } from "./visualizerTap";
+import { bassLevel, beatDetector, lowPower, visualizerTapOf } from "./visualizerTap";
 
 // The sound, drawn in the ambient view. The styles listen to the audio
 // element through one tap (visualizerTap.ts) and draw only while the view is
@@ -66,10 +66,19 @@ function TvCanvasVisualizer({
 
     const levels = new Uint8Array(tap.analyser.frequencyBinCount);
     const wave = new Uint8Array(tap.analyser.fftSize);
+    // Only the particles move on beats.
+    const decibels = style === "particles" ? new Float32Array(tap.beats.frequencyBinCount) : null;
+    const heardBeat = beatDetector();
     const paint = createVisualizerPainter(style);
     return runVisualizerFrames(audio, canvas, (now) => {
       tap.analyser.getByteFrequencyData(levels);
       if (style === "waveform") tap.analyser.getByteTimeDomainData(wave);
+      let beat = false;
+      if (decibels) {
+        tap.beats.getFloatFrequencyData(decibels);
+        beat = heardBeat(lowPower(decibels, tap.context.sampleRate), now);
+        if (beat) canvas.dataset.beats = String(Number(canvas.dataset.beats ?? 0) + 1);
+      }
       paint({
         draw,
         width: canvas.width,
@@ -77,6 +86,7 @@ function TvCanvasVisualizer({
         levels,
         wave,
         bass: bassLevel(levels, tap.context.sampleRate),
+        beat,
         now,
         colors: colorsRef.current,
       });

@@ -36,6 +36,41 @@ export function auroraBlobs(seconds: number, swell: number, into: AuroraBlob[]):
   return into;
 }
 
+/** Below this a colour counts as grey; a cover of nothing else gets the night colours. */
+const GREY = 0.18;
+const NIGHT: readonly Rgb[] = [
+  [38, 66, 150],
+  [22, 112, 124],
+  [92, 52, 146],
+];
+
+/**
+ * The cover's colours for a whole screen of them. The cover's colours are
+ * raised to draw lines with on black, which by the square metre is near
+ * white, so each is made stronger and brought down to a brightness that
+ * goes with how much colour it has: a strong colour at two thirds, a grey at
+ * a third. A cover of greys alone, or no cover, gets deep blues and violet.
+ */
+export function auroraColors(colors: readonly Rgb[]): Rgb[] {
+  const saturation = (color: Rgb) => {
+    const top = Math.max(...color);
+    return top > 0 ? (top - Math.min(...color)) / top : 0;
+  };
+  if (colors.length === 0 || colors.every((color) => saturation(color) < GREY)) return [...NIGHT];
+  return colors.map((color) => {
+    const grey = (color[0] + color[1] + color[2]) / 3;
+    const strong = color.map((value) => Math.max(0, grey + (value - grey) * 1.6));
+    const top = Math.max(...strong);
+    if (top === 0) return [0, 0, 0];
+    const bright = 85 + 85 * Math.min(1, saturation(color) * 1.4);
+    return [
+      (strong[0]! / top) * bright,
+      (strong[1]! / top) * bright,
+      (strong[2]! / top) * bright,
+    ] as Rgb;
+  });
+}
+
 export type AuroraPainter = (seconds: number, swell: number, colors: readonly Rgb[]) => void;
 
 /** How fast the light grows with the blobs' weight, at rest and with the music at its loudest. */
@@ -58,7 +93,11 @@ void main() {
 // little everywhere. A grain of noise a step of colour deep hides the bands a
 // slow gradient shows.
 const FRAGMENT = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 varying vec2 v_at;
 uniform float u_aspect;
 uniform float u_gain;

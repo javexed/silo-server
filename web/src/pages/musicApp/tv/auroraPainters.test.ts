@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { AURORA_BLOBS, auroraBlobs, type AuroraBlob } from "./auroraPainters";
+import { AURORA_BLOBS, auroraBlobs, auroraColors, type AuroraBlob } from "./auroraPainters";
+import { NEUTRAL_COVER_COLORS } from "./coverColors";
 
 describe("auroraBlobs", () => {
   it("keeps every blob's middle on the screen, whenever it is asked", () => {
@@ -35,6 +36,27 @@ describe("auroraBlobs", () => {
     const loud = auroraBlobs(12, 1, []);
     for (let blob = 0; blob < AURORA_BLOBS; blob++) {
       expect(loud[blob]!.radius).toBeCloseTo(quiet[blob]!.radius * 1.2);
+    }
+  });
+});
+
+describe("auroraColors", () => {
+  it("brings the colours drawn with on black down to a screenful's brightness", () => {
+    for (const color of auroraColors([
+      [215, 60, 40],
+      [70, 120, 215],
+      [215, 200, 160],
+    ])) {
+      expect(Math.max(...color)).toBeLessThanOrEqual(170);
+      expect(Math.max(...color)).toBeGreaterThanOrEqual(85);
+    }
+  });
+
+  it("gives a cover of greys, or none, deep colours rather than white", () => {
+    for (const colors of [[], NEUTRAL_COVER_COLORS, [[215, 215, 215] as const]]) {
+      const deep = auroraColors(colors);
+      expect(deep.length).toBeGreaterThan(1);
+      for (const color of deep) expect(Math.max(...color)).toBeLessThanOrEqual(160);
     }
   });
 });

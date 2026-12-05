@@ -5,6 +5,7 @@ import {
   AURORA_2D_SIZE,
   AURORA_BLOBS,
   AURORA_GL_SIZE,
+  auroraColors,
   auroraGlPainter,
   type AuroraPainter,
 } from "./auroraPainters";
@@ -24,17 +25,6 @@ const SWELL_BEAT = 2.5;
 const COLOR_TURN = 0.035;
 
 /**
- * A cover's colour for a whole screen of it: the cover's colours are raised
- * to draw lines with on black, which is pale by the square metre, so the
- * colour is made stronger and a little darker.
- */
-function deepen(color: Rgb): Rgb {
-  const grey = (color[0] + color[1] + color[2]) / 3;
-  const channel = (value: number) => Math.max(0, Math.min(255, grey + (value - grey) * 1.8)) * 0.86;
-  return [channel(color[0]), channel(color[1]), channel(color[2])];
-}
-
-/**
  * Aurora across the ambient view (auroraPainters.ts), as a style of its own
  * and behind the lyric video, which says so in `styleName`. The colours go
  * over to a new cover's slowly.
@@ -49,9 +39,10 @@ export default function TvAurora({
   styleName: "aurora" | "lyric_video";
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const colorsRef = useRef(colors);
+  // The colours for a whole screen, worked out once a cover.
+  const colorsRef = useRef<readonly Rgb[]>([]);
   useEffect(() => {
-    colorsRef.current = colors;
+    colorsRef.current = auroraColors(colors);
   }, [colors]);
   // The style it is drawn for is its canvas's name; the picture is the same.
   const nameRef = useRef(styleName);
@@ -89,9 +80,9 @@ export default function TvAurora({
       usual += (bass - usual) * 0.04;
       const heard = Math.min(1, bass * 0.5 + Math.max(0, bass - usual) * SWELL_BEAT);
       swell += (heard - swell) * (heard > swell ? SWELL_RISE : SWELL_FALL);
-      const wanted = colorsRef.current;
+      const wanted = colorsRef.current.length > 0 ? colorsRef.current : auroraColors([]);
       for (let blob = 0; blob < AURORA_BLOBS; blob++) {
-        const to = deepen(wanted[blob % wanted.length]!);
+        const to = wanted[blob % wanted.length]!;
         const from = shown[blob] ?? to;
         shown[blob] = [
           from[0] + (to[0] - from[0]) * COLOR_TURN,

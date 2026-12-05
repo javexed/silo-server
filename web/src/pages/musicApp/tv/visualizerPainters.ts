@@ -16,6 +16,8 @@ export interface VisualizerFrame {
   wave: Uint8Array;
   /** How loud the low end is, 0 to 1. */
   bass: number;
+  /** Whether a beat came this frame. */
+  beat: boolean;
   now: number;
   /** The cover's colours: two at least. */
   colors: readonly Rgb[];
@@ -178,12 +180,8 @@ function waveformPainter(): VisualizerPainter {
 }
 
 const PARTICLES = 110;
-/** A bass hit is a low end this much above what it has been, this loud at least, this long after the last. */
-const HIT_RATIO = 1.3;
-const HIT_FLOOR = 0.3;
-const HIT_GAP_MS = 220;
 
-/** Dots in the cover's colours that drift, and scatter from the middle when the bass hits. */
+/** Dots in the cover's colours that drift, and scatter from the middle on a beat. */
 function particlesPainter(): VisualizerPainter {
   // Places are shares of the canvas; speeds are shares of it a second.
   const x = new Float32Array(PARTICLES);
@@ -203,14 +201,11 @@ function particlesPainter(): VisualizerPainter {
     radius[i] = 1.2 + Math.random() * 2.6;
   }
   let before = 0;
-  let usual = 0;
-  let hitAt = 0;
   let flash = 0;
-  return ({ draw, width, height, bass, now, colors }) => {
+  return ({ draw, width, height, bass, beat, now, colors }) => {
     const dt = before === 0 ? 0 : Math.min(0.1, (now - before) / 1000);
     before = now;
-    if (bass > usual * HIT_RATIO + 0.03 && bass > HIT_FLOOR && now - hitAt > HIT_GAP_MS) {
-      hitAt = now;
+    if (beat) {
       flash = 1;
       const force = 0.1 + bass * 0.22;
       for (let i = 0; i < PARTICLES; i++) {
@@ -222,7 +217,6 @@ function particlesPainter(): VisualizerPainter {
         burstY[i] = burstY[i]! + (dy / away) * push;
       }
     }
-    usual += (bass - usual) * 0.07;
     flash *= Math.exp(-dt * 5);
     const slow = Math.exp(-dt * 2.4);
     const stir = 1 + bass * 1.6;

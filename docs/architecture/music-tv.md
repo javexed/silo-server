@@ -78,7 +78,7 @@ Wild).
 | Ring | The spectrum as bars in a circle round the cover, which is round in the middle | 2D canvas, 540×540, over a square in the middle of the view |
 | Waveform | One glowing line that follows the sound, as on an oscilloscope | 2D canvas, 960×540 |
 | Pulse and glow | The cover in the middle swells a little, and a glow behind it brightens with the low end | No canvas: two CSS variables on the cover's box |
-| Particles | Dots that drift, and scatter from the middle when the bass hits | 2D canvas, 960×540 |
+| Particles | Dots that drift, and scatter from the middle on each beat | 2D canvas, 960×540 |
 | Aurora | A few large, soft blobs in the cover's colours that wander over the whole view and swell a little with the low end | A fragment shader on a canvas of 256×144, or radial gradients on one of 160×90 |
 | Lyric video | Aurora, held back, and over it the line being sung, large, its words lighting up as they are sung | Aurora's canvas, and text |
 | Milkdrop Calm | Butterchurn's Milkdrop with presets that move slowly: clouds, liquids, shapes that turn | WebGL 2, 540 lines at most |
@@ -107,6 +107,14 @@ first, apart from each other and raised to be seen on black. Covers are
 served by the server itself, so the canvas may be read; a cover from another
 origin is asked for with CORS, and when its pixels cannot be had the colours
 come from the cover's thumbhash, and failing that are white and a grey.
+Aurora fills the screen with them, so it takes them darker (`auroraColors`):
+a strong colour at two thirds of full brightness, a grey at a third, and a
+cover of greys alone, or none, gets deep blues and violet instead of white.
+
+Particles scatter on beats, which are told from a second analyser on the same
+sound, unsmoothed (`beatDetector` in `visualizerTap.ts`): the smoothing that
+steadies the pictures flattens a kick. A beat is the power below 240 Hz at
+2.5 times its mean over the last second, rising, and 300 ms after the last.
 
 Under `prefers-reduced-motion` every style is the still cover with its glow,
 whose strength follows the music slowly, and there is no Style button.
