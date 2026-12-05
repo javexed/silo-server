@@ -146355,6 +146355,30 @@
       "value": "⟦Ƒûļļ šçŕééñ~~~~~⟧"
     }
   ],
+  "web.music.tv.graphics": [
+    {
+      "type": 0,
+      "value": "⟦Ĝŕåþĥîçš~~~~⟧"
+    }
+  ],
+  "web.music.tv.graphicsAuto": [
+    {
+      "type": 0,
+      "value": "⟦Åûţö~~⟧"
+    }
+  ],
+  "web.music.tv.graphicsFull": [
+    {
+      "type": 0,
+      "value": "⟦Ƒûļļ~~⟧"
+    }
+  ],
+  "web.music.tv.graphicsLight": [
+    {
+      "type": 0,
+      "value": "⟦Ļîĝĥţ~~⟧"
+    }
+  ],
   "web.music.tv.hideScene": [
     {
       "type": 0,
@@ -146441,6 +146465,12 @@
     {
       "type": 0,
       "value": "⟦Ɓåŕš~~⟧"
+    }
+  ],
+  "web.music.tv.visualizerStyle.fluid": [
+    {
+      "type": 0,
+      "value": "⟦Ƒļûîđ~~⟧"
     }
   ],
   "web.music.tv.visualizerStyle.lyricVideo": [

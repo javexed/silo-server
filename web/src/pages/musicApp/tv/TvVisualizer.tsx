@@ -19,16 +19,17 @@ import {
   VISUALIZER_CANVASES,
   type CanvasVisualizerStyle,
 } from "./visualizerPainters";
-import { giveUpMilkdrop, type CapturingAudio } from "./visualizerSupport";
+import { giveUpFluid, giveUpMilkdrop, type CapturingAudio } from "./visualizerSupport";
 import { bassLevel, beatDetector, lowPower, visualizerTapOf } from "./visualizerTap";
 
 // The sound, drawn in the ambient view. The styles listen to the audio
 // element through one tap (visualizerTap.ts) and draw only while the view is
 // open, the page shows and the music plays (visualizerLoop.ts). Milkdrop is
-// code of its own, fetched when one of its two styles is first chosen. The
-// lyric video is Aurora here; the view sets the words over it.
+// code of its own, fetched when one of its two styles is first chosen, and so
+// is Fluid. The lyric video is Aurora here; the view sets the words over it.
 
 const TvMilkdrop = lazy(() => import("./TvMilkdrop"));
+const TvFluid = lazy(() => import("./TvFluid"));
 
 /** What a style needs to know of the track that plays. */
 export interface VisualizerCover {
@@ -200,8 +201,11 @@ function TvCoverCenter({
   );
 }
 
-/** Milkdrop's code or picture failing is Milkdrop given up, not a broken screen. */
-class MilkdropBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+/** The code or the picture of Milkdrop, or of Fluid, failing is that style given up, not a broken screen. */
+class StyleBoundary extends Component<
+  { giveUp: () => void; children: ReactNode },
+  { failed: boolean }
+> {
   override state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -209,7 +213,7 @@ class MilkdropBoundary extends Component<{ children: ReactNode }, { failed: bool
   }
 
   override componentDidCatch() {
-    giveUpMilkdrop();
+    this.props.giveUp();
   }
 
   override render() {
@@ -248,15 +252,23 @@ export default function TvVisualizer({
     case "aurora":
     case "lyric_video":
       return <TvAurora audioRef={audioRef} colors={colors} styleName={style} />;
+    case "fluid":
+      return (
+        <StyleBoundary giveUp={giveUpFluid}>
+          <Suspense fallback={null}>
+            <TvFluid audioRef={audioRef} colors={colors} />
+          </Suspense>
+        </StyleBoundary>
+      );
     case "milkdrop_calm":
     case "milkdrop":
       // One picture for both: going from one to the other blends.
       return (
-        <MilkdropBoundary>
+        <StyleBoundary giveUp={giveUpMilkdrop}>
           <Suspense fallback={null}>
             <TvMilkdrop audioRef={audioRef} styleName={style} trackKey={cover.trackKey} />
           </Suspense>
-        </MilkdropBoundary>
+        </StyleBoundary>
       );
     default:
       return <TvCanvasVisualizer audioRef={audioRef} style={style} colors={colors} />;

@@ -320,11 +320,18 @@ describe("the visualizer over the remote", () => {
       "pulse",
       "particles",
       "aurora",
+      "fluid",
       "lyric_video",
       "milkdrop_calm",
       "milkdrop",
     ]);
     expect(nextMusicTvVisualizerStyle("particles")).toBe("aurora");
+    expect(nextMusicTvVisualizerStyle("aurora")).toBe("fluid");
+    expect(nextMusicTvVisualizerStyle("fluid")).toBe("lyric_video");
+    // A screen whose graphics card is not for Fluid goes past it.
+    const light = MUSIC_TV_VISUALIZER_STYLES.filter((style) => style !== "fluid");
+    expect(nextMusicTvVisualizerStyle("aurora", light)).toBe("lyric_video");
+    expect(nextMusicTvVisualizerStyle("fluid", light)).toBe("lyric_video");
     expect(nextMusicTvVisualizerStyle("lyric_video")).toBe("milkdrop_calm");
     expect(nextMusicTvVisualizerStyle("milkdrop_calm")).toBe("milkdrop");
     expect(nextMusicTvVisualizerStyle("milkdrop")).toBe("bars");
@@ -355,6 +362,18 @@ describe("the television's settings", () => {
     );
     setMusicTvSettings({ lyricsOverlay: true });
     expect(musicTvSettings()).toMatchObject({ visualizerStyle: "milkdrop", lyricsOverlay: true });
+  });
+
+  it("leaves the graphics to be measured in settings kept before there was a choice, and keeps a choice", () => {
+    localStorage.setItem("silo-music-tv-settings", JSON.stringify({ visualizerStyle: "fluid" }));
+    expect(musicTvSettings()).toMatchObject({ visualizerStyle: "fluid", graphics: "auto" });
+    localStorage.setItem("silo-music-tv-settings", JSON.stringify({ graphics: "ultra" }));
+    expect(musicTvSettings().graphics).toBe("auto");
+    setMusicTvSettings({ graphics: "full" });
+    expect(musicTvSettings().graphics).toBe("full");
+    setMusicTvSettings({ graphics: "light" });
+    expect(musicTvSettings()).toMatchObject({ graphics: "light", visualizer: true });
+    expect(MUSIC_TV_VISUALIZER_STYLE_LABELS.fluid).toBe("web.music.tv.visualizerStyle.fluid");
   });
 });
 

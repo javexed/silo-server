@@ -410,13 +410,15 @@
     opacity: 1;
   }
   .tv-milkdrop,
-  .tv-aurora {
+  .tv-aurora,
+  .tv-fluid {
     position: absolute;
     inset: 0;
     background: #000;
   }
   /* Its light is everywhere: the bottom row gets a shade to stand on. */
-  .tv-aurora::after {
+  .tv-aurora::after,
+  .tv-fluid::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -499,6 +501,7 @@
   }
   /* These are bright anywhere: keep the words readable over them. */
   .tv-ambient:is([data-visualizer^="milkdrop"], [data-visualizer="aurora"]) .tv-ambient-info,
+  .tv-ambient[data-visualizer="fluid"] .tv-ambient-info,
   .tv-ambient[data-visualizer="lyric_video"] .tv-ambient-info {
     text-shadow: 0 0 0.5em #000;
   }
@@ -635,6 +638,20 @@
     bottom: calc(100% + 0.8em);
     display: flex;
     gap: 0.8em;
+  }
+  /* The graphics, in the corner over the rows: the choices open beside the
+     button, towards the middle. */
+  .tv-ambient-graphics {
+    position: absolute;
+    inset-inline-end: 3.2em;
+    top: 2.6em;
+    display: flex;
+    gap: 0.8em;
+    opacity: 0.55;
+    color: #fff;
+  }
+  .tv-ambient-graphics:focus-within {
+    opacity: 1;
   }
   /* The name of a scene that was asked for: there for four seconds, and gone. */
   .tv-scene-name {

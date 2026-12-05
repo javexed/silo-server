@@ -14,6 +14,8 @@ export const MUSIC_TV_VISUALIZER_STYLES = [
   "pulse",
   "particles",
   "aurora",
+  // Only where the graphics card can draw it (graphicsTier.ts).
+  "fluid",
   "lyric_video",
   "milkdrop_calm",
   // The wild presets: the Milkdrop there was before there were two, under the name kept then.
@@ -28,6 +30,7 @@ export const MUSIC_TV_VISUALIZER_STYLE_LABELS: Record<MusicTvVisualizerStyle, Me
   pulse: "web.music.tv.visualizerStyle.pulse",
   particles: "web.music.tv.visualizerStyle.particles",
   aurora: "web.music.tv.visualizerStyle.aurora",
+  fluid: "web.music.tv.visualizerStyle.fluid",
   lyric_video: "web.music.tv.visualizerStyle.lyricVideo",
   milkdrop_calm: "web.music.tv.visualizerStyle.milkdropCalm",
   milkdrop: "web.music.tv.visualizerStyle.milkdropWild",
@@ -50,6 +53,19 @@ export function nextMusicTvVisualizerStyle(
   );
 }
 
+/**
+ * How much this screen's graphics card is asked for: what it was measured to
+ * manage, or the light styles alone, or the full ones whatever was measured.
+ */
+export const MUSIC_TV_GRAPHICS = ["auto", "light", "full"] as const;
+export type MusicTvGraphics = (typeof MUSIC_TV_GRAPHICS)[number];
+
+export const MUSIC_TV_GRAPHICS_LABELS: Record<MusicTvGraphics, MessageKey> = {
+  auto: "web.music.tv.graphicsAuto",
+  light: "web.music.tv.graphicsLight",
+  full: "web.music.tv.graphicsFull",
+};
+
 export interface MusicTvSettings {
   /** Draw the sound in the ambient view, where the browser can. */
   visualizer: boolean;
@@ -59,6 +75,8 @@ export interface MusicTvSettings {
   lyricsOverlay: boolean;
   /** Milkdrop's scenes that were hidden here, each by its set and name (milkdropScenes.ts). */
   hiddenScenes: readonly string[];
+  /** The graphics asked for by hand; settings kept before there was a choice have none: auto. */
+  graphics: MusicTvGraphics;
   /** Go to the ambient view after a while without a key on now playing. */
   ambientWhenIdle: boolean;
   /** What the profile's other devices call this screen; "" for the name guessed from the browser. */
@@ -73,6 +91,7 @@ const DEFAULTS: MusicTvSettings = {
   visualizerStyle: "bars",
   lyricsOverlay: false,
   hiddenScenes: [],
+  graphics: "auto",
   ambientWhenIdle: true,
   name: "",
 };
@@ -97,6 +116,9 @@ function read(): MusicTvSettings {
               .filter((key): key is string => typeof key === "string")
               .slice(0, MAX_HIDDEN_SCENES)
           : DEFAULTS.hiddenScenes,
+        graphics: MUSIC_TV_GRAPHICS.includes(parsed.graphics as MusicTvGraphics)
+          ? (parsed.graphics as MusicTvGraphics)
+          : DEFAULTS.graphics,
         ambientWhenIdle: parsed.ambientWhenIdle !== false,
         name: typeof parsed.name === "string" ? parsed.name.slice(0, 40) : "",
       };

@@ -2,6 +2,12 @@ import { useEffect, useRef, type RefObject } from "react";
 import butterchurn, { type ButterchurnVisualizer } from "butterchurn";
 
 import { musicTvSettings, setMusicTvSettings, useMusicTvSettings } from "@/lib/music/tvSettings";
+import {
+  giveUpFullGraphics,
+  qualityGuard,
+  useGraphicsTier,
+  type GraphicsTier,
+} from "./graphicsTier";
 import { MILKDROP_PRESETS, type MilkdropPreset } from "./milkdropPresets";
 import {
   canHideScene,
@@ -25,6 +31,16 @@ import { visualizerTapOf } from "./visualizerTap";
  * draw, and soft enough to be stretched further.
  */
 const MAX_LINES: Record<MilkdropStyle, number> = { milkdrop_calm: 540, milkdrop: 720 };
+/**
+ * A graphics card for the full styles (graphicsTier.ts) draws both sets at
+ * the screen's own size, up to the first of these lines, and on a finer grid.
+ * When it does not keep up it gets the next, and after the last the sizes
+ * above.
+ */
+const FULL_MAX_LINES = [2160, 1440, 1080] as const;
+/** The grid a preset's per-vertex equations are worked out on: Butterchurn's own, and the finer one. */
+const MESH = { width: 48, height: 36 };
+const FULL_MESH = { width: 64, height: 48 };
 /**
  * A preset stays this long, over as many tracks as that takes: the first
  * track to start after it gets another. One track longer than the second
@@ -60,8 +76,20 @@ function shuffled(presets: readonly MilkdropPreset[]): MilkdropPreset[] {
 const { createVisualizer } =
   (butterchurn as typeof butterchurn & { default?: typeof butterchurn }).default ?? butterchurn;
 
-function sizeOf(host: HTMLElement, set: MilkdropStyle): { width: number; height: number } {
-  const lines = Math.max(180, Math.min(MAX_LINES[set], Math.round(host.clientHeight)));
+/** The picture's size: `level` is how far down the full sizes the card has been taken; null is the light sizes. */
+function sizeOf(
+  host: HTMLElement,
+  set: MilkdropStyle,
+  level: number | null,
+): { width: number; height: number } {
+  const most =
+    level === null
+      ? Math.min(MAX_LINES[set], Math.round(host.clientHeight))
+      : Math.min(
+          FULL_MAX_LINES[level]!,
+          Math.round(host.clientHeight * (window.devicePixelRatio || 1)),
+        );
+  const lines = Math.max(180, most);
   const aspect = host.clientHeight > 0 ? host.clientWidth / host.clientHeight : 16 / 9;
   return { width: Math.round(lines * aspect), height: lines };
 }
@@ -88,10 +116,14 @@ export default function TvMilkdrop({
   const picture = useRef<{
     load: (set: MilkdropStyle, blendSeconds: number) => void;
     since: () => number;
+    /** The graphics tier changed: the picture's size and grid with it. */
+    tier: (tier: GraphicsTier) => void;
     /** Says again which scene shows: whether it can be hidden may have changed. */
     tell: () => void;
   } | null>(null);
   const chosen = useRef(styleName);
+  const tier = useGraphicsTier();
+  const tierRef = useRef(tier);
 
   useEffect(() => {
     const audio = audioRef.current as CapturingAudio | null;
@@ -123,12 +155,17 @@ export default function TvMilkdrop({
     const turns = { milkdrop_calm: 0, milkdrop: 0 };
     let set = chosen.current;
     let shownAt = 0;
+    // How far down the full sizes the card has been taken; null on the light tier.
+    let level: number | null = tierRef.current === "full" ? 0 : null;
     try {
-      const size = sizeOf(host, set);
+      const size = sizeOf(host, set, level);
+      const mesh = level === null ? MESH : FULL_MESH;
       canvas.width = size.width;
       canvas.height = size.height;
       visualizer = createVisualizer(tap.context, canvas, {
         ...size,
+        meshWidth: mesh.width,
+        meshHeight: mesh.height,
         pixelRatio: 1,
         textureRatio: 1,
       });
@@ -139,11 +176,45 @@ export default function TvMilkdrop({
       return;
     }
     const fit = () => {
-      const size = sizeOf(host, set);
+      const size = sizeOf(host, set, level);
+      canvas.dataset.quality = level === null ? "light" : String(level);
       if (size.width === canvas.width && size.height === canvas.height) return;
       canvas.width = size.width;
       canvas.height = size.height;
       visualizer.setRendererSize(size.width, size.height);
+    };
+    const refit = () => {
+      try {
+        fit();
+      } catch {
+        giveUpMilkdrop();
+      }
+    };
+    // A card that does not keep up at the full sizes: the next smaller, and
+    // after the smallest the light tier, unless the full one was asked for by
+    // hand. The tier's change comes back here as any other does.
+    const watch = () =>
+      qualityGuard(FULL_MAX_LINES.length, (next) => {
+        if (next === null) {
+          giveUpFullGraphics();
+          return;
+        }
+        level = next;
+        refit();
+      });
+    let guard = watch();
+    const gl = canvas.getContext("webgl2");
+    const onTier = (to: GraphicsTier) => {
+      if ((to === "full") === (level !== null)) return;
+      level = to === "full" ? 0 : null;
+      guard = watch();
+      const mesh = level === null ? MESH : FULL_MESH;
+      try {
+        visualizer.setInternalMeshSize(mesh.width, mesh.height);
+      } catch {
+        giveUpMilkdrop();
+      }
+      refit();
     };
     let shown: MilkdropPreset | null = null;
     const tell = (asked = false) => {
@@ -180,7 +251,12 @@ export default function TvMilkdrop({
         giveUpMilkdrop();
       }
     };
-    picture.current = { load, since: () => Date.now() - shownAt, tell: () => tell() };
+    picture.current = {
+      load,
+      since: () => Date.now() - shownAt,
+      tell: () => tell(),
+      tier: onTier,
+    };
     load(set, 0);
     setMilkdropSceneActor((command) => {
       if (command === "hide") {
@@ -193,24 +269,26 @@ export default function TvMilkdrop({
 
     const lost = () => giveUpMilkdrop();
     canvas.addEventListener("webglcontextlost", lost);
-    const resize = new ResizeObserver(() => {
-      try {
-        fit();
-      } catch {
-        giveUpMilkdrop();
-      }
-    });
+    const resize = new ResizeObserver(refit);
     resize.observe(host);
     const stop = runVisualizerFrames(
       audio,
       canvas,
-      () => {
+      (now) => {
+        const from = performance.now();
         if (Date.now() - shownAt >= LONGEST_HOLD_MS) load(set, BLEND_SECONDS);
         try {
           visualizer.render();
         } catch {
           giveUpMilkdrop();
         }
+        if (level === null) return;
+        guard(now, () => {
+          // Reading a pixel back waits for the frame to be drawn.
+          gl?.bindFramebuffer(gl.FRAMEBUFFER, null);
+          gl?.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+          return performance.now() - from;
+        });
       },
       // A paused picture stands still at once, as it is.
       { frameMs: 0, settleMs: 0 },
@@ -230,6 +308,12 @@ export default function TvMilkdrop({
       release();
     };
   }, [audioRef]);
+
+  // Another graphics tier is another size of picture.
+  useEffect(() => {
+    tierRef.current = tier;
+    picture.current?.tier(tier);
+  }, [tier]);
 
   // The other set's presets when the style changes to it.
   useEffect(() => {

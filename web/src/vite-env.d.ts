@@ -25,13 +25,22 @@ declare module "butterchurn" {
     disconnectAudio(node: AudioNode): void;
     loadPreset(preset: object, blendSeconds?: number): void;
     setRendererSize(width: number, height: number): void;
+    /** The grid a preset's per-vertex equations are worked out on: 48 by 36 unless set. */
+    setInternalMeshSize(width: number, height: number): void;
     render(): void;
   }
   const butterchurn: {
     createVisualizer(
       context: AudioContext,
       canvas: HTMLCanvasElement,
-      options?: { width?: number; height?: number; pixelRatio?: number; textureRatio?: number },
+      options?: {
+        width?: number;
+        height?: number;
+        meshWidth?: number;
+        meshHeight?: number;
+        pixelRatio?: number;
+        textureRatio?: number;
+      },
     ): ButterchurnVisualizer;
   };
   export default butterchurn;

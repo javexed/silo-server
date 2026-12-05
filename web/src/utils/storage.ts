@@ -34,6 +34,7 @@ const STORAGE_KEYS = {
   MUSIC_APP_LIBRARY: "silo-music-app-library",
   MUSIC_APP_LIBRARY_VIEW: "silo-music-app-library-view",
   MUSIC_TV_SETTINGS: "silo-music-tv-settings",
+  MUSIC_TV_GRAPHICS: "silo-music-tv-graphics",
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];

@@ -15,7 +15,7 @@ the same manifest scope. `pages/musicApp/tv/MusicTv.tsx` is the frame:
 |---|---|
 | `/listen/tv` | Now playing: cover, title, progress, transport, what is up next. Without a queue, how to get music onto the screen |
 | `/listen/tv/lyrics` | The lyrics, the line being sung set off |
-| `/listen/tv/ambient` | A slow collage of covers, the sound drawn in one of nine styles, the line being sung over it when asked, the track small in a corner |
+| `/listen/tv/ambient` | A slow collage of covers, the sound drawn in one of nine or ten styles, the line being sung over it when asked, the track small in a corner |
 | `/listen/tv/browse` | Tabs: Home, Albums, Artists, Playlists, Radio (`tab`) |
 | `/listen/tv/albums/:id`, `artists/:id`, `playlists/:id`, `liked` | One thing to play: Play, Shuffle, Radio, its rows |
 
@@ -65,10 +65,10 @@ every nine seconds and the whole drifts slowly, both off under
 after two minutes without a key while music plays; a toggle there turns that
 off.
 
-The visualizer draws the playing audio in one of nine styles, only while the
-ambient view is open. A toggle turns it off, and a Style button beside it
-goes through the styles in the order of the table; both choices are kept in
-the browser (`silo-music-tv-settings`; settings kept before there were styles
+The visualizer draws the playing audio in one of nine styles, or ten where
+the graphics card is good for Fluid, only while the ambient view is open. A
+toggle turns it off, and a Style button beside it goes through the styles in
+the order of the table; both choices are kept in the browser (`silo-music-tv-settings`; settings kept before there were styles
 draw bars, and `milkdrop`, kept when there was one Milkdrop, is Milkdrop
 Wild).
 
@@ -80,9 +80,10 @@ Wild).
 | Pulse and glow | The cover in the middle swells a little, and a glow behind it brightens with the low end | No canvas: two CSS variables on the cover's box |
 | Particles | Dots that drift, and scatter from the middle on each beat | 2D canvas, 960×540 |
 | Aurora | A few large, soft blobs in the cover's colours that wander over the whole view and swell a little with the low end | A fragment shader on a canvas of 256×144, or radial gradients on one of 160×90 |
+| Fluid | Ink in the cover's colours, let into slow water by the music. Only on the full graphics tier | WebGL 2, at the screen's own size up to 2160 lines |
 | Lyric video | Aurora, held back, and over it the line being sung, large, its words lighting up as they are sung | Aurora's canvas, and text |
-| Milkdrop Calm | Butterchurn's Milkdrop with presets that move slowly: clouds, liquids, shapes that turn | WebGL 2, 540 lines at most |
-| Milkdrop Wild | The same with the livelier presets | The same picture, 720 lines at most |
+| Milkdrop Calm | Butterchurn's Milkdrop with presets that move slowly: clouds, liquids, shapes that turn | WebGL 2, 540 lines at most; the screen's own size on the full graphics tier |
+| Milkdrop Wild | The same with the livelier presets | The same picture, 720 lines at most; the screen's own size on the full graphics tier |
 
 All of them listen through one tap (`visualizerTap.ts`):
 `HTMLMediaElement.captureStream()` into a gain node that an `AnalyserNode`,
@@ -98,7 +99,8 @@ hidden television draws nothing at all. The canvas styles and the pulse draw
 about thirty frames a second on canvases of a quarter of a 1080p screen's
 pixels or less, which the browser stretches; their glow is wider, fainter
 strokes, not blur. Aurora draws twenty. Milkdrop draws every frame the
-browser offers and stands still at once when paused.
+browser offers and stands still at once when paused; Fluid draws every frame
+too, and flows on for the second before it stands.
 
 Ring, Waveform, Particles, Aurora and the glow are drawn in the cover's colours
 (`coverColors.ts`): the cover is drawn onto a 24-pixel canvas and its pixels
@@ -118,6 +120,110 @@ steadies the pictures flattens a kick. A beat is the power below 240 Hz at
 
 Under `prefers-reduced-motion` every style is the still cover with its glow,
 whose strength follows the music slowly, and there is no Style button.
+
+#### The graphics tier
+
+A television's processor and a desktop's graphics card are far apart, and the
+page runs on both. `graphicsTier.ts` puts a browser in one of two tiers:
+**light**, which is everything above as it is drawn on a Shield, and **full**,
+which adds Fluid and draws Milkdrop at the screen's own size. The tier is
+decided once for a graphics card on a screen, in three steps.
+
+1. What the browser says of itself rules most devices out without drawing
+   anything. Light, and not measured, are: a user agent of Android (the
+   Shield's), of another television's browser or of a phone; no WebGL 2; a
+   pointer that is coarse and cannot hover; `navigator.deviceMemory` of 4 GB
+   or less (the browser only says so on a secure origin); a WebGL 2 context
+   that is refused with `failIfMajorPerformanceCaveat`; and a WebGL renderer
+   that names a software rasterizer (SwiftShader, llvmpipe and the like).
+2. A browser left over is asked for a WebGPU adapter
+   (`requestAdapter({ powerPreference: "high-performance" })`). The answer
+   decides nothing yet: it is kept with the record for the styles that will
+   need WebGPU, as `none`, `software` (the adapter's `info` names a software
+   rasterizer; the words are read for nothing else) or `adapter`.
+3. The fluid is drawn at its best quality for the screen, on a canvas that is
+   not on the page: twenty frames to build the shaders, then a second and a
+   half of frames, one in each of the page's own, each timed from asking to
+   drawn (a pixel is read back, which waits for the card). When all but one
+   frame in twenty take less than 8 ms, half of a frame at sixty a second,
+   the tier is full. Six early frames of 60 ms or more end the measuring at
+   once. On a desktop graphics card it measured 4 ms
+   for a screen of 1080 lines and 5 ms for one of 2160, and the processor's
+   own integrated graphics 9.5 ms and 15 ms: the card is full, the integrated
+   graphics light, though at 1080 lines they drew all three full pictures at
+   sixty frames a second.
+
+The record (`silo-music-tv-graphics` in the browser: the tier, the time
+measured, the WebGPU answer) is kept by the renderer's name and the screen's
+size in its own pixels, so another card or another screen is measured anew.
+Firefox names a family of cards and not the card, which is as good a key.
+The measuring is started by the ambient view when it first draws, not by the
+page: until then, and for the two seconds it takes, the tier is light. The
+fluid's code is fetched for it.
+
+While a full style draws, `qualityGuard` watches its frames. When four fifths
+of the frames of four seconds came more than 20 ms after the one before, the
+frame just drawn is waited for and timed; if it took 12 ms or more the style
+is given less to do: Fluid a coarser fluid (256, 192, then 128 lines of water,
+and less dye), Milkdrop fewer lines (2160, 1440, then 1080 at most). After the
+last step the record is rewritten as light, given up by the watch, and the
+screen draws the light styles from then on, also after a reload. Frames that
+come late but cost little are a screen that asks for thirty of them a second,
+and are left alone.
+
+The Graphics button, in the corner of the ambient view over its rows, opens
+three choices: Auto, Light, Full. Light and Full come before everything
+measured and before the weak signs of step 1, and the watch does not take a
+Full chosen by hand away: it stops at the lowest quality. Choosing Auto
+forgets the record and measures again. A browser with a television's or a
+phone's user agent, or without WebGL 2, has no such button, and a Full kept
+in its settings counts for nothing: a Shield is light whatever is in its
+storage. The button is not shown under reduced motion or with the visualizer
+off, where there is nothing to choose for.
+
+A Fluid kept as the style where it cannot be drawn (a light device, or the
+same browser after its card was given up) is drawn as Aurora; the kept choice
+stays. The Style button, the remote's reports and its "next style" command
+all go by the styles of the tier.
+
+`window.__siloTvGraphics`, which nothing in the app sets, is for the browser
+checks, which run where WebGL is drawn in software: `ignoreExclusions` has
+such a browser measured like a desktop (a television's user agent stays
+ruled out), and `frameMs` has the watch take each frame for that long.
+
+#### Fluid
+
+`fluidSim.ts` is the simulation of
+[WebGL-Fluid-Simulation](https://github.com/PavelDoGreat/WebGL-Fluid-Simulation)
+by Pavel Dobryakov (MIT): its shaders and the order of its passes, on WebGL 2
+with half-float textures, without the pointer, the settings panel, bloom, sun
+rays and WebGL 1. `TvFluid.tsx` and the simulation are chunks of their own,
+fetched when the style is first chosen or the card is measured. Nothing in it
+is compiled from strings but the shaders, by the card.
+
+The music drives it (`fluidSplats.ts`). Three brushes wander over the picture
+on slow sines of their own, one each for the low end, the middle (250 Hz to
+2 kHz) and the top (2 to 8 kHz) of the sound: a brush lets ink in as loud as
+its part is and pulls the water along its way, both by the second and not by
+the frame, so a screen of 144 Hz gets the ink of one of 60. A beat
+(`beatDetector`) drops more ink at a place of its own and pushes it off, the
+harder the louder the low end is, and never as fast as the picture's height
+in a second. Without sound nothing is put in; paused, the water flows on for
+a second and stands.
+
+The inks are the cover's colours as Aurora takes them, without the near
+greys, which in water are white smoke, and with the pale ones made strong in
+their own hue; a cover without colour gets the night colours. The dye is
+summed light, and would burn out to white where much has run together, so
+the shader that draws it keeps the dye's colour and bounds its light: it
+grows towards 0.72 of full, and where inks have mixed to no colour at all to
+half of that. The colours go over to a new cover's in a few seconds; the ink
+already in the water stays what it was.
+
+The canvas has the screen's own pixels, up to 2160 lines, and the dye up to
+1440. A lost WebGL context gets a new canvas and a new fluid once; lost
+again, or not to be had (no half-float render targets), Fluid is given up for
+as long as the page lives, as Milkdrop is, and Aurora is drawn.
 
 #### Aurora
 
@@ -158,7 +264,12 @@ starts, so every preset has its turn before one comes again. Going from one
 of the two styles to the other keeps the picture and blends to a preset of
 the other set. The calm presets are the costlier ones to draw (shaders that
 march through clouds and water), and soft: they are drawn at 540 lines at
-most, the wild ones at 720.
+most, the wild ones at 720. On the full graphics tier both are drawn at the
+screen's own size, up to 2160 lines, with the equations of a preset's
+vertices worked out on a grid of 64 by 48 where Butterchurn's own is 48 by
+36 (`meshWidth`, `meshHeight`); the texture ratio and pixel ratio stay 1,
+since the canvas already has the screen's pixels. Frames were never held
+back: Milkdrop draws each one the browser offers on either tier.
 
 A preset is a scene to the listener. While one of the two styles is drawn the
 ambient view has a second row over its own, held at the same end (the view's
@@ -313,7 +424,7 @@ Commands: `play` (`track_ids`, `start_index`, `shuffle`, `source`, and
 carries a command out with the same controls its own buttons use.
 
 `visualizer_style` in a report is the style the screen's ambient view draws
-in (`bars`, `ring`, `waveform`, `pulse`, `particles`, `aurora`,
+in (`bars`, `ring`, `waveform`, `pulse`, `particles`, `aurora`, `fluid`,
 `lyric_video`, `milkdrop_calm`, `milkdrop`), and
 `visualizer` whether it draws. The command of that name goes to the screen's
 next style, or turns a visualizer that is off on as it is. A remote shows the

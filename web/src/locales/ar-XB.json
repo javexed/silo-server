@@ -141331,6 +141331,30 @@
       "value": "\u200F\u202EFull screen\u202C"
     }
   ],
+  "web.music.tv.graphics": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EGraphics\u202C"
+    }
+  ],
+  "web.music.tv.graphicsAuto": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EAuto\u202C"
+    }
+  ],
+  "web.music.tv.graphicsFull": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFull\u202C"
+    }
+  ],
+  "web.music.tv.graphicsLight": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ELight\u202C"
+    }
+  ],
   "web.music.tv.hideScene": [
     {
       "type": 0,
@@ -141417,6 +141441,12 @@
     {
       "type": 0,
       "value": "\u200F\u202EBars\u202C"
+    }
+  ],
+  "web.music.tv.visualizerStyle.fluid": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFluid\u202C"
     }
   ],
   "web.music.tv.visualizerStyle.lyricVideo": [

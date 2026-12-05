@@ -16,6 +16,7 @@ import {
   Heart,
   LayoutGrid,
   Mic2,
+  MonitorCog,
   Palette,
   Pause,
   Play,
@@ -38,6 +39,8 @@ import { MUSIC_TV_PATH, musicTvHref } from "@/lib/music/app";
 import { musicTintStyle } from "@/lib/music/tint";
 import { trackAlbumTitle, trackCoverTitle } from "@/lib/music/tracks";
 import {
+  MUSIC_TV_GRAPHICS,
+  MUSIC_TV_GRAPHICS_LABELS,
   MUSIC_TV_VISUALIZER_STYLE_LABELS,
   nextMusicTvVisualizerStyle,
   setMusicTvSettings,
@@ -47,6 +50,7 @@ import type { MusicPlayerViewProps } from "@/pages/music/player/MusicPlayer";
 import type { MusicQueueSource } from "@/pages/music/player/musicQueue";
 import { MUSIC_SEEK_SECONDS } from "@/pages/music/player/useMusicKeyboardShortcuts";
 import { formatTime } from "@/player/utils/formatTime";
+import { canChooseGraphics, forgetGraphicsRecord, measureGraphicsTier } from "./graphicsTier";
 import { milkdropSceneCommand, useMilkdropScene } from "./milkdropScenes";
 import TvLyricLines from "./TvLyricLines";
 import { TvArt, TvTrackRow } from "./TvParts";
@@ -473,6 +477,52 @@ function TvSceneButtons() {
 }
 
 /**
+ * How much the graphics card is asked for, in the corner over the view's
+ * rows: a button, and beside it while it is open the three choices, of which
+ * Auto is what the card was measured to manage. They close when the focus
+ * leaves them. Choosing Auto by hand measures the card again.
+ */
+function TvGraphicsChoice() {
+  const t = useT();
+  const { graphics } = useMusicTvSettings();
+  const [open, setOpen] = useState(false);
+  return (
+    <div
+      className="tv-ambient-graphics"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
+      {open &&
+        MUSIC_TV_GRAPHICS.map((choice) => (
+          <button
+            key={choice}
+            type="button"
+            className="tv-button"
+            aria-pressed={graphics === choice}
+            onClick={() => {
+              if (choice === "auto") forgetGraphicsRecord();
+              setMusicTvSettings({ graphics: choice });
+              if (choice === "auto") measureGraphicsTier();
+            }}
+          >
+            {t(MUSIC_TV_GRAPHICS_LABELS[choice])}
+          </button>
+        ))}
+      <button
+        type="button"
+        className="tv-button tv-button-round"
+        aria-label={t("web.music.tv.graphics")}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <MonitorCog aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+/**
  * The ambient view, for a screen nobody is looking at closely: a slow collage
  * of covers, the sound drawn in the chosen style where the browser can draw
  * it, and what plays small in a corner.
@@ -491,7 +541,14 @@ function TvAmbient({ track, playback, queue, lyrics, audioRef }: MusicPlayerView
   const style = drawnVisualizerStyle(settings.visualizerStyle, styles);
   const drawn = !canDraw || !settings.visualizer ? null : reducedMotion ? "pulse" : style;
   // These cover the screen: the collage under them would be drawn for nobody.
-  const collage = !isMilkdropStyle(drawn) && drawn !== "aurora" && drawn !== "lyric_video";
+  const collage =
+    !isMilkdropStyle(drawn) && drawn !== "aurora" && drawn !== "fluid" && drawn !== "lyric_video";
+  // A graphics card that was not measured yet is, the first time a picture
+  // is drawn here: which styles there are comes of it.
+  const measured = drawn !== null && !reducedMotion;
+  useEffect(() => {
+    if (measured) measureGraphicsTier();
+  }, [measured, settings.graphics]);
   // The words: the lyric video's, which are that style, or the line set over
   // any other picture when that is asked for and the track's lyrics have
   // times. Motion spared, the video's words are set over the still cover.
@@ -590,6 +647,7 @@ function TvAmbient({ track, playback, queue, lyrics, audioRef }: MusicPlayerView
         </span>
       </div>
       {isMilkdropStyle(drawn) && <TvSceneName />}
+      {measured && canChooseGraphics() && <TvGraphicsChoice />}
       <div className="tv-ambient-controls">
         {isMilkdropStyle(drawn) && <TvSceneButtons />}
         {/* First of the row, which is held at its end: a longer or shorter
