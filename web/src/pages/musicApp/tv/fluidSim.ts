@@ -59,17 +59,21 @@ export function fluidCanvasSize(width: number, height: number): { width: number;
   return { width: Math.round(lines * aspect), height: lines };
 }
 
-// Slow ink: the dye stays for a while and the water comes to rest by itself.
+// Slow ink: the dye stays for some seconds, long enough to drift and short
+// enough for new ink to show against it, and the water comes to rest within
+// a second or so: a push is an event, and what is left is a slow drift.
 /** How fast the dye fades and the water slows, a second. */
-const DENSITY_DISSIPATION = 0.15;
-const VELOCITY_DISSIPATION = 0.25;
+const DENSITY_DISSIPATION = 0.5;
+const VELOCITY_DISSIPATION = 1.3;
 /** How much of the last frame's pressure the next starts from. */
 const PRESSURE = 0.8;
 /** How strongly the whirls are kept up. */
-const CURL = 9;
+const CURL = 7;
 /** The light of the brightest dye, of full white, and how fast the light grows with the dye. */
 const LIGHT_CEILING = 0.72;
 const LIGHT_GAIN = 2.6;
+/** How much brighter the ink is at the height of a beat's glow: a third, so the brightest is still a colour. */
+const GLOW_LIGHT = 0.32;
 
 const BASE_VERTEX = `
 precision highp float;
@@ -266,6 +270,7 @@ varying vec2 vT;
 varying vec2 vB;
 uniform sampler2D uTexture;
 uniform vec2 texelSize;
+uniform float glow;
 void main () {
   vec3 c = max(texture2D(uTexture, vUv).rgb, vec3(0.0));
   vec3 lc = texture2D(uTexture, vL).rgb;
@@ -281,7 +286,7 @@ void main () {
   float grey = dot(hue, vec3(0.299, 0.587, 0.114));
   hue = clamp(mix(vec3(grey), hue, 1.25), 0.0, 1.0);
   float colour = 1.0 - min(hue.r, min(hue.g, hue.b)) / max(max(hue.r, max(hue.g, hue.b)), 0.0001);
-  float light = ${LIGHT_CEILING.toFixed(3)} * (1.0 - exp(-top * ${LIGHT_GAIN.toFixed(3)})) * diffuse * (0.45 + 0.55 * colour);
+  float light = ${LIGHT_CEILING.toFixed(3)} * (1.0 - exp(-top * ${LIGHT_GAIN.toFixed(3)})) * diffuse * (0.45 + 0.55 * colour) * (1.0 + ${GLOW_LIGHT.toFixed(3)} * glow);
   float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
   gl_FragColor = vec4(hue * light + (grain - 0.5) / 255.0, 1.0);
 }`;
@@ -326,8 +331,8 @@ export interface FluidSim {
   ): void;
   /** The fluid `dt` seconds on. */
   step(dt: number): void;
-  /** The dye, onto the canvas. */
-  render(): void;
+  /** The dye, onto the canvas; `glow` (0 to 1) is a beat's, which brightens the ink for a moment. */
+  render(glow?: number): void;
   /** Waits until what was drawn is drawn: for timing a frame. */
   finish(): void;
   /** Another quality; what is in the fluid stays. */
@@ -608,8 +613,9 @@ export function createFluidSim(canvas: HTMLCanvasElement, quality: FluidQuality)
       blit(dye.write);
       swap(dye);
     },
-    render() {
+    render(glow = 0) {
       gl.useProgram(display.program);
+      gl.uniform1f(display.uniforms.glow!, glow);
       gl.uniform2f(
         display.uniforms.texelSize!,
         1 / gl.drawingBufferWidth,

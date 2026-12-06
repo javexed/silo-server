@@ -8,7 +8,7 @@ import {
   fluidQuality,
   type FluidSim,
 } from "./fluidSim";
-import { bandLevel, fluidColors, fluidSplatter } from "./fluidSplats";
+import { bandLevel, fluidColors, fluidGlow, fluidSplatter } from "./fluidSplats";
 import { giveUpFullGraphics, graphicsTestHook, qualityGuard } from "./graphicsTier";
 import { runVisualizerFrames } from "./visualizerLoop";
 import { giveUpFluid, type CapturingAudio } from "./visualizerSupport";
@@ -69,6 +69,7 @@ export default function TvFluid({
     const decibels = new Float32Array(tap.beats.frequencyBinCount);
     const heardBeat = beatDetector();
     const splatsOf = fluidSplatter();
+    const glowOf = fluidGlow();
     const timed = graphicsTestHook().timed === true;
     const shown: Rgb[] = [];
     let canvas: HTMLCanvasElement | null = null;
@@ -137,7 +138,7 @@ export default function TvFluid({
       });
       for (const { x, y, dx, dy, color, radius } of splats) sim.splat(x, y, dx, dy, color, radius);
       sim.step(dt);
-      sim.render();
+      sim.render(glowOf(dt, beat, bass));
       canvas.dataset.level = bass.toFixed(3);
       canvas.dataset.splats = String(Number(canvas.dataset.splats ?? 0) + splats.length);
       if (beat) canvas.dataset.beats = String(Number(canvas.dataset.beats ?? 0) + 1);

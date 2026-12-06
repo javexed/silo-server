@@ -224,15 +224,27 @@ rays and WebGL 1. `TvFluid.tsx` and the simulation are chunks of their own,
 fetched when the style is first chosen or the card is measured. Nothing in it
 is compiled from strings but the shaders, by the card.
 
-The music drives it (`fluidSplats.ts`). Three brushes wander over the picture
-on slow sines of their own, one each for the low end, the middle (250 Hz to
-2 kHz) and the top (2 to 8 kHz) of the sound: a brush lets ink in as loud as
-its part is and pulls the water along its way, both by the second and not by
-the frame, so a screen of 144 Hz gets the ink of one of 60. A beat
-(`beatDetector`) drops more ink at a place of its own and pushes it off, the
-harder the louder the low end is, and never as fast as the picture's height
-in a second. Without sound nothing is put in; paused, the water flows on for
-a second and stands.
+The music drives it (`fluidSplats.ts`), and what it does is meant to stand
+out against water that is slow by itself. Three brushes wander over the
+picture on slow sines of their own, a turn taking about a minute, one each
+for the low end, the middle (250 Hz to 2 kHz) and the top (2 to 8 kHz) of
+the sound. A brush lets in a little ink as loud as its part is and pulls the
+water gently along its way; when its part rises above what it was over the
+last second or so, it lets in several times the ink, further out, and pulls
+no harder: a rise thickens the ink and does not hurry the water. All of it
+is by the second and not by the frame, so a screen of 144 Hz gets the ink of
+one of 60. A beat (`beatDetector`) is an event: a wide bloom of ink at a
+place of its own and two smaller drops of the next colour beside it, the
+three pushed apart, the harder the louder the low end is, at up to one and
+a half of the picture's heights a second; and for a third of a second the
+ink that is on the screen glows, up to a third brighter (`fluidGlow`),
+which is ink brightening and no flash: where there is no ink nothing
+lights up, and the brightest is still a colour. The water slows by itself
+within a second (the simulation's velocity fades at 1.3 a second, where it
+was 0.25), so a beat's push is spent before the next, and between beats
+the picture drifts; the dye fades at 0.5 a second, where it was 0.15, so
+that new ink shows against old and the screen does not fill. Without sound
+nothing is put in; paused, the water flows on for a second and stands.
 
 The inks are the cover's colours as Aurora takes them, without the near
 greys, which in water are white smoke, and with the pale ones made strong in

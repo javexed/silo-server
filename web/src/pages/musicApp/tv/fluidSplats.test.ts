@@ -7,6 +7,7 @@ import {
   FLUID_BRUSHES,
   fluidBrushAt,
   fluidColors,
+  fluidGlow,
   fluidInk,
   fluidSplatter,
   type FluidSplat,
@@ -97,28 +98,66 @@ describe("fluidSplatter", () => {
       const made = splats({ dt: 1 / 60, beat: false, bands: [1, 1, 1], colors: COVER });
       most += Math.max(...made[0]!.color);
     }
-    expect(most).toBeGreaterThan(0.6);
+    expect(most).toBeGreaterThan(0.4);
     expect(most).toBeLessThan(2.1);
   });
 
-  it("drops ink on a beat: one splat more, wider than a brush's, on the screen, pushed some way", () => {
+  it("lets in much more ink, further out, while a part of the sound rises, and pulls no harder for it", () => {
+    const splats = fluidSplatter(numbers());
+    const held = { dt: 1 / 60, beat: false, colors: COVER, bands: [0.3, 0, 0] as const };
+    for (let frame = 0; frame < 120; frame++) splats(held);
+    const steady = splats(held)[0]!;
+    const risen = splats({ ...held, bands: [0.7, 0, 0] })[0]!;
+    // Steady at 0.7 it would be 7/3 the ink; rising to it, several times that.
+    expect(ink([risen])).toBeGreaterThan(ink([steady]) * 6);
+    expect(risen.radius).toBeGreaterThan(steady.radius * 1.5);
+    expect(push(risen)).toBeCloseTo((push(steady) * 0.7) / 0.3, 6);
+    // Held there, it is the steady ink of that loudness again within a few seconds.
+    const loud = { ...held, bands: [0.7, 0, 0] as const };
+    for (let frame = 0; frame < 300; frame++) splats(loud);
+    const settled = splats(loud)[0]!;
+    expect(ink([settled])).toBeCloseTo((ink([steady]) * 0.7) / 0.3, 2);
+    expect(settled.radius).toBeCloseTo(steady.radius, 4);
+    // A part that falls is not rising.
+    const fallen = splats(held)[0]!;
+    expect(ink([fallen])).toBeCloseTo(ink([steady]), 6);
+  });
+
+  it("makes a beat an event: a wide bloom on the screen and two smaller drops beside it, pushed apart", () => {
     const splats = fluidSplatter(numbers());
     const bands = [0.7, 0.4, 0.2] as const;
     const without = splats({ dt: 1 / 60, beat: false, bands, colors: COVER });
     const withBeat = splats({ dt: 1 / 60, beat: true, bands, colors: COVER });
-    expect(withBeat.length).toBe(without.length + 1);
-    const drop = withBeat.at(-1)!;
-    expect(drop.radius).toBeGreaterThan(without[0]!.radius);
-    expect(drop.x).toBeGreaterThanOrEqual(0.2);
-    expect(drop.x).toBeLessThanOrEqual(0.8);
-    expect(drop.y).toBeGreaterThanOrEqual(0.25);
-    expect(drop.y).toBeLessThanOrEqual(0.75);
-    expect(push(drop)).toBeGreaterThan(push(without[0]!));
-    // Slow ink: a beat moves the water by less than the picture's height a second.
-    expect(push(drop)).toBeLessThan(1);
+    expect(withBeat.length).toBe(without.length + 3);
+    const [bloom, ...petals] = withBeat.slice(without.length) as [FluidSplat, ...FluidSplat[]];
+    expect(bloom.radius).toBeGreaterThan(without[0]!.radius * 3);
+    expect(bloom.x).toBeGreaterThanOrEqual(0.2);
+    expect(bloom.x).toBeLessThanOrEqual(0.8);
+    expect(bloom.y).toBeGreaterThanOrEqual(0.25);
+    expect(bloom.y).toBeLessThanOrEqual(0.75);
+    // As much ink at once as a brush at its loudest lets in in more than a second.
+    expect(ink([bloom])).toBeGreaterThan(ink(without.slice(0, 1)) * 60);
+    // A push many times a brush's, for the moment the water lets it last, and never two heights a second.
+    expect(push(bloom)).toBeGreaterThan(push(without[0]!) * 100);
+    expect(push(bloom)).toBeLessThan(2);
+    for (const petal of petals) {
+      expect(petal.radius).toBeLessThan(bloom.radius);
+      expect(ink([petal])).toBeLessThan(ink([bloom]));
+      expect(Math.hypot(petal.x - bloom.x, petal.y - bloom.y)).toBeCloseTo(0.07, 6);
+      // Away from the bloom.
+      expect(petal.dx * (petal.x - bloom.x) + petal.dy * (petal.y - bloom.y)).toBeGreaterThan(0);
+      expect(petal.x).toBeGreaterThan(0.1);
+      expect(petal.x).toBeLessThan(0.9);
+    }
+    // The three pushes go three ways: together they move the water nowhere.
+    const sum = [bloom, ...petals].reduce(
+      (all, splat) => [all[0]! + splat.dx, all[1]! + splat.dy],
+      [0, 0],
+    );
+    expect(Math.hypot(sum[0]!, sum[1]!)).toBeLessThan(1e-9);
     // A beat is heard without the brushes as well.
     const alone = splats({ dt: 1 / 60, beat: true, bands: [0, 0, 0], colors: COVER });
-    expect(alone.length).toBe(1);
+    expect(alone.length).toBe(3);
   });
 
   it("gives each beat the next of the cover's colours, and a louder low end a harder push", () => {
@@ -165,10 +204,43 @@ describe("fluidSplatter", () => {
         expect(at.y).toBeGreaterThan(0.1);
         expect(at.y).toBeLessThan(0.9);
         const next = fluidBrushAt(brush, seconds + 1);
-        // Never a quarter of the screen in a second.
-        expect(Math.hypot(next.x - at.x, next.y - at.y)).toBeLessThan(0.25);
+        // Never an eighth of the screen in a second.
+        expect(Math.hypot(next.x - at.x, next.y - at.y)).toBeLessThan(0.125);
       }
     }
+  });
+});
+
+describe("fluidGlow", () => {
+  it("is nothing without a beat, rises on one, more with a loud low end, and is gone in a third of a second", () => {
+    const glow = fluidGlow();
+    expect(glow(1 / 60, false, 1)).toBe(0);
+    expect(glow(1 / 60, true, 0)).toBeCloseTo(0.6, 6);
+    expect(glow(1 / 60, true, 1)).toBeCloseTo(1, 6);
+    let now = 1;
+    for (let frame = 0; frame < 6; frame++) now = glow(1 / 60, false, 1);
+    // A tenth of a second on, well under half of it is left.
+    expect(now).toBeLessThan(0.45);
+    expect(now).toBeGreaterThan(0.3);
+    for (let frame = 0; frame < 14; frame++) now = glow(1 / 60, false, 1);
+    expect(now).toBeLessThan(0.06);
+  });
+
+  it("dies away by the second and not by the frame, and a weak beat does not dim a strong one", () => {
+    const sixty = fluidGlow();
+    const thirty = fluidGlow();
+    sixty(1 / 60, true, 1);
+    thirty(1 / 30, true, 1);
+    let a = 0;
+    let b = 0;
+    for (let frame = 0; frame < 12; frame++) a = sixty(1 / 60, false, 0);
+    for (let frame = 0; frame < 6; frame++) b = thirty(1 / 30, false, 0);
+    expect(a).toBeCloseTo(b, 6);
+    const glow = fluidGlow();
+    glow(1 / 60, true, 1);
+    expect(glow(1 / 60, true, 0)).toBeGreaterThan(0.8);
+    // A frame after a pause is not a leap, and the glow is never more than 1.
+    expect(glow(60, true, 5)).toBe(1);
   });
 });
 

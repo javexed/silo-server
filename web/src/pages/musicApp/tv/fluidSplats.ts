@@ -3,10 +3,14 @@ import type { Rgb } from "./coverColors";
 
 // What the music does to the fluid. Three brushes wander slowly over the
 // picture, one for the low end, one for the middle and one for the top of the
-// sound; each lets ink into the water as loud as its part of the sound is,
-// and pulls the water along its way. A beat drops more ink at a place of its
-// own and pushes it off. Without sound nothing is put in, and the water comes
-// to rest. All of it is slow: ink, not a strobe.
+// sound; each lets a little ink into the water as loud as its part of the
+// sound is, and much more when that part rises above what it was a moment
+// ago, and pulls the water gently along its way. A beat is an event: a wide
+// bloom of ink at a place of its own, opened by a ring of pushes that the
+// water damps within a second, and a short glow of the ink that is there
+// (fluidGlow). Between beats the water drifts slowly, so that what the music
+// does stands out against it. Without sound nothing is put in, and the water
+// comes to rest. Ink, not a strobe.
 
 /** Ink and a push for the fluid (fluidSim.ts): the place from 0 to 1, from the left and the bottom. */
 export interface FluidSplat {
@@ -36,15 +40,30 @@ export interface FluidMusic {
 export const FLUID_BRUSHES = 3;
 /** A part of the sound this quiet lets no ink in. */
 const QUIET = 0.04;
-/** The ink a brush lets in a second at its loudest, and the push it gives the water, a second. */
-const BRUSH_INK = 2.4;
-const BRUSH_PUSH = 1.2;
+/**
+ * The ink a brush lets in a second for a part of the sound that holds at its
+ * loudest, and what one that is rising adds; the push it gives the water, a
+ * second; and how far it reaches, and how much further when the part rises.
+ */
+const BRUSH_INK = 0.8;
+const BRUSH_INK_RISING = 3.0;
+const BRUSH_PUSH = 0.5;
 const BRUSH_RADIUS = 0.005;
-/** A beat's ink, its push at its weakest and strongest, and its reach. */
-const BEAT_INK = 0.9;
-const BEAT_PUSH = 0.25;
-const BEAT_PUSH_LOUD = 0.5;
-const BEAT_RADIUS = 0.012;
+const BRUSH_RADIUS_RISING = 1.2;
+/** A part of the sound is rising by as much as it is above its mean of about this long, in seconds. */
+const USUAL_SECONDS = 0.7;
+/** A part this far above its mean is rising all the way. */
+const RISE_FULL = 0.3;
+/** A beat's bloom: its ink, its reach, and the push it is given, at its weakest and strongest. */
+const BEAT_INK = 1.0;
+const BEAT_RADIUS = 0.02;
+const BEAT_PUSH = 0.6;
+const BEAT_PUSH_LOUD = 1.5;
+/** Around the bloom, this many smaller drops of the next colour, each pushed away from it. */
+const BEAT_PETALS = 2;
+const PETAL_INK = 0.5;
+const PETAL_RADIUS = 0.01;
+const PETAL_AWAY = 0.07;
 /** A frame counts for this long at most: one after a pause puts in no more than this. */
 const LONGEST_FRAME = 0.1;
 
@@ -88,10 +107,10 @@ export function fluidInk(color: Rgb, strength: number): [number, number, number]
 
 /**
  * Where a brush is `seconds` into its wandering: two slow sines of its own,
- * a turn taking about half a minute.
+ * a turn taking about a minute.
  */
 export function fluidBrushAt(brush: number, seconds: number): { x: number; y: number } {
-  const turn = seconds * (0.19 + brush * 0.045);
+  const turn = seconds * (0.1 + brush * 0.024);
   return {
     x: 0.5 + 0.38 * Math.sin(turn * 1.3 + brush * 2.4) * Math.cos(turn * 0.6 + brush),
     y: 0.5 + 0.34 * Math.cos(turn + brush * 1.7),
@@ -107,40 +126,80 @@ export function fluidSplatter(
 ): (music: FluidMusic) => FluidSplat[] {
   let seconds = random() * 600;
   let beats = 0;
+  // What each part of the sound has been of late: a part above it is rising.
+  const usual: number[] = [];
   return ({ dt, beat, bands, colors }) => {
     const frame = Math.min(LONGEST_FRAME, Math.max(0, dt));
     const splats: FluidSplat[] = [];
     for (let brush = 0; brush < FLUID_BRUSHES; brush++) {
       const loud = Math.min(1, bands[brush]!);
+      const before = usual[brush] ?? loud;
+      usual[brush] = before + (loud - before) * (1 - Math.exp(-frame / USUAL_SECONDS));
       if (loud < QUIET) continue;
+      const rising = Math.min(1, Math.max(0, loud - before) / RISE_FULL);
       const at = fluidBrushAt(brush, seconds);
       const next = fluidBrushAt(brush, seconds + 0.05);
       const way = Math.hypot(next.x - at.x, next.y - at.y) || 1;
+      // The push goes by how loud the part is alone: a rise thickens the ink and does not hurry the water.
       const push = BRUSH_PUSH * loud * frame;
       splats.push({
         ...at,
         dx: ((next.x - at.x) / way) * push,
         dy: ((next.y - at.y) / way) * push,
-        color: fluidInk(colors[brush % colors.length]!, BRUSH_INK * loud * frame),
-        radius: BRUSH_RADIUS,
+        color: fluidInk(
+          colors[brush % colors.length]!,
+          (BRUSH_INK * loud + BRUSH_INK_RISING * rising) * frame,
+        ),
+        radius: BRUSH_RADIUS * (1 + BRUSH_RADIUS_RISING * rising),
       });
     }
     if (beat) {
       const angle = random() * 2 * Math.PI;
       const push = BEAT_PUSH + (BEAT_PUSH_LOUD - BEAT_PUSH) * Math.min(1, bands[0]);
+      const x = 0.2 + 0.6 * random();
+      const y = 0.25 + 0.5 * random();
       splats.push({
-        x: 0.2 + 0.6 * random(),
-        y: 0.25 + 0.5 * random(),
+        x,
+        y,
         dx: Math.cos(angle) * push,
         dy: Math.sin(angle) * push,
         // Each beat the next of the cover's colours.
         color: fluidInk(colors[beats % colors.length]!, BEAT_INK),
         radius: BEAT_RADIUS,
       });
+      // The petals open the bloom: to the sides of the way it is pushed, and away from it.
+      for (let petal = 0; petal < BEAT_PETALS; petal++) {
+        const side = angle + (2 * Math.PI * (petal + 1)) / (BEAT_PETALS + 1);
+        splats.push({
+          x: x + Math.cos(side) * PETAL_AWAY,
+          y: y + Math.sin(side) * PETAL_AWAY,
+          dx: Math.cos(side) * push,
+          dy: Math.sin(side) * push,
+          color: fluidInk(colors[(beats + 1) % colors.length]!, PETAL_INK),
+          radius: PETAL_RADIUS,
+        });
+      }
       beats += 1;
     }
     seconds += frame;
     return splats;
+  };
+}
+
+/** How fast a beat's glow dies away, a second: it is gone in about a third of one. */
+const GLOW_FALL = 9;
+
+/**
+ * The glow of the ink on a beat, frame by frame: from 0, at rest, to 1 at
+ * the most as a beat with a loud low end falls. The picture's light grows by
+ * a share of it (fluidSim.ts), where there is ink: a glow, not a flash.
+ */
+export function fluidGlow(): (dt: number, beat: boolean, bass: number) => number {
+  let glow = 0;
+  return (dt, beat, bass) => {
+    glow *= Math.exp(-GLOW_FALL * Math.min(LONGEST_FRAME, Math.max(0, dt)));
+    if (beat) glow = Math.max(glow, 0.6 + 0.4 * Math.min(1, Math.max(0, bass)));
+    return glow;
   };
 }
 
