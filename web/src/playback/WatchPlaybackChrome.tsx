@@ -607,7 +607,7 @@ export function WatchPlaybackHost() {
 function WatchPlaybackHostContent() {
   // The host is mounted on every screen, the login screen included; its
   // settings reads wait for a session instead of answering 401.
-  const { user } = useAuth();
+  const { user, profile: selectedProfile } = useAuth();
   const signedIn = user !== null;
   const seekPreferences = useSeekPreferences("video", { enabled: signedIn });
   const controller = useContext(WatchPlaybackControllerContext);
@@ -707,7 +707,10 @@ function WatchPlaybackHostContent() {
         ? [SETTING_KEYS.PLAYBACK_SHOW_MARKER_CONFIDENCE, SETTING_KEYS.PLAYBACK_SHOW_MARKER_SOURCE]
         : []),
     ],
-    enabled: signedIn,
+    // Profile-scoped: the read needs X-Profile-Id, which the client sends only
+    // once a profile is selected. Right after sign-in the session exists before
+    // that, and an earlier read answers 422.
+    enabled: signedIn && selectedProfile !== null,
   });
   const loadedBufferingMode = supportsBufferingQualityMode
     ? (effectivePlaybackSettings?.[SETTING_KEYS.PLAYBACK_BUFFERING_QUALITY_MODE]?.value as
