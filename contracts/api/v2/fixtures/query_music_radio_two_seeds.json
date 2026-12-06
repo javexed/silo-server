@@ -3,7 +3,7 @@
   "title": "Validation failed",
   "status": 422,
   "detail": "name track_ids, album_id, artist_id or genre, and only one of them",
-  "instance": "urn:silo:request:00000000000000000000035e",
+  "instance": "urn:silo:request:00000000000000000000035f",
   "errors": [
     {
       "location": "body.seed",

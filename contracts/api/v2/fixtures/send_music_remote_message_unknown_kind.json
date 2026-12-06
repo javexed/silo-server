@@ -3,7 +3,7 @@
   "title": "Validation failed",
   "status": 422,
   "detail": "expected value to be one of \"discover, hello, state, command, bye\"",
-  "instance": "urn:silo:request:000000000000000000000361",
+  "instance": "urn:silo:request:000000000000000000000362",
   "errors": [
     {
       "location": "body.kind",

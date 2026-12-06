@@ -163414,12 +163414,12 @@
             }
           },
           {
-            "description": "Media scope: movie, series, episode, audiobook, ebook, manga, or video (movies and series). video_with_episodes, for source=query only, searches movies, series, and episodes when q is set and lists movies and series without q; check getCatalogSearchCapabilities.video_with_episodes_scope first",
+            "description": "Media scope: movie, series, episode, audiobook, ebook, manga, video (movies and series), or music (the albums of music libraries; check getCatalogSearchCapabilities.music_scope first). video_with_episodes, for source=query only, searches movies, series, and episodes when q is set and lists movies and series without q; check getCatalogSearchCapabilities.video_with_episodes_scope first",
             "explode": false,
             "in": "query",
             "name": "type",
             "schema": {
-              "description": "Media scope: movie, series, episode, audiobook, ebook, manga, or video (movies and series). video_with_episodes, for source=query only, searches movies, series, and episodes when q is set and lists movies and series without q; check getCatalogSearchCapabilities.video_with_episodes_scope first",
+              "description": "Media scope: movie, series, episode, audiobook, ebook, manga, video (movies and series), or music (the albums of music libraries; check getCatalogSearchCapabilities.music_scope first). video_with_episodes, for source=query only, searches movies, series, and episodes when q is set and lists movies and series without q; check getCatalogSearchCapabilities.video_with_episodes_scope first",
               "examples": [
                 "movie"
               ],
