@@ -3,9 +3,11 @@ import { followLevel, LONGEST_FRAME, type FrameMusic } from "./fullStyleParts";
 // What the music does to Particles HD, and how many dots a card is given.
 // The dots are pulled towards a shape, one of a few that go over into each
 // other, and carried about it by a flow; the low end swells the shape, the
-// middle and the top of the sound stir the flow, and a beat puffs the dots
-// outwards, from where they are drawn back, and has them glow for a moment.
-// All of it leans calm: the shape stays to be seen.
+// middle and the top of the sound stir the flow. A beat is an event: a wave
+// of light that runs out through the dots from the middle, lifting them as it
+// passes, and a glow of all of them, both over within a third of a second;
+// and a small puff outwards, from where the dots are drawn back. Between
+// beats it leans calm: the shape stays to be seen.
 
 /** Steps of quality: each has half the dots of the one before. */
 export const PARTICLE_LEVELS = 3;
@@ -55,15 +57,20 @@ export interface ParticleFrame {
   top: number;
   /** A beat, 1 at the most as it falls, dying away within a second: the push it gives the dots. */
   pulse: number;
-  /** The same beat as a glow of the dots, gone in a third of a second. */
+  /** The same beat as a glow of the dots, gone in a quarter of a second or less. */
   glow: number;
+  /** How long ago the last beat fell, in seconds, and how strong it was, 0.5 to 1: its wave is that far out. */
+  beatAge: number;
+  beatStrength: number;
   /** How far the view has turned about the dots, in radians. */
   turn: number;
 }
 
 /** How fast a beat's push dies away, a second, and its glow. */
 const PULSE_FALL = 3.2;
-const GLOW_FALL = 9;
+const GLOW_FALL = 12;
+/** A beat this long ago, in seconds, has no wave left to tell of. */
+const BEAT_OVER = 10;
 /** The view turns this fast without sound, and this much faster with the middle at its loudest, a second. */
 const TURN = 0.05;
 const TURN_LOUD = 0.11;
@@ -86,6 +93,8 @@ export function particleMusic(
   let top = 0;
   let pulse = 0;
   let glow = 0;
+  let beatAge = BEAT_OVER;
+  let beatStrength = 0;
   return ({ dt, beat, bands }) => {
     const frame = Math.min(LONGEST_FRAME, Math.max(0, dt));
     bass = followLevel(bass, Math.min(1, bands[0]), frame);
@@ -98,11 +107,26 @@ export function particleMusic(
     pulse *= Math.exp(-PULSE_FALL * frame);
     glow *= Math.exp(-GLOW_FALL * frame);
     // A beat in quiet music is half a beat in loud.
+    beatAge = Math.min(BEAT_OVER, beatAge + frame);
     if (beat) {
       const strength = 0.5 + 0.5 * Math.min(1, bands[0]);
       pulse = Math.max(pulse, strength);
       glow = Math.max(glow, strength);
+      beatAge = 0;
+      beatStrength = strength;
     }
-    return { seconds, dt: frame, ...particleShapes(phase), bass, middle, top, pulse, glow, turn };
+    return {
+      seconds,
+      dt: frame,
+      ...particleShapes(phase),
+      bass,
+      middle,
+      top,
+      pulse,
+      glow,
+      beatAge,
+      beatStrength,
+      turn,
+    };
   };
 }

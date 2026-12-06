@@ -122,6 +122,26 @@ describe("particleMusic", () => {
     expect(step({ dt: 1 / 60, beat: true, bands: [0, 0, 0] }).pulse).toBeGreaterThan(0.9);
   });
 
+  it("tells how long ago the last beat fell and how strong it was, for the wave that runs out from it", () => {
+    const step = particleMusic(() => 0);
+    // No beat yet: long ago, and of no strength.
+    expect(step(silent)).toMatchObject({ beatAge: 10, beatStrength: 0 });
+    expect(step({ dt: 1 / 60, beat: true, bands: [0.4, 0, 0] })).toMatchObject({
+      beatAge: 0,
+      beatStrength: 0.7,
+    });
+    const later = run(step, silent, 30);
+    expect(later.beatAge).toBeCloseTo(0.5, 5);
+    expect(later.beatStrength).toBe(0.7);
+    // The next beat starts the wave anew, at its own strength.
+    expect(step({ dt: 1 / 60, beat: true, bands: [1, 0, 0] })).toMatchObject({
+      beatAge: 0,
+      beatStrength: 1,
+    });
+    // Without another, the age stops counting where no wave is left.
+    expect(run(step, { ...silent, dt: 1 / 20 }, 400).beatAge).toBe(10);
+  });
+
   it("goes by the second and not by the frame, and takes a late frame for a twentieth at most", () => {
     const sixty = particleMusic(() => 0);
     const hundredTwenty = particleMusic(() => 0);

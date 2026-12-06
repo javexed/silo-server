@@ -23,8 +23,8 @@ const WORKGROUP = 256;
 const TAIL_FADE = 9;
 /** The light a dot adds where a million are drawn sixty times a second; fewer dots are each brighter. */
 const DOT_LIGHT = 0.075;
-/** How much brighter the dots are at the height of a beat's glow: twice as bright, under the same bound. */
-const GLOW_LIGHT = 1;
+/** How much brighter the dots are at the height of a beat's glow: four times, under the same bound. */
+const GLOW_LIGHT = 3;
 /** A dot's radius in lines of a picture of 1080, at the middle of the shape, and the least it is drawn at. */
 const DOT_RADIUS = 1.5;
 const DOT_LEAST = 1.1;
@@ -42,6 +42,8 @@ struct Frame {
   view: vec4f,
   // The shape, the next, how far over, and the light of one dot.
   shape: vec4f,
+  // How long ago the last beat fell, in seconds, and how strong it was.
+  beat: vec4f,
   colors: array<vec4f, ${PALETTE_COLORS}>,
 }
 @group(0) @binding(0) var<uniform> frame: Frame;
@@ -149,9 +151,9 @@ fn advance(@builtin(global_invocation_id) id: vec3u) {
     going = vec3f(0.0);
   }
   let pull = (home - at) * 2.6;
-  // A beat: a puff outwards, each dot by its own measure.
+  // A beat: a puff outwards, each dot by its own measure. (Its wave is drawn, not moved: see the dots.)
   let away = at / max(length(at), 0.05);
-  let puff = away * frame.music.w * (0.5 + 2.6 * w * w);
+  let puff = away * frame.music.w * (0.15 + 0.8 * w * w);
   going = (going + (pull + puff) * dt) * exp(-2.2 * dt);
   // The middle of the sound stirs the wide flow, the top the fine one.
   let drift =
@@ -165,6 +167,15 @@ fn advance(@builtin(global_invocation_id) id: vec3u) {
 
 const DOTS = /* wgsl */ `
 ${FRAME}
+// A beat's wave: how fast it runs out, in the shape's radii a second, about;
+// how thick it is; how fast it weakens, a second; how far it lifts a dot;
+// and how much brighter a dot in it is.
+const WAVE_SPEED = 10.0;
+const WAVE_WIDTH = 0.34;
+const WAVE_FALL = 4.0;
+const WAVE_LIFT = 0.45;
+const WAVE_LIGHT = 4.0;
+
 struct Dot {
   @builtin(position) at: vec4f,
   @location(0) corner: vec2f,
@@ -175,9 +186,17 @@ struct Dot {
 fn dot_at(
   @builtin(vertex_index) corner_index: u32,
   @builtin(instance_index) index: u32,
-  @location(0) at: vec4f,
+  @location(0) placed: vec4f,
 ) -> Dot {
   let corner = vec2f(f32(corner_index & 1u), f32(corner_index >> 1u)) * 2.0 - 1.0;
+  // A beat's wave runs out from the middle: where it is, the dots are lifted
+  // outwards and lit, the less the further out it has come. It is drawn and
+  // not moved, so that it leaves nothing behind it: within a third of a
+  // second it has passed.
+  let reach = length(placed.xyz);
+  let behind = (reach - frame.beat.x * WAVE_SPEED) / WAVE_WIDTH;
+  let wave = frame.beat.y * exp(-behind * behind) * exp(-frame.beat.x * WAVE_FALL);
+  let at = vec4f(placed.xyz * (1.0 + WAVE_LIFT * wave / max(reach, 0.2)), placed.w);
   // The eye goes round the dots, looking a little down on them.
   let turn = vec2f(cos(frame.view.y), sin(frame.view.y));
   let tilt = vec2f(cos(0.5), sin(0.5));
@@ -210,7 +229,7 @@ fn dot_at(
     part * part * (3.0 - 2.0 * part),
   );
   // A dot that moves is brighter than one at rest.
-  speck.light = color * frame.shape.w * (0.5 + min(1.6, at.w * 1.5));
+  speck.light = color * frame.shape.w * (0.5 + min(1.6, at.w * 1.5)) * (1.0 + WAVE_LIGHT * wave);
   return speck;
 }
 
@@ -312,7 +331,7 @@ export async function createParticleField(
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.VERTEX,
     });
     const uniforms = made.createBuffer({
-      size: 16 * (4 + PALETTE_COLORS),
+      size: 16 * (5 + PALETTE_COLORS),
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
     const screen = made.createShaderModule({ code: SCREEN });
@@ -413,7 +432,7 @@ export async function createParticleField(
     let disposed = false;
     let count = most;
     let placed = false;
-    const values = new Float32Array(4 * (4 + PALETTE_COLORS));
+    const values = new Float32Array(4 * (5 + PALETTE_COLORS));
     return {
       device: made,
       lost: new Promise((resolve) => {
@@ -438,7 +457,8 @@ export async function createParticleField(
           Math.min(3, frame.dt * 60) *
           (1 + GLOW_LIGHT * frame.glow);
         values.set([frame.from, frame.to, frame.blend, each], 12);
-        values.set(colors.subarray(0, 4 * PALETTE_COLORS), 16);
+        values.set([frame.beatAge, frame.beatStrength, 0, 0], 16);
+        values.set(colors.subarray(0, 4 * PALETTE_COLORS), 20);
         made.queue.writeBuffer(uniforms, 0, values);
         placed = true;
 

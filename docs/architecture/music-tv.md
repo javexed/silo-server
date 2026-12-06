@@ -288,9 +288,16 @@ waves in it; one stands for about two thirds of its time and goes over into
 the next in the rest, a shape taking from fifteen seconds in loud music to
 forty-five in quiet. The low end swells the shape, the middle of the sound stirs
 the wide flow and turns the view faster, the top stirs the fine flow, and a
-beat (`beatDetector`) puffs the dots outwards, each by its own measure, from
-where the pull brings them back within a second, and has them all glow for
-a third of a second, up to twice as bright under the same bound. The levels go up fast and
+beat (`beatDetector`) is an event. A wave runs out from the middle through
+the dots, at ten of the shape's radii a second: where it is, the dots are
+lifted outwards and up to five times as bright, the less the further out
+it has come. It is worked out where the dots are drawn, from how long ago
+the beat fell, and not in how they move, so it leaves nothing behind it and
+has passed within a third of a second. With it all the dots glow, up to
+four times as bright, for a quarter of a second, and are puffed outwards a
+little, each by its own measure, from where the pull brings them back. All
+of that light is under the same bound as the rest: where there are no dots
+nothing lights up, and the brightest is still a colour. The levels go up fast and
 down slowly, by the second and not by the frame. Without sound the dots hold
 their shape and drift.
 
