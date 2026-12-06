@@ -673,6 +673,7 @@ func registerAll(reg *Registry) {
 	registerAdminServerStatus(reg)
 	registerAdminBrandingAssets(reg)
 	registerOverlayImages(reg)
+	registerMusicVisualizerPacks(reg)
 	registerAdminJellyfinCompatWeb(reg)
 	registerAdminServerRestart(reg)
 	registerAdminEmailTest(reg)

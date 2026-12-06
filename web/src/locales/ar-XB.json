@@ -72616,6 +72616,24 @@
       "value": "\u200F\u202EFailed to update setting\u202C"
     }
   ],
+  "web.admin.settings.hooks.visualizerPacks.removeFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFailed to remove pack\u202C"
+    }
+  ],
+  "web.admin.settings.hooks.visualizerPacks.updateFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFailed to change pack\u202C"
+    }
+  ],
+  "web.admin.settings.hooks.visualizerPacks.uploadFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFailed to upload pack\u202C"
+    }
+  ],
   "web.admin.settings.invitations.capabilitiesFailed": [
     {
       "type": 0,
@@ -78880,6 +78898,90 @@
     {
       "type": 0,
       "value": "\u200F\u202Eseconds\u202C"
+    }
+  ],
+  "web.admin.settings.playback.visualizerPacks.builtin": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EBuilt in\u202C"
+    }
+  ],
+  "web.admin.settings.playback.visualizerPacks.enable": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EEnable \u202C"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
+  "web.admin.settings.playback.visualizerPacks.fileLabel": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPack file (.zip)\u202C"
+    }
+  ],
+  "web.admin.settings.playback.visualizerPacks.group": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EVisualizer packs\u202C"
+    }
+  ],
+  "web.admin.settings.playback.visualizerPacks.remove": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERemove\u202C"
+    }
+  ],
+  "web.admin.settings.playback.visualizerPacks.removeDescription": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EScreens that chose it draw another style.\u202C"
+    }
+  ],
+  "web.admin.settings.playback.visualizerPacks.removeLabel": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERemove \u202C"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
+  "web.admin.settings.playback.visualizerPacks.removeTitle": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERemove \u202C"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "\u202E?\u202C"
+    }
+  ],
+  "web.admin.settings.playback.visualizerPacks.tooLarge": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThe file is larger than \u202C"
+    },
+    {
+      "type": 1,
+      "value": "megabytes"
+    },
+    {
+      "type": 0,
+      "value": "\u202E MB.\u202C"
+    }
+  ],
+  "web.admin.settings.playback.visualizerPacks.upload": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EUpload pack\u202C"
     }
   ],
   "web.admin.settings.playback.watch.group": [

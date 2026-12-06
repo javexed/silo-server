@@ -30,6 +30,7 @@ import { useT } from "@/i18n";
 import { FieldGroup } from "./FieldGroup";
 import { MarkerSettingsGroup } from "./MarkerSettingsGroup";
 import { PausedPlaybackGroup } from "./PausedPlaybackGroup";
+import { VisualizerPacksGroup } from "./VisualizerPacksGroup";
 import { TrickplayNodeCapacityField } from "./TrickplayNodeCapacityField";
 import { DEFAULT_FFMPEG_PATH, DEFAULT_TRANSCODE_DIR } from "./settingsPathDefaults";
 import {
@@ -646,6 +647,8 @@ export default function PlaybackSettings() {
         </FieldGroup>
 
         <MarkerSettingsGroup form={form} restartKeys={restartKeys} />
+
+        <VisualizerPacksGroup />
       </div>
 
       <SaveBar

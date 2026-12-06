@@ -1,0 +1,43 @@
+// @vitest-environment node
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+// The pack author's preview builds a pack's document with a script of its
+// own (internal/visualizerpacks/sdk/assemble.mjs), and the server with Go
+// (document.go). Both are held to the same files: the Go test
+// TestTemplateGolden writes and checks them, and this one checks the script.
+const SDK = path.resolve(__dirname, "../../../../internal/visualizerpacks/sdk");
+
+interface Assembler {
+  FRAME_CSP: string;
+  readPackFolder(folder: string): Record<string, Buffer>;
+  assemble(files: Record<string, Buffer>): { manifest: { id: string }; document: string };
+}
+
+describe("the pack preview's document", () => {
+  const load = () =>
+    import(/* @vite-ignore */ path.join(SDK, "assemble.mjs")) as Promise<Assembler>;
+
+  it.each([
+    ["template", "my-pack"],
+    ["testdata/tricky", "tricky"],
+  ])("of %s is the server's, byte for byte", async (folder, id) => {
+    const { assemble, readPackFolder } = await load();
+    const built = assemble(readPackFolder(path.join(SDK, folder)));
+    expect(built.manifest.id).toBe(id);
+    expect(built.document).toBe(
+      readFileSync(path.join(SDK, "testdata", `${id}.frame.html`), "utf8"),
+    );
+  });
+
+  it("is sent with the server's policy", async () => {
+    const { FRAME_CSP } = await load();
+    const source = readFileSync(path.join(SDK, "..", "document.go"), "utf8");
+    const block = source.slice(
+      source.indexOf("const FrameContentSecurityPolicy"),
+      source.indexOf("// HelperName"),
+    );
+    expect(FRAME_CSP).toBe([...block.matchAll(/"([^"]*)"/g)].map((part) => part[1]).join(""));
+  });
+});

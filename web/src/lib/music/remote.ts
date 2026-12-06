@@ -62,6 +62,10 @@ export interface MusicScreenState {
    * a screen that cannot draw the sound, or has no styles to choose from.
    */
   visualizerStyle: string | null;
+  /** What the screen calls that style when it is a visualizer pack's: the pack's own name. */
+  visualizerStyleName: string | null;
+  /** The scene of the visualizer pack on the screen, when the pack has scenes to go through. */
+  packScene: string | null;
   visualizer: boolean;
   /** Whether the screen's ambient view sets the line being sung over its picture; null from a screen that does not say. */
   lyricsOverlay: boolean | null;
@@ -120,6 +124,8 @@ export type MusicScreenCommand =
    * for good, and the next one; the hidden ones shown again.
    */
   | { name: "milkdrop_next" | "milkdrop_hide" | "milkdrop_unhide_all" }
+  /** The next scene of the visualizer pack on the screen. */
+  | { name: "pack_scene_next" }
   | { name: "seek"; position: number }
   | { name: "volume"; volume: number; muted?: boolean }
   | { name: "jump" | "remove"; position: number }
@@ -229,6 +235,12 @@ function readState(data: Record<string, unknown>, before: MusicScreenState | nul
       typeof data.visualizer_style === "string" && data.visualizer_style
         ? data.visualizer_style
         : null,
+    visualizerStyleName:
+      typeof data.visualizer_style_name === "string" && data.visualizer_style_name
+        ? data.visualizer_style_name.slice(0, 40)
+        : null,
+    packScene:
+      typeof data.pack_scene === "string" && data.pack_scene ? data.pack_scene.slice(0, 80) : null,
     visualizer: data.visualizer === true,
     lyricsOverlay: typeof data.lyrics_overlay === "boolean" ? data.lyrics_overlay : null,
     milkdropScene:

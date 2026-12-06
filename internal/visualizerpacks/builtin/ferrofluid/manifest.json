@@ -1,0 +1,16 @@
+{
+  "format": "silo-vis/1",
+  "id": "ferrofluid",
+  "name": "Ferrofluid",
+  "version": "1.0.0",
+  "author": "Silo",
+  "license": "AGPL-3.0-only",
+  "description": "A dish of black magnetic liquid in a dark studio: the spectrum raises its spikes, and the cover stands behind it.",
+  "entry": "index.html",
+  "needs": ["webgl2"],
+  "tier": "full",
+  "covers_view": true,
+  "frame_rate": 60,
+  "quality_levels": 3,
+  "audio": { "stereo": true }
+}

@@ -1,0 +1,17 @@
+{
+  "format": "silo-vis/1",
+  "id": "my-pack",
+  "name": "My pack",
+  "version": "0.1.0",
+  "author": "Your name",
+  "license": "MIT",
+  "description": "A ring that follows the low end, in the cover's colours.",
+  "entry": "index.html",
+  "needs": ["2d"],
+  "tier": "light",
+  "covers_view": true,
+  "frame_rate": 60,
+  "settings": [
+    { "key": "rays", "type": "number", "label": "Rays", "default": 96, "min": 24, "max": 192, "step": 24 }
+  ]
+}

@@ -2,11 +2,17 @@ import { useSyncExternalStore } from "react";
 
 import type { MessageKey } from "@/i18n";
 import { storage } from "@/utils/storage";
+import { isVisualizerPackStyle, packOfStyle, type VisualizerPackStyle } from "./visualizerPacks";
 
 // How this browser's television page behaves: kept here, since a television
 // is a place, not a profile.
 
-/** The ways the ambient view draws the sound, in the order the Style button goes through them. */
+/**
+ * The ways the ambient view draws the sound that the app has names for, in
+ * the order the Style button goes through them. Bars is a visualizer pack
+ * now (visualizerPacks.ts) and keeps its name here; the packs that were never
+ * part of the app come after these, as `pack:` and the pack's id.
+ */
 export const MUSIC_TV_VISUALIZER_STYLES = [
   "bars",
   "ring",
@@ -24,9 +30,10 @@ export const MUSIC_TV_VISUALIZER_STYLES = [
   // The wild presets: the Milkdrop there was before there were two, under the name kept then.
   "milkdrop",
 ] as const;
-export type MusicTvVisualizerStyle = (typeof MUSIC_TV_VISUALIZER_STYLES)[number];
+export type MusicTvNamedStyle = (typeof MUSIC_TV_VISUALIZER_STYLES)[number];
+export type MusicTvVisualizerStyle = MusicTvNamedStyle | VisualizerPackStyle;
 
-export const MUSIC_TV_VISUALIZER_STYLE_LABELS: Record<MusicTvVisualizerStyle, MessageKey> = {
+export const MUSIC_TV_VISUALIZER_STYLE_LABELS: Record<MusicTvNamedStyle, MessageKey> = {
   bars: "web.music.tv.visualizerStyle.bars",
   ring: "web.music.tv.visualizerStyle.ring",
   waveform: "web.music.tv.visualizerStyle.waveform",
@@ -41,21 +48,48 @@ export const MUSIC_TV_VISUALIZER_STYLE_LABELS: Record<MusicTvVisualizerStyle, Me
   milkdrop: "web.music.tv.visualizerStyle.milkdropWild",
 };
 
-export function isMusicTvVisualizerStyle(value: unknown): value is MusicTvVisualizerStyle {
-  return MUSIC_TV_VISUALIZER_STYLES.includes(value as MusicTvVisualizerStyle);
+/**
+ * What a style is called: the app's word for one of its own, and for a
+ * pack's the name the pack gives itself, which is `packName` where that is
+ * known from elsewhere (a screen's report) and the listed pack's otherwise.
+ * Null for a style nobody here has a name for.
+ */
+export function musicTvVisualizerStyleName(
+  style: string,
+  t: (key: MessageKey) => string,
+  packName?: string | null,
+): string | null {
+  if (isMusicTvNamedStyle(style)) return t(MUSIC_TV_VISUALIZER_STYLE_LABELS[style]);
+  return packName || packOfStyle(style)?.name || null;
 }
 
-/** The style after `style` among `available`, which is in the order above; around at the end. */
+/** Whether the app has a name of its own for a style. */
+export function isMusicTvNamedStyle(value: unknown): value is MusicTvNamedStyle {
+  return MUSIC_TV_VISUALIZER_STYLES.includes(value as MusicTvNamedStyle);
+}
+
+/** A style the app names, or a pack's: whether that pack is there is another question. */
+export function isMusicTvVisualizerStyle(value: unknown): value is MusicTvVisualizerStyle {
+  return isMusicTvNamedStyle(value) || isVisualizerPackStyle(value);
+}
+
+/**
+ * The style after `style` among `available`, which is in the order above
+ * with the packs' styles after it; around at the end. A style that is in
+ * neither, as a removed pack's, is followed by the first.
+ */
 export function nextMusicTvVisualizerStyle(
   style: MusicTvVisualizerStyle,
   available: readonly MusicTvVisualizerStyle[] = MUSIC_TV_VISUALIZER_STYLES,
 ): MusicTvVisualizerStyle {
   if (available.length === 0) return style;
-  const from = MUSIC_TV_VISUALIZER_STYLES.indexOf(style);
-  return (
-    available.find((candidate) => MUSIC_TV_VISUALIZER_STYLES.indexOf(candidate) > from) ??
-    available[0]!
-  );
+  const order: readonly MusicTvVisualizerStyle[] = [
+    ...MUSIC_TV_VISUALIZER_STYLES,
+    ...available.filter((candidate) => !isMusicTvNamedStyle(candidate)),
+  ];
+  const from = order.indexOf(style);
+  if (from < 0) return available[0]!;
+  return available.find((candidate) => order.indexOf(candidate) > from) ?? available[0]!;
 }
 
 /**

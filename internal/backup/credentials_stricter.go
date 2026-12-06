@@ -107,6 +107,9 @@ var stricterFlags = func() []stricterFlag {
 			describeAbsent: `format('plugin %s restored off: removed after the backup', t.plugin_id)`},
 		{table: "plugin_task_bindings", column: columnEnabled, stricter: false, key: `t.plugin_installation_id::text || ':' || t.capability_id`, scope: everyRow,
 			describe: `format('plugin task %s kept off', t.capability_id)`},
+		// Visualizer packs are code others wrote that televisions run: one an
+		// admin turned off stays off, and one removed since comes back off.
+		flag("music_visualizer_packs", columnEnabled, false, "visualizer pack"),
 		// A plugin catalog an admin turned off stays off, and one removed
 		// since comes back off, so nothing installs or updates from it.
 		// A library an admin turned off since stays hidden, and one deleted

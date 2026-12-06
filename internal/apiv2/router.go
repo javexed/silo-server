@@ -481,6 +481,7 @@ type Dependencies struct {
 	PolicyCapability        PolicyCapabilityService
 	Branding                BrandingService
 	OverlayImages           OverlayImageService
+	MusicVisualizerPacks    MusicVisualizerPackService
 	ArtworkStore            blobstore.Store
 	ArtworkBackend          string
 	ArtworkSigner           *artworkurl.Signer

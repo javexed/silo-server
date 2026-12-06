@@ -1,6 +1,7 @@
 import { rgbCss, type Rgb } from "./coverColors";
 
-// The canvas styles of the visualizer. Each is a painter: a function that
+// The canvas styles of the visualizer that the app draws itself (Bars is a
+// visualizer pack now: internal/visualizerpacks/builtin/bars). Each is a painter: a function that
 // draws one frame from what the analyser heard. They are written for a
 // television's small processor: a canvas of a quarter of the screen's pixels
 // that the browser stretches, a few dozen shapes a frame, and glow made of
@@ -24,14 +25,13 @@ export interface VisualizerFrame {
 }
 export type VisualizerPainter = (frame: VisualizerFrame) => void;
 
-export type CanvasVisualizerStyle = "bars" | "ring" | "waveform" | "particles";
+export type CanvasVisualizerStyle = "ring" | "waveform" | "particles";
 
 /** The canvas each style draws on: its pixels, and the class that places it. */
 export const VISUALIZER_CANVASES: Record<
   CanvasVisualizerStyle,
   { width: number; height: number; className: string }
 > = {
-  bars: { width: 960, height: 270, className: "tv-visualizer" },
   ring: { width: 540, height: 540, className: "tv-visualizer tv-visualizer-ring" },
   waveform: { width: 960, height: 540, className: "tv-visualizer tv-visualizer-full" },
   particles: { width: 960, height: 540, className: "tv-visualizer tv-visualizer-full" },
@@ -64,24 +64,6 @@ function colorAround(colors: readonly Rgb[], at: number): Rgb {
     Math.round(from[1] + (to[1] - from[1]) * mix),
     Math.round(from[2] + (to[2] - from[2]) * mix),
   ];
-}
-
-const BARS = 48;
-
-/** White bars along the bottom. */
-function barsPainter(): VisualizerPainter {
-  const heights = new Float32Array(BARS);
-  return ({ draw, width, height, levels }) => {
-    draw.clearRect(0, 0, width, height);
-    bands(levels, BARS, heights);
-    const slot = width / BARS;
-    draw.fillStyle = "rgba(255, 255, 255, 0.82)";
-    for (let bar = 0; bar < BARS; bar++) {
-      const level = heights[bar]!;
-      const barHeight = Math.max(2, level * level * height);
-      draw.fillRect(bar * slot + slot * 0.18, height - barHeight, slot * 0.64, barHeight);
-    }
-  };
 }
 
 /** The bands of half the ring; the other half mirrors them. */
@@ -262,8 +244,6 @@ function particlesPainter(): VisualizerPainter {
 
 export function createVisualizerPainter(style: CanvasVisualizerStyle): VisualizerPainter {
   switch (style) {
-    case "bars":
-      return barsPainter();
     case "ring":
       return ringPainter();
     case "waveform":

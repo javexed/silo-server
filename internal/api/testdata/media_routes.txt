@@ -347,6 +347,10 @@ GET /api/v2/admin/markers/providers	non-media
 PUT /api/v2/admin/markers/providers/{provider}	non-media
 POST /api/v2/admin/markers/providers/{provider}/validate	non-media
 GET /api/v2/admin/metadata/items	non-media
+GET /api/v2/admin/music-visualizer-packs	non-media
+POST /api/v2/admin/music-visualizer-packs	non-media
+DELETE /api/v2/admin/music-visualizer-packs/{pack_id}	non-media
+PATCH /api/v2/admin/music-visualizer-packs/{pack_id}	non-media
 POST /api/v2/admin/network-access/{provider}/connect	non-media
 POST /api/v2/admin/network-access/{provider}/disconnect	non-media
 GET /api/v2/admin/network-access/{provider}/status	non-media
@@ -719,6 +723,9 @@ POST /api/v2/catalog/music-radio	non-media
 POST /api/v2/catalog/music-remote/messages	non-media
 GET /api/v2/catalog/music-tracks	non-media
 GET /api/v2/catalog/music-tracks/{track_id}/lyrics	non-media
+GET /api/v2/catalog/music-visualizer-packs	non-media
+GET /api/v2/catalog/music-visualizer-packs/{pack_id}/frame	non-media
+HEAD /api/v2/catalog/music-visualizer-packs/{pack_id}/frame	non-media
 GET /api/v2/catalog/people	non-media
 GET /api/v2/catalog/people/{id}	non-media
 POST /api/v2/catalog/people/{id}/refresh	non-media
@@ -1555,6 +1562,10 @@ GET /api/v2/admin/markers/providers	non-media
 PUT /api/v2/admin/markers/providers/{provider}	non-media
 POST /api/v2/admin/markers/providers/{provider}/validate	non-media
 GET /api/v2/admin/metadata/items	non-media
+GET /api/v2/admin/music-visualizer-packs	non-media
+POST /api/v2/admin/music-visualizer-packs	non-media
+DELETE /api/v2/admin/music-visualizer-packs/{pack_id}	non-media
+PATCH /api/v2/admin/music-visualizer-packs/{pack_id}	non-media
 POST /api/v2/admin/network-access/{provider}/connect	non-media
 POST /api/v2/admin/network-access/{provider}/disconnect	non-media
 GET /api/v2/admin/network-access/{provider}/status	non-media
@@ -1927,6 +1938,9 @@ POST /api/v2/catalog/music-radio	non-media
 POST /api/v2/catalog/music-remote/messages	non-media
 GET /api/v2/catalog/music-tracks	non-media
 GET /api/v2/catalog/music-tracks/{track_id}/lyrics	non-media
+GET /api/v2/catalog/music-visualizer-packs	non-media
+GET /api/v2/catalog/music-visualizer-packs/{pack_id}/frame	non-media
+HEAD /api/v2/catalog/music-visualizer-packs/{pack_id}/frame	non-media
 GET /api/v2/catalog/people	non-media
 GET /api/v2/catalog/people/{id}	non-media
 POST /api/v2/catalog/people/{id}/refresh	non-media

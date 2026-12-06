@@ -113,6 +113,7 @@ import (
 	"github.com/Silo-Server/silo-server/internal/usercollections"
 	"github.com/Silo-Server/silo-server/internal/userstore"
 	"github.com/Silo-Server/silo-server/internal/userstore/pgstore"
+	"github.com/Silo-Server/silo-server/internal/visualizerpacks"
 	"github.com/Silo-Server/silo-server/internal/watchlist"
 	"github.com/Silo-Server/silo-server/internal/watchstate"
 	"github.com/Silo-Server/silo-server/internal/watchsync"
@@ -183,6 +184,7 @@ type Dependencies struct {
 	S3Private         *s3client.Client              // private internal bucket client (may be nil)
 	BrandingService   *branding.Service             // white-label branding (nil when DB unavailable)
 	OverlayImages     *overlays.ImageLibrary        // card overlay image library (nil when DB unavailable)
+	VisualizerPacks   *visualizerpacks.Library      // music television visualizer packs (nil when DB unavailable)
 	EmailBrand        *mail.BrandLoader             // server branding for outgoing email (nil sends Silo's default)
 	FolderRepo        *catalog.FolderRepository     // media folder repository (may be nil)
 	FileRepo          *scanner.FileRepository       // media file repository (may be nil)
@@ -2928,6 +2930,9 @@ func newChiRouter(deps Dependencies) chi.Router {
 	}
 	if deps.OverlayImages != nil {
 		v2deps.OverlayImages = deps.OverlayImages
+	}
+	if deps.VisualizerPacks != nil {
+		v2deps.MusicVisualizerPacks = deps.VisualizerPacks
 	}
 
 	if inviteCodeRepo != nil {

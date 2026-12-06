@@ -1,0 +1,13 @@
+{
+  "format": "silo-vis/1",
+  "id": "bars",
+  "name": "Bars",
+  "version": "1.0.0",
+  "author": "Silo",
+  "license": "AGPL-3.0-only",
+  "description": "The spectrum as white bars along the bottom of the screen.",
+  "entry": "index.html",
+  "needs": ["2d"],
+  "tier": "light",
+  "frame_rate": 30
+}

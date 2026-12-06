@@ -75004,6 +75004,24 @@
       "value": "⟦Ƒåîļéđ ţö ûþđåţé šéţţîñĝ~~~~~~~~~~⟧"
     }
   ],
+  "web.admin.settings.hooks.visualizerPacks.removeFailed": [
+    {
+      "type": 0,
+      "value": "⟦Ƒåîļéđ ţö ŕéɱöṽé þåçķ~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.hooks.visualizerPacks.updateFailed": [
+    {
+      "type": 0,
+      "value": "⟦Ƒåîļéđ ţö çĥåñĝé þåçķ~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.hooks.visualizerPacks.uploadFailed": [
+    {
+      "type": 0,
+      "value": "⟦Ƒåîļéđ ţö ûþļöåđ þåçķ~~~~~~~~~⟧"
+    }
+  ],
   "web.admin.settings.invitations.capabilitiesFailed": [
     {
       "type": 0,
@@ -81456,6 +81474,98 @@
     {
       "type": 0,
       "value": "⟦šéçöñđš~~~⟧"
+    }
+  ],
+  "web.admin.settings.playback.visualizerPacks.builtin": [
+    {
+      "type": 0,
+      "value": "⟦Ɓûîļţ îñ~~~~⟧"
+    }
+  ],
+  "web.admin.settings.playback.visualizerPacks.enable": [
+    {
+      "type": 0,
+      "value": "⟦Éñåƀļé "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "~~~⟧"
+    }
+  ],
+  "web.admin.settings.playback.visualizerPacks.fileLabel": [
+    {
+      "type": 0,
+      "value": "⟦Þåçķ ƒîļé (.žîþ)~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.playback.visualizerPacks.group": [
+    {
+      "type": 0,
+      "value": "⟦Ṽîšûåļîžéŕ þåçķš~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.playback.visualizerPacks.remove": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéɱöṽé~~~⟧"
+    }
+  ],
+  "web.admin.settings.playback.visualizerPacks.removeDescription": [
+    {
+      "type": 0,
+      "value": "⟦Šçŕééñš ţĥåţ çĥöšé îţ đŕåŵ åñöţĥéŕ šţýļé.~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.playback.visualizerPacks.removeLabel": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéɱöṽé "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "~~~⟧"
+    }
+  ],
+  "web.admin.settings.playback.visualizerPacks.removeTitle": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéɱöṽé "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "?~~~~⟧"
+    }
+  ],
+  "web.admin.settings.playback.visualizerPacks.tooLarge": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥé ƒîļé îš ļåŕĝéŕ ţĥåñ "
+    },
+    {
+      "type": 1,
+      "value": "megabytes"
+    },
+    {
+      "type": 0,
+      "value": " ṀƁ.~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.playback.visualizerPacks.upload": [
+    {
+      "type": 0,
+      "value": "⟦Ûþļöåđ þåçķ~~~~~⟧"
     }
   ],
   "web.admin.settings.playback.watch.group": [

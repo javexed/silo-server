@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router"
 
 import MusicRemoteBridge from "@/components/music/MusicRemoteBridge";
 import { RouteLoading } from "@/components/RouteLoading";
+import { useVisualizerPackList } from "@/hooks/queries/musicVisualizerPacks";
 import { useCurrentProfile } from "@/hooks/useCurrentProfile";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useT } from "@/i18n";
@@ -157,6 +158,8 @@ export default function MusicTv() {
   const settings = useMusicTvSettings();
   const name =
     settings.name || guessMusicTvName(navigator.userAgent) || t("web.music.tv.defaultName");
+  // Which visualizer packs the server has: asked once the profile is known.
+  useVisualizerPackList(Boolean(profile));
   const { ready } = useMusicScreen(name);
   const pointerResting = usePointerRest();
   useAwakeWhile(Boolean(music?.playing));

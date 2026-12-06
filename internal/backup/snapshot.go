@@ -11,6 +11,7 @@ import (
 	"github.com/Silo-Server/silo-server/internal/metadata"
 	"github.com/Silo-Server/silo-server/internal/overlays"
 	"github.com/Silo-Server/silo-server/internal/subtitles"
+	"github.com/Silo-Server/silo-server/internal/visualizerpacks"
 )
 
 // Store names inside blobs.tar. Avatars live in the operational store; every
@@ -214,6 +215,9 @@ func referencedBlobs(ctx context.Context, q queryer, includeSubtitles bool) ([]b
 		// An uploaded card overlay image is its row: the ref names the object.
 		query{table: "overlay_images", source: "overlay image", store: storeAssets,
 			sql: `SELECT ` + quoteLiteral(overlays.ImageKeyPrefix) + ` || ref FROM public.overlay_images WHERE ref <> ''`},
+		// An uploaded visualizer pack is its row: the hash names the zip.
+		query{table: "music_visualizer_packs", source: "visualizer pack", store: storeAssets,
+			sql: `SELECT ` + quoteLiteral(visualizerpacks.KeyPrefix) + ` || sha256 || '.zip' FROM public.music_visualizer_packs WHERE sha256 <> ''`},
 		// An uploaded avatar is "upload:<key>"; presets and URLs are not blobs.
 		query{table: "user_profiles", source: "profile avatar", store: storeOperational, ladder: true,
 			sql: `SELECT DISTINCT substr(avatar, 8) FROM public.user_profiles WHERE avatar LIKE 'upload:%' AND avatar NOT LIKE 'upload:%://%' AND length(avatar) > 7`},

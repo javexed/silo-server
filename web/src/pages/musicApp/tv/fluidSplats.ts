@@ -203,24 +203,5 @@ export function fluidGlow(): (dt: number, beat: boolean, bass: number) => number
   };
 }
 
-/** The analyser's level below which a part of the sound counts as silent, by where the part starts. */
-const BAND_FLOOR = 0.3;
-
-/**
- * How loud the sound is between two frequencies, 0 to 1, from an analyser's
- * bytes: their mean, spread out again as the low end's is (bassLevel).
- */
-export function bandLevel(
-  levels: Uint8Array,
-  sampleRate: number,
-  fromHz: number,
-  toHz: number,
-): number {
-  const binHz = sampleRate / (levels.length * 2);
-  const from = Math.min(levels.length - 1, Math.max(1, Math.floor(fromHz / binHz)));
-  const to = Math.min(levels.length, Math.max(from + 1, Math.ceil(toHz / binHz)));
-  let sum = 0;
-  for (let bin = from; bin < to; bin++) sum += levels[bin]!;
-  const level = sum / (to - from) / 255;
-  return Math.pow(Math.max(0, level - BAND_FLOOR) / (1 - BAND_FLOOR), 1.6);
-}
+// How loud a part of the sound is: kept with the tap, for whoever listens.
+export { bandLevel } from "./visualizerTap";

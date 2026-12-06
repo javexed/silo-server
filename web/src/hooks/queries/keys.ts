@@ -101,6 +101,7 @@ export const catalogKeys = {
     ["catalog", "musicPlays", "radioArtists", libraryId] as const,
   musicGenres: (libraryId: number) => ["catalog", "musicGenres", libraryId] as const,
   musicLyrics: (trackId: string) => ["catalog", "musicLyrics", trackId] as const,
+  musicVisualizerPacks: () => ["catalog", "musicVisualizerPacks"] as const,
   musicTrackSearch: (search: string) => ["catalog", "musicTracks", "search", search] as const,
   itemEpisodes: (id: string, libraryId?: number) =>
     ["catalog", "items", id, "episodes", libraryId ?? "default"] as const,
@@ -420,6 +421,7 @@ export const themeKeys = {
 };
 
 export const adminKeys = {
+  musicVisualizerPacks: () => ["admin", "musicVisualizerPacks"] as const,
   users: () => ["admin", "users"] as const,
   // Outside users(): saving an account does not change the server defaults.
   policyDefaults: () => ["admin", "policyDefaults"] as const,

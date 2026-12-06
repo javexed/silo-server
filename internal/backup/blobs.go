@@ -13,6 +13,7 @@ import (
 	"github.com/Silo-Server/silo-server/internal/artworkkey"
 	"github.com/Silo-Server/silo-server/internal/blobstore"
 	"github.com/Silo-Server/silo-server/internal/overlays"
+	"github.com/Silo-Server/silo-server/internal/visualizerpacks"
 )
 
 // blobStores are the stores a backup reads blobs from and a restore writes
@@ -28,6 +29,7 @@ var blobNamespaces = map[string][]string{
 		artworkkey.LocalPrefix, // uploaded item artwork is cached as library artwork
 		"collection-images/", "user-collection-images/", "library-posters/", "branding/", "subtitles/",
 		overlays.ImageKeyPrefix,
+		visualizerpacks.KeyPrefix,
 	},
 	storeOperational: {"profile-avatars/"},
 }

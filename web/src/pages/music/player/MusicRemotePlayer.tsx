@@ -164,6 +164,7 @@ export default function MusicRemotePlayer({ screen }: { screen: MusicScreen }) {
             state.visualizerStyle
               ? {
                   style: state.visualizerStyle,
+                  name: state.visualizerStyleName,
                   on: state.visualizer,
                   onNextStyle: () => send({ name: "visualizer_style" }),
                 }
@@ -188,7 +189,17 @@ export default function MusicRemotePlayer({ screen }: { screen: MusicScreen }) {
                   onHide: () => send({ name: "milkdrop_hide" }),
                   onShowHidden: () => send({ name: "milkdrop_unhide_all" }),
                 }
-              : undefined
+              : state.visualizer && state.packScene !== null
+                ? {
+                    // A visualizer pack's scenes: the next one, and no hiding.
+                    showing: true,
+                    canHide: false,
+                    hidden: 0,
+                    onNext: () => send({ name: "pack_scene_next" }),
+                    onHide: () => {},
+                    onShowHidden: () => {},
+                  }
+                : undefined
           }
           lyrics={
             lyrics && lyrics.lines.length > 0 ? (

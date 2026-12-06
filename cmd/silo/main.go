@@ -157,6 +157,7 @@ import (
 	"github.com/Silo-Server/silo-server/internal/userdb"
 	"github.com/Silo-Server/silo-server/internal/userstore"
 	"github.com/Silo-Server/silo-server/internal/userstore/pgstore"
+	"github.com/Silo-Server/silo-server/internal/visualizerpacks"
 	"github.com/Silo-Server/silo-server/internal/watchlist"
 	"github.com/Silo-Server/silo-server/internal/watchstate"
 	"github.com/Silo-Server/silo-server/internal/watchsync"
@@ -4313,6 +4314,12 @@ func main() {
 		overlayImageStore = deps.Blobs.Assets
 	}
 	deps.OverlayImages = overlays.NewImageLibrary(deps.DB, overlayImageStore)
+	// Uploaded visualizer packs live there too; the built-in ones need no store.
+	var visualizerPackStore visualizerpacks.Store
+	if deps.Blobs.Assets != nil {
+		visualizerPackStore = deps.Blobs.Assets
+	}
+	deps.VisualizerPacks = visualizerpacks.NewLibrary(deps.DB, visualizerPackStore)
 	var transitionPrivate blobstore.Store
 	if deps.S3Private != nil {
 		transitionPrivate = deps.Blobs.Operational

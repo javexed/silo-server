@@ -133,6 +133,27 @@ every asset response carries `X-Content-Type-Options: nosniff` and a sandboxing
 `Content-Security-Policy` — a directly-navigated SVG cannot run script in the
 viewer's session.
 
+## Music visualizer packs
+
+Administrators upload visualizer packs for the music television: zips of a small
+web page that draws to the music, shown in a sandboxed frame. Format, protocol and
+security model: [music-visualizer-packs.md](architecture/music-visualizer-packs.md).
+
+| Route                                                         | Auth      | Purpose                                                                    |
+| ------------------------------------------------------------- | --------- | -------------------------------------------------------------------------- |
+| `GET /api/v2/admin/music-visualizer-packs`                    | admin     | Every pack, built in and uploaded, with `uploads_available`.               |
+| `POST /api/v2/admin/music-visualizer-packs`                   | admin     | Upload (multipart, field `file`). `201`; the same id replaces the pack.    |
+| `PATCH /api/v2/admin/music-visualizer-packs/{pack_id}`        | admin     | `{ "enabled": bool }`. A disabled pack is kept, not listed and not served. |
+| `DELETE /api/v2/admin/music-visualizer-packs/{pack_id}`       | admin     | Remove the pack and delete its zip. `204`.                                 |
+| `GET /api/v2/catalog/music-visualizer-packs`                  | signed in | The packs a television may draw.                                           |
+| `GET /api/v2/catalog/music-visualizer-packs/{pack_id}/frame`  | public    | The pack as one sandboxed HTML document. Never served in any other form.   |
+
+Failure modes: `422 validation_failed` at `body.file` naming the file and the rule
+it breaks (a path outside the pack, a kind of file a pack may not have, a manifest
+field); `413 payload_too_large` over 8 MiB; `409 conflict` for a pack that ships
+with the server or a library at its 64 packs; `409 capability_not_configured`
+without asset storage.
+
 ## Card overlay images
 
 Administrators upload images that card overlay badges draw: a logo beside a badge's

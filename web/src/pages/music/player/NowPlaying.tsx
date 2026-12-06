@@ -19,7 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import { numberText, useT, type MessageKey } from "@/i18n";
 import { buildItemHref } from "@/lib/mediaNavigation";
 import { trackCoverTitle, type MusicTrack } from "@/lib/music/tracks";
-import { isMusicTvVisualizerStyle, MUSIC_TV_VISUALIZER_STYLE_LABELS } from "@/lib/music/tvSettings";
+import { musicTvVisualizerStyleName } from "@/lib/music/tvSettings";
 import { musicTintStyle } from "@/lib/music/tint";
 import { cn } from "@/lib/utils";
 import { SeekBar } from "@/player/components/SeekBar";
@@ -62,7 +62,13 @@ interface NowPlayingProps {
    * The controlled screen's visualizer, when it has styles to choose from:
    * the style it draws in, whether it draws, and what goes to the next style.
    */
-  visualizer?: { style: string; on: boolean; onNextStyle: () => void };
+  visualizer?: {
+    style: string;
+    /** The name a visualizer pack gives itself, from a screen that draws one. */
+    name?: string | null;
+    on: boolean;
+    onNextStyle: () => void;
+  };
   /** Whether the controlled screen sets the line being sung over its ambient view, and what changes that. */
   lyricsOverlay?: { on: boolean; onToggle: () => void };
   /**
@@ -103,6 +109,10 @@ export function NowPlaying({
   scenes,
 }: NowPlayingProps) {
   const t = useT();
+  // A pack's style is named by the screen that draws it.
+  const styleName = visualizer
+    ? musicTvVisualizerStyleName(visualizer.style, t, visualizer.name)
+    : null;
   const [panel, setPanel] = useState<"queue" | "lyrics">("queue");
   const showLyrics = lyrics != null && panel === "lyrics";
   const resolve = useMusicHref();
@@ -266,10 +276,8 @@ export function NowPlaying({
                 >
                   <AudioLines aria-hidden="true" className="size-5 shrink-0" />
                   {/* A screen with a newer app may draw in a style this one has no name for. */}
-                  {isMusicTvVisualizerStyle(visualizer.style)
-                    ? t("web.music.remote.visualizerStyle", {
-                        style: t(MUSIC_TV_VISUALIZER_STYLE_LABELS[visualizer.style]),
-                      })
+                  {styleName
+                    ? t("web.music.remote.visualizerStyle", { style: styleName })
                     : t("web.music.tv.visualizer")}
                 </button>
               )}

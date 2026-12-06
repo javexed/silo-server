@@ -41,11 +41,12 @@ import { trackAlbumTitle, trackCoverTitle } from "@/lib/music/tracks";
 import {
   MUSIC_TV_GRAPHICS,
   MUSIC_TV_GRAPHICS_LABELS,
-  MUSIC_TV_VISUALIZER_STYLE_LABELS,
+  musicTvVisualizerStyleName,
   nextMusicTvVisualizerStyle,
   setMusicTvSettings,
   useMusicTvSettings,
 } from "@/lib/music/tvSettings";
+import { useListedVisualizerPacks } from "@/lib/music/visualizerPacks";
 import type { MusicPlayerViewProps } from "@/pages/music/player/MusicPlayer";
 import type { MusicQueueSource } from "@/pages/music/player/musicQueue";
 import { MUSIC_SEEK_SECONDS } from "@/pages/music/player/useMusicKeyboardShortcuts";
@@ -53,10 +54,12 @@ import { formatTime } from "@/player/utils/formatTime";
 import { canChooseGraphics, forgetGraphicsRecord, measureGraphicsTier } from "./graphicsTier";
 import { milkdropSceneCommand, useMilkdropScene } from "./milkdropScenes";
 import TvLyricLines from "./TvLyricLines";
+import { TvPackSceneButton, TvPackSceneName } from "./TvPackScenes";
 import { TvArt, TvTrackRow } from "./TvParts";
 import { useTvSlot } from "./tvSlots";
 import TvVisualizer from "./TvVisualizer";
 import {
+  awaitsPackList,
   canVisualizeAudio,
   coversTheView,
   drawnVisualizerStyle,
@@ -538,9 +541,13 @@ function TvAmbient({ track, playback, queue, lyrics, audioRef }: MusicPlayerView
   const styles = useVisualizerStyles();
   // What is drawn: nothing, or the chosen style, or the first one when the
   // chosen one cannot be drawn here. Under reduced motion it is the cover
-  // with its glow, whatever was chosen.
+  // with its glow, whatever was chosen. A pack's style waits for the server
+  // to say which packs there are: nothing is drawn for that moment.
   const style = drawnVisualizerStyle(settings.visualizerStyle, styles);
-  const drawn = !canDraw || !settings.visualizer ? null : reducedMotion ? "pulse" : style;
+  useListedVisualizerPacks();
+  const waiting = !reducedMotion && awaitsPackList(settings.visualizerStyle);
+  const drawn =
+    !canDraw || !settings.visualizer || waiting ? null : reducedMotion ? "pulse" : style;
   // These cover the screen: the collage under them would be drawn for nobody.
   const collage = !coversTheView(drawn);
   // A graphics card that was not measured yet is, the first time a picture
@@ -614,7 +621,14 @@ function TvAmbient({ track, playback, queue, lyrics, audioRef }: MusicPlayerView
             title: trackCoverTitle(track),
             thumbhash: track.posterThumbhash,
             trackKey: track.contentId,
+            track: {
+              title: track.title,
+              artist: track.artist,
+              album: trackAlbumTitle(track),
+              duration: playback.duration,
+            },
           }}
+          lyrics={lyrics}
           reducedMotion={reducedMotion}
         />
       )}
@@ -647,9 +661,11 @@ function TvAmbient({ track, playback, queue, lyrics, audioRef }: MusicPlayerView
         </span>
       </div>
       {isMilkdropStyle(drawn) && <TvSceneName />}
+      {drawn && <TvPackSceneName />}
       {measured && canChooseGraphics() && <TvGraphicsChoice />}
       <div className="tv-ambient-controls">
         {isMilkdropStyle(drawn) && <TvSceneButtons />}
+        {drawn && <TvPackSceneButton />}
         {/* First of the row, which is held at its end: a longer or shorter
             style name moves no other button. */}
         {drawn && !reducedMotion && styles.length > 1 && (
@@ -662,7 +678,7 @@ function TvAmbient({ track, playback, queue, lyrics, audioRef }: MusicPlayerView
           >
             <Palette aria-hidden="true" />
             {t("web.music.tv.visualizerStyleButton", {
-              style: t(MUSIC_TV_VISUALIZER_STYLE_LABELS[style]),
+              style: musicTvVisualizerStyleName(style, t) ?? "",
             })}
           </button>
         )}

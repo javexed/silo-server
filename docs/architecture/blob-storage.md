@@ -36,6 +36,7 @@ root, where the key prefixes each caller already uses keep the namespaces apart:
 | `collection-images/…` | collection artwork |
 | `library-posters/…` | library posters |
 | `overlay-images/…` | card overlay badge images, one `<sha256>.webp` per image the `overlay_images` table lists |
+| `visualizer-packs/…` | uploaded music visualizer packs, one `<sha256>.zip` per pack the `music_visualizer_packs` table lists ([music-visualizer-packs.md](music-visualizer-packs.md)) |
 | `chapter-images/…` | chapter thumbnails: one `{file_id}/{chapter_index}/w{width}.webp` per chapter at `playback.preview_image_width`, the key `thumbnail_path` holds |
 | `markers/…` | intro and credit markers |
 | `trickplay/…` | trickplay sprite sheets |

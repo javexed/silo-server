@@ -69,13 +69,14 @@ The visualizer draws the playing audio in one of nine styles, and where the
 graphics card is good for them in three more, only while the ambient view is
 open. A
 toggle turns it off, and a Style button beside it goes through the styles in
-the order of the table; both choices are kept in the browser (`silo-music-tv-settings`; settings kept before there were styles
+the order of the table, and then through the visualizer packs the server
+has ([music-visualizer-packs.md](music-visualizer-packs.md)); both choices are kept in the browser (`silo-music-tv-settings`; settings kept before there were styles
 draw bars, and `milkdrop`, kept when there was one Milkdrop, is Milkdrop
 Wild).
 
 | Style | What is drawn | How |
 |---|---|---|
-| Bars | 48 white bars along the bottom | 2D canvas, 960×270 |
+| Bars | 48 white bars along the bottom | A visualizer pack that ships with the server (`internal/visualizerpacks/builtin/bars`): a 2D canvas of 960×270 in a sandboxed frame, thirty frames a second |
 | Ring | The spectrum as bars in a circle round the cover, which is round in the middle | 2D canvas, 540×540, over a square in the middle of the view |
 | Waveform | One glowing line that follows the sound, as on an oscilloscope | 2D canvas, 960×540 |
 | Pulse and glow | The cover in the middle swells a little, and a glow behind it brightens with the low end | No canvas: two CSS variables on the cover's box |
@@ -87,6 +88,12 @@ Wild).
 | Lyric video | Aurora, held back, and over it the line being sung, large, its words lighting up as they are sung | Aurora's canvas, and text |
 | Milkdrop Calm | Butterchurn's Milkdrop with presets that move slowly: clouds, liquids, shapes that turn | WebGL 2, 540 lines at most; the screen's own size on the full graphics tier |
 | Milkdrop Wild | The same with the livelier presets | The same picture, 720 lines at most; the screen's own size on the full graphics tier |
+
+Bars was the first style to become a visualizer pack: its picture is the
+same, drawn by a document of its own in a frame that the television sends
+the spectrum to (`TvPack.tsx`). It keeps the style name `bars`. The server
+ships a second pack, Ferrofluid, on the full graphics tier, and an
+administrator can upload more; those are the styles `pack:<id>`.
 
 All of them listen through one tap (`visualizerTap.ts`):
 `HTMLMediaElement.captureStream()` into a gain node that an `AnalyserNode`,
@@ -517,7 +524,7 @@ protocol 1):
 |---|---|---|
 | `discover` | a remote | none. Screens answer `hello` |
 | `hello` | a screen | `protocol`, `name`, `ready`, and everything `state` has, with `queue` |
-| `state` | a screen | `playing`, `position`, `duration`, `volume`, `muted`, `autoplay`, `track_id`, `queue_rev`, `lyrics_overlay`, `visualizer_style`, `visualizer` and `milkdrop_hidden` where the screen has styles to choose from, `milkdrop_scene` and `milkdrop_can_hide` while its ambient view shows Milkdrop, and `queue` when it changed |
+| `state` | a screen | `playing`, `position`, `duration`, `volume`, `muted`, `autoplay`, `track_id`, `queue_rev`, `lyrics_overlay`, `visualizer_style`, `visualizer_style_name` for a pack's style, `pack_scene` while a pack shows a scene it can go on from, `visualizer` and `milkdrop_hidden` where the screen has styles to choose from, `milkdrop_scene` and `milkdrop_can_hide` while its ambient view shows Milkdrop, and `queue` when it changed |
 | `command` | a remote | `name` and its arguments |
 | `bye` | a screen | none |
 
@@ -539,12 +546,14 @@ Commands: `play` (`track_ids`, `start_index`, `shuffle`, `source`, and
 `href`, `track_id`, `library_id`), `toggle`, `resume`, `pause`, `next`,
 `previous`, `seek`, `volume`, `jump`, `remove`, `shuffle`, `repeat`,
 `autoplay`, `stop`, `visualizer_style`, `lyrics_overlay` (`on`),
-`milkdrop_next`, `milkdrop_hide`, `milkdrop_unhide_all`. A screen
+`milkdrop_next`, `milkdrop_hide`, `milkdrop_unhide_all`, `pack_scene_next`. A screen
 carries a command out with the same controls its own buttons use.
 
 `visualizer_style` in a report is the style the screen's ambient view draws
 in (`bars`, `ring`, `waveform`, `pulse`, `particles`, `aurora`, `fluid`,
-`lyric_video`, `milkdrop_calm`, `milkdrop`), and
+`lyric_video`, `milkdrop_calm`, `milkdrop`, or `pack:<id>` for a visualizer
+pack, whose own name is then in `visualizer_style_name` for the remote to
+show), and
 `visualizer` whether it draws. The command of that name goes to the screen's
 next style, or turns a visualizer that is off on as it is. A remote shows the
 button for it, with the style's name, in its now-playing view while it
@@ -558,7 +567,8 @@ while the screen's ambient view shows Milkdrop; `milkdrop_can_hide` whether
 that scene can be hidden, and `milkdrop_hidden` how many are. The commands
 `milkdrop_next` and `milkdrop_hide` do what the screen's Next scene and Hide
 scene do, and nothing without a scene on the screen; `milkdrop_unhide_all`
-shows the hidden ones again. A remote has Next scene while a scene is
+shows the hidden ones again. `pack_scene` is the scene of a visualizer pack
+that has scenes, and `pack_scene_next` asks the pack for its next. A remote has Next scene while a scene is
 reported, Hide scene while it can be hidden, and Show hidden scenes (N)
 while the screen's style is a Milkdrop one and N is not zero. All of these are
 additions to protocol 1: a screen that does not know a command ignores it,

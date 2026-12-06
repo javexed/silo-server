@@ -157,6 +157,8 @@ describe("a screen's place in its track", () => {
     autoplay: true,
     trackId: "a",
     visualizerStyle: null,
+    visualizerStyleName: null,
+    packScene: null,
     visualizer: false,
     lyricsOverlay: null,
     milkdropScene: null,

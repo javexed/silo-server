@@ -44,6 +44,12 @@ var Branding *branding.Service
 // type for bytes a user, a library or a remote host supplied. Plugin routes
 // choose their own response types and are trusted as the plugin is.
 //
+// Music visualizer packs are scripts an administrator uploads, and keep to
+// this: a pack is answered only as one text/html document, never as a
+// script, and that document carries a policy of its own whose sandbox
+// directive puts it outside this origin however it is opened
+// (docs/architecture/music-visualizer-packs.md).
+//
 // Allowances beyond 'self' exist for concrete app needs:
 //   - script-src 'wasm-unsafe-eval': JASSUB (libass) subtitle rendering and
 //     node-unrar-js CBR extraction compile WebAssembly.

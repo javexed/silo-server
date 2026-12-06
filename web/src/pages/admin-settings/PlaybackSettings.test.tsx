@@ -51,6 +51,7 @@ vi.mock("@/hooks/queries/admin/trickplay", () => ({
 }));
 vi.mock("@/hooks/useRestartKeys", () => ({ useRestartKeys: () => ({ has: () => false }) }));
 vi.mock("./MarkerTasksCard", () => ({ MarkerTasksCard: () => null }));
+vi.mock("./VisualizerPacksGroup", () => ({ VisualizerPacksGroup: () => null }));
 
 const page = (
   <MemoryRouter>

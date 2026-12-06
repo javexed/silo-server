@@ -247,6 +247,7 @@ Blob keys come from the snapshot's references, never from listing the store:
 | Library posters (`media_folders.poster_path`) | assets |
 | Branding assets (`branding.*_ref` settings, `branding.AssetObjectKey`) | assets |
 | Card overlay images (`overlay_images.ref` under `overlays.ImageKeyPrefix`) | assets |
+| Music visualizer packs (`music_visualizer_packs.sha256` under `visualizerpacks.KeyPrefix`) | assets |
 | Uploaded profile avatars (`user_profiles.avatar` starting `upload:`) | operational |
 | Uploaded subtitles (`downloaded_subtitles.s3_key` with provider `upload`), always: they cannot be fetched again | assets |
 | Downloaded subtitles (`downloaded_subtitles.s3_key` from a provider), unless `backup.include_subtitles` is off | assets |
@@ -265,7 +266,7 @@ referenced key itself is required.
 A backup carries only keys in these namespaces: `local/` (uploaded item
 artwork is cached as library artwork), `collection-images/`,
 `user-collection-images/`, `library-posters/`, `branding/`, `subtitles/`,
-and `overlay-images/` in the assets store, and `profile-avatars/` in the operational store. A
+`overlay-images/` and `visualizer-packs/` in the assets store, and `profile-avatars/` in the operational store. A
 reference outside them (provider artwork a collection borrows, for example)
 can be fetched again and is not copied. Nothing under `backups/` is ever a
 blob a backup carries.

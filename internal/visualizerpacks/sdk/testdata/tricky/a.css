@@ -1,0 +1,1 @@
+body::after { content: "</style></STYLE><script>alert(2)</script>"; }

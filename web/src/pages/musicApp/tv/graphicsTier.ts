@@ -185,7 +185,7 @@ const SLOW_SHARE = 0.8;
 /** After a gap this long the picture was paused or hidden: the watch starts over. */
 const WATCH_GAP_MS = 1000;
 /** Late frames are the card's doing when one of them took this long to draw. */
-const LATE_FRAME_COST_MS = 12;
+export const LATE_FRAME_COST_MS = 12;
 
 /**
  * Watches when frames come: true once they have come late for `watchMs` on

@@ -409,6 +409,17 @@
     height: 100%;
     opacity: 1;
   }
+  /* A visualizer pack: a frame over the whole view. A pack that paints only
+     part of it, as Bars does, lets the collage show through, which a frame
+     does only while its document and this element agree on a colour scheme. */
+  .tv-pack {
+    border: 0;
+    background: transparent;
+    color-scheme: light;
+  }
+  .tv-pack[data-covers] {
+    background: #000;
+  }
   .tv-milkdrop,
   .tv-aurora,
   .tv-fluid,

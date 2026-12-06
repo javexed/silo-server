@@ -9,9 +9,12 @@ import {
   type RefObject,
 } from "react";
 
+import type { MusicLyrics } from "@/hooks/queries/musicLyrics";
 import type { MusicTvVisualizerStyle } from "@/lib/music/tvSettings";
+import { packOfStyle } from "@/lib/music/visualizerPacks";
 import { rgbCss, useCoverColors, type Rgb } from "./coverColors";
 import TvAurora from "./TvAurora";
+import TvPack from "./TvPack";
 import { TvArt } from "./TvParts";
 import { runVisualizerFrames } from "./visualizerLoop";
 import {
@@ -33,7 +36,9 @@ import { bassLevel, beatDetector, lowPower, visualizerTapOf } from "./visualizer
 // open, the page shows and the music plays (visualizerLoop.ts). Milkdrop is
 // code of its own, fetched when one of its two styles is first chosen, and so
 // are Fluid, Particles HD and Flythrough. The lyric video is Aurora here; the
-// view sets the words over it.
+// view sets the words over it. Bars, and every style that was never part of
+// the app, is a visualizer pack, drawn by its own document in a frame
+// (TvPack.tsx).
 
 const TvMilkdrop = lazy(() => import("./TvMilkdrop"));
 const TvFluid = lazy(() => import("./TvFluid"));
@@ -47,6 +52,8 @@ export interface VisualizerCover {
   thumbhash?: string | null;
   /** Changes with the track. */
   trackKey: string;
+  /** What a visualizer pack is told of the track besides. */
+  track?: { title: string; artist?: string; album?: string; duration: number };
 }
 
 /** A canvas style: the analyser's spectrum and waveform, painted about thirty times a second. */
@@ -238,16 +245,38 @@ export default function TvVisualizer({
   audioRef,
   style,
   cover,
+  lyrics,
   reducedMotion,
 }: {
   audioRef: RefObject<HTMLAudioElement | null>;
   style: MusicTvVisualizerStyle;
   cover: VisualizerCover;
+  lyrics?: MusicLyrics | null;
   reducedMotion: boolean;
 }) {
   const colors = useCoverColors(cover.url, cover.thumbhash);
   if (reducedMotion) {
     return <TvCoverCenter audioRef={audioRef} cover={cover} colors={colors} pulse gentle />;
+  }
+  const pack = packOfStyle(style);
+  if (pack) {
+    return (
+      <TvPack
+        audioRef={audioRef}
+        pack={pack}
+        styleName={style}
+        colors={colors}
+        track={{
+          key: cover.trackKey,
+          title: cover.track?.title ?? cover.title,
+          artist: cover.track?.artist,
+          album: cover.track?.album,
+          duration: cover.track?.duration ?? 0,
+          coverUrl: cover.url,
+        }}
+        lyrics={lyrics}
+      />
+    );
   }
   switch (style) {
     case "pulse":
@@ -295,7 +324,11 @@ export default function TvVisualizer({
           </Suspense>
         </StyleBoundary>
       );
-    default:
+    case "waveform":
+    case "particles":
       return <TvCanvasVisualizer audioRef={audioRef} style={style} colors={colors} />;
+    default:
+      // A pack that is not there: the view does not ask for it.
+      return null;
   }
 }

@@ -1,0 +1,9 @@
+{
+  "format": "silo-vis/1",
+  "id": "tricky",
+  "name": "Tricky",
+  "version": "1.0.0",
+  "author": "The tests",
+  "license": "MIT",
+  "needs": ["2d", "webgl2"]
+}
