@@ -65,8 +65,9 @@ every nine seconds and the whole drifts slowly, both off under
 after two minutes without a key while music plays; a toggle there turns that
 off.
 
-The visualizer draws the playing audio in one of nine styles, or ten where
-the graphics card is good for Fluid, only while the ambient view is open. A
+The visualizer draws the playing audio in one of nine styles, and where the
+graphics card is good for them in three more, only while the ambient view is
+open. A
 toggle turns it off, and a Style button beside it goes through the styles in
 the order of the table; both choices are kept in the browser (`silo-music-tv-settings`; settings kept before there were styles
 draw bars, and `milkdrop`, kept when there was one Milkdrop, is Milkdrop
@@ -81,6 +82,8 @@ Wild).
 | Particles | Dots that drift, and scatter from the middle on each beat | 2D canvas, 960×540 |
 | Aurora | A few large, soft blobs in the cover's colours that wander over the whole view and swell a little with the low end | A fragment shader on a canvas of 256×144, or radial gradients on one of 160×90 |
 | Fluid | Ink in the cover's colours, let into slow water by the music. Only on the full graphics tier | WebGL 2, at the screen's own size up to 2160 lines |
+| Particles HD | Up to a million dots in the cover's colours that gather in shapes, are stirred by the sound and puff apart on a beat. Only on the full graphics tier, in a browser with WebGPU on the card | WebGPU: a compute shader moves the dots; at the screen's own size up to 2160 lines |
+| Flythrough | A slow flight down a winding tunnel in the cover's colours, whose wall the spectrum raises into ribs; a beat sends a ring of light ahead. Only on the full graphics tier | WebGL 2: one fragment shader that walks a ray for each pixel; 1080 lines at most, stretched |
 | Lyric video | Aurora, held back, and over it the line being sung, large, its words lighting up as they are sung | Aurora's canvas, and text |
 | Milkdrop Calm | Butterchurn's Milkdrop with presets that move slowly: clouds, liquids, shapes that turn | WebGL 2, 540 lines at most; the screen's own size on the full graphics tier |
 | Milkdrop Wild | The same with the livelier presets | The same picture, 720 lines at most; the screen's own size on the full graphics tier |
@@ -99,8 +102,8 @@ hidden television draws nothing at all. The canvas styles and the pulse draw
 about thirty frames a second on canvases of a quarter of a 1080p screen's
 pixels or less, which the browser stretches; their glow is wider, fainter
 strokes, not blur. Aurora draws twenty. Milkdrop draws every frame the
-browser offers and stands still at once when paused; Fluid draws every frame
-too, and flows on for the second before it stands.
+browser offers and stands still at once when paused; Fluid, Particles HD and
+Flythrough draw every frame too, and go on for the second before they stand.
 
 Ring, Waveform, Particles, Aurora and the glow are drawn in the cover's colours
 (`coverColors.ts`): the cover is drawn onto a 24-pixel canvas and its pixels
@@ -126,8 +129,9 @@ whose strength follows the music slowly, and there is no Style button.
 A television's processor and a desktop's graphics card are far apart, and the
 page runs on both. `graphicsTier.ts` puts a browser in one of two tiers:
 **light**, which is everything above as it is drawn on a Shield, and **full**,
-which adds Fluid and draws Milkdrop at the screen's own size. The tier is
-decided once for a graphics card on a screen, in three steps.
+which adds Fluid, Flythrough and, with WebGPU, Particles HD, and draws
+Milkdrop at the screen's own size. The tier is decided once for a graphics
+card on a screen, in three steps.
 
 1. What the browser says of itself rules most devices out without drawing
    anything. Light, and not measured, are: a user agent of Android (the
@@ -138,9 +142,14 @@ decided once for a graphics card on a screen, in three steps.
    that names a software rasterizer (SwiftShader, llvmpipe and the like).
 2. A browser left over is asked for a WebGPU adapter
    (`requestAdapter({ powerPreference: "high-performance" })`). The answer
-   decides nothing yet: it is kept with the record for the styles that will
-   need WebGPU, as `none`, `software` (the adapter's `info` names a software
-   rasterizer; the words are read for nothing else) or `adapter`.
+   does not decide the tier: it is kept with the record, as `none`,
+   `software` (the adapter's `info` names a software rasterizer; the words
+   are read for nothing else) or `adapter`, and Particles HD is offered on
+   the full tier only with `adapter`. A card that is full already, as kept
+   or by hand, is asked again each time the page first opens the ambient
+   view, and that answer stands over the kept one: a browser may have
+   learned WebGPU, or lost it, since. A card made full by hand has no
+   record, and no Particles HD for the moment the asking takes.
 3. The fluid is drawn at its best quality for the screen, on a canvas that is
    not on the page: twenty frames to build the shaders, then a second and a
    half of frames, one in each of the page's own, each timed from asking to
@@ -165,7 +174,13 @@ While a full style draws, `qualityGuard` watches its frames. When four fifths
 of the frames of four seconds came more than 20 ms after the one before, the
 frame just drawn is waited for and timed; if it took 12 ms or more the style
 is given less to do: Fluid a coarser fluid (256, 192, then 128 lines of water,
-and less dye), Milkdrop fewer lines (2160, 1440, then 1080 at most). After the
+and less dye), Milkdrop fewer lines (2160, 1440, then 1080 at most), Particles
+HD half its dots, twice, and Flythrough fewer lines (1080, 720, then 540).
+WebGPU has no way to wait for a frame, and takes frames faster than a slow
+card draws them, so Particles HD asks the card to say when each is done and
+sends no frame on top of one that is not: the picture does not fall behind
+the music, a slow card's frames come late, and the watch goes by the least
+of the last five answers. After the
 last step the record is rewritten as light, given up by the watch, and the
 screen draws the light styles from then on, also after a reload. Frames that
 come late but cost little are a screen that asks for thirty of them a second,
@@ -181,15 +196,23 @@ in its settings counts for nothing: a Shield is light whatever is in its
 storage. The button is not shown under reduced motion or with the visualizer
 off, where there is nothing to choose for.
 
-A Fluid kept as the style where it cannot be drawn (a light device, or the
-same browser after its card was given up) is drawn as Aurora; the kept choice
-stays. The Style button, the remote's reports and its "next style" command
-all go by the styles of the tier.
+A Fluid, a Particles HD or a Flythrough kept as the style where it cannot be
+drawn (a light device, the same browser after its card was given up, or for
+Particles HD a browser without WebGPU on a card) is drawn as Aurora, which
+is drawn everywhere and fetches nothing; the kept choice stays. The Style
+button, the remote's reports and its "next style" command all go by the
+styles there are: twelve on the full tier with WebGPU, eleven without it,
+nine on the light tier. Each of the three is given up by itself, for as long
+as the page lives, when its code or its picture fails.
 
 `window.__siloTvGraphics`, which nothing in the app sets, is for the browser
 checks, which run where WebGL is drawn in software: `ignoreExclusions` has
 such a browser measured like a desktop (a television's user agent stays
-ruled out), and `frameMs` has the watch take each frame for that long.
+ruled out), `frameMs` has the watch take each frame for that long,
+`softwareWebGpu` takes a WebGPU adapter that draws on the processor for a
+card's, `timed` has the three full styles wait for each frame and say in
+`data-cost` what it took, and `device` is handed Particles HD's WebGPU
+device, to take it away.
 
 #### Fluid
 
@@ -224,6 +247,83 @@ The canvas has the screen's own pixels, up to 2160 lines, and the dye up to
 1440. A lost WebGL context gets a new canvas and a new fluid once; lost
 again, or not to be had (no half-float render targets), Fluid is given up for
 as long as the page lives, as Milkdrop is, and Aurora is drawn.
+
+#### Particles HD
+
+`TvParticlesHd.tsx` and `particleGpu.ts` are a chunk of their own, fetched
+when the style is first chosen. The shaders are WGSL written for it; nothing
+is compiled from strings but them, by the card. The technique is the usual
+one in WebGPU: one buffer of dots, 32 bytes each, that a compute pass
+writes and a render pass reads as instances.
+
+A frame is three passes. The first moves every dot: it is pulled to a place
+of its own on a shape, carried by a flow whose three parts never change
+along their own direction (the flow of Arnold, Beltrami and Childress), so
+that the dots neither bunch up nor thin out in it, and pushed outwards by a
+beat. A dot's place on the shape comes from its number alone, well mixed, so
+nothing is kept for it but where it is and how fast it goes, and the first
+so many dots of the buffer are spread like all of them. The second pass lets
+the light of the frames before fade (a tail of about a tenth of a second)
+and adds each dot's light as a small soft square, light on light, into a
+texture of half floats. The third brings that sum to the screen as Fluid's
+dye is brought: its hue kept, its brightness bounded at 0.8 of full and at
+less where colours have mixed to grey, so that a place where a hundred dots
+lie on each other is deep in colour and not white.
+
+The music drives it (`particleField.ts`). There are five shapes, a shell, a
+ring, a knot of three loops, a disc of three winding arms and a sheet with
+waves in it; one stands for about two thirds of its time and goes over into
+the next in the rest, a shape taking from fifteen seconds in loud music to
+forty-five in quiet. The low end swells the shape, the middle of the sound stirs
+the wide flow and turns the view faster, the top stirs the fine flow, and a
+beat (`beatDetector`) puffs the dots outwards, each by its own measure, from
+where the pull brings them back within a second, and has them all glow for
+a third of a second, up to twice as bright under the same bound. The levels go up fast and
+down slowly, by the second and not by the frame. Without sound the dots hold
+their shape and drift.
+
+A card whose frame of fluid was measured at 4 ms or less starts with a
+million dots, another, or one made full by hand, with half a million; the
+watch halves them twice (`particleCount`), which needs no new buffer: fewer
+are moved and drawn, each brighter. The colours are Fluid's inks. The canvas
+has the screen's own pixels up to 2160 lines. A lost device is asked for
+once more, on a new canvas; lost again, or not to be had (no adapter, a
+shader the card will not take, no memory), Particles HD is given up for as
+long as the page lives and Aurora is drawn. There is no WebGL 2 version of
+it for a browser without WebGPU: that would be a second picture to keep, of
+a few ten thousand dots, where Fluid and Flythrough already serve.
+
+A headless Chromium shows a WebGPU canvas neither on the page nor in a
+screenshot of it; the browser checks take the picture from the canvas right
+after a frame.
+
+#### Flythrough
+
+`TvFlythrough.tsx` and `flythroughGl.ts` are a chunk of their own. It is one
+fragment shader, written for it, over one triangle: for each pixel a ray is
+walked down a tunnel in at most 56 steps, and the light it comes by is
+summed. Nothing is lit by a lamp: the wall glows, a little everywhere, more
+on its ribs and where the sound is, and less from far off. The summed light
+is brought to the screen as the dots' is.
+
+The tunnel winds on four slow waves, its bore has three lobes that turn
+along it, and the spectrum raises the wall into ribs: `spectrumBins` makes
+64 bins of the analyser's bytes, even in pitch from 40 Hz to 12 kHz, each
+the loudest of its part, which go to the shader as a texture of one row; the
+low notes shape one side of the tunnel and the high the other, the same
+above as below. The colours, Fluid's inks, go over into each other along the
+tunnel and around it. `flythroughFlight` sets the pace: about half the
+tunnel's radius a second without sound and little more than twice that in the loudest
+music, a slow roll that the middle of the sound hurries, and on a beat a
+ring of light that runs ahead of the eye as the beat dies away. Every wave
+in the tunnel goes a whole number of times into 2000π, and the way flown is
+kept below that, so the picture stays exact however long the music plays.
+
+It is worked out at 1080 lines at most, also for a screen of 2160, and
+stretched by the browser: the picture is soft everywhere. The watch takes it
+to 720 and to 540 lines. A lost WebGL context gets a new canvas once, at the
+quality it had; lost again, Flythrough is given up for as long as the page
+lives, and Aurora is drawn.
 
 #### Aurora
 

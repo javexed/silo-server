@@ -5,10 +5,10 @@ import { storage } from "@/utils/storage";
 
 // What this screen's graphics card is good for: "light", the styles a
 // television's small processor draws, or "full", for a desktop's card: Fluid,
-// and Milkdrop at the screen's own size. It is decided in three steps. What
-// the browser says of itself rules most devices out at once. A browser left
-// over is asked for a WebGPU adapter, which the styles to come will need and
-// which decides nothing yet. Then the fluid is drawn off the screen for a
+// Flythrough, Particles HD, and Milkdrop at the screen's own size. It is
+// decided in three steps. What the browser says of itself rules most devices
+// out at once. A browser left over is asked for a WebGPU adapter, which
+// Particles HD needs and which decides nothing else. Then the fluid is drawn off the screen for a
 // second and a half and timed, once: the answer is kept in the browser by
 // the card's name and the screen's size. While the full styles draw, their
 // frames are watched, and a card that does not keep up is given less to do
@@ -102,6 +102,15 @@ export function percentile(times: readonly number[], share: number): number {
   if (times.length === 0) return Infinity;
   const sorted = [...times].sort((a, b) => a - b);
   return sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * share) - 1)]!;
+}
+
+/**
+ * Whether WebGPU is there for a style: an adapter that is a graphics card.
+ * One that draws on the processor is none, but for the browser checks, which
+ * may ask for it to be taken (`software`).
+ */
+export function webGpuUsable(verdict: WebGpuVerdict, software = false): boolean {
+  return verdict === "adapter" || (software && verdict === "software");
 }
 
 /** The tier for the frame times measured; no times, as when the fluid could not be drawn, is light. */
@@ -249,14 +258,24 @@ export function qualityGuard(
  * `window.__siloTvGraphics`, which nothing in the app sets. `ignoreExclusions`
  * has such a browser measured like a desktop (a television or a phone stays
  * ruled out); `frameMs` has the watch over the frames take each for that
- * long.
+ * long; `softwareWebGpu` takes a WebGPU adapter that draws on the processor
+ * for a card's; `timed` has Particles HD and Flythrough wait for each frame
+ * and say in `data-cost` what it took; `device` is handed the WebGPU device
+ * Particles HD draws with, to take it away.
  */
-function graphicsTestHook(): { ignoreExclusions?: boolean; frameMs?: number } {
+export interface GraphicsTestHook {
+  ignoreExclusions?: boolean;
+  frameMs?: number;
+  softwareWebGpu?: boolean;
+  timed?: boolean;
+  device?: (device: unknown) => void;
+}
+
+export function graphicsTestHook(): GraphicsTestHook {
   const hook =
     typeof window === "undefined"
       ? undefined
-      : (window as { __siloTvGraphics?: { ignoreExclusions?: boolean; frameMs?: number } })
-          .__siloTvGraphics;
+      : (window as { __siloTvGraphics?: GraphicsTestHook }).__siloTvGraphics;
   return hook ?? {};
 }
 
@@ -314,6 +333,9 @@ function exclusionHere(): GraphicsExclusion | null {
 const listeners = new Set<() => void>();
 let record: GraphicsRecord | null | undefined;
 let measuring = false;
+// What asking for a WebGPU adapter came to on this page, once it was asked.
+let webGpuAsked: WebGpuVerdict | undefined;
+let webGpuAsking: Promise<WebGpuVerdict> | null = null;
 
 function recordHere(): GraphicsRecord | null {
   if (record === undefined) {
@@ -373,18 +395,51 @@ async function webGpuHere(): Promise<WebGpuVerdict> {
   }
 }
 
+/** Asks for the adapter once a page; whoever draws by the answer is told when it is there. */
+function askWebGpu(): Promise<WebGpuVerdict> {
+  webGpuAsking ??= webGpuHere().then((verdict) => {
+    webGpuAsked = verdict;
+    for (const listener of listeners) listener();
+    return verdict;
+  });
+  return webGpuAsking;
+}
+
+/**
+ * Whether Particles HD can be drawn here: the full tier, and WebGPU on a
+ * graphics card. Until this page has asked for the adapter, the answer kept
+ * with the card's record stands; a card made full by hand has none, and is
+ * without WebGPU for the moment the asking takes.
+ */
+export function webGpuForStyles(): boolean {
+  if (graphicsTier() !== "full") return false;
+  return webGpuUsable(
+    webGpuAsked ?? recordHere()?.webgpu ?? "none",
+    graphicsTestHook().softwareWebGpu,
+  );
+}
+
+/** The frame time the card was measured at, if it was: the heavier styles start by it. */
+export function measuredFrameMs(): number | null {
+  return exclusionHere() ? null : (recordHere()?.p95 ?? null);
+}
+
 /**
  * Measures the card, if that is still to be done: the ambient view asks when
  * it opens. The fluid's code is fetched for it, and drawn off the screen
- * between the page's own frames.
+ * between the page's own frames. A card that is full already, as kept or by
+ * hand, is asked for its WebGPU adapter anew: a browser may have learned it,
+ * or lost it, since the record was kept.
  */
 export function measureGraphicsTier(): void {
-  if (measuring || !decided().measure) return;
+  const { tier, measure } = decided();
+  if (tier === "full") void askWebGpu();
+  if (measuring || !measure) return;
   measuring = true;
   const device = graphicsDevice();
   void (async () => {
     let times: number[] = [];
-    const webgpu = await webGpuHere();
+    const webgpu = await askWebGpu();
     try {
       const { timeFluidFrames } = await import("./fluidSim");
       times = await timeFluidFrames(device.screen);
@@ -442,4 +497,6 @@ export function resetGraphicsTier(): void {
   probed = null;
   record = undefined;
   measuring = false;
+  webGpuAsked = undefined;
+  webGpuAsking = null;
 }

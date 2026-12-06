@@ -8,12 +8,13 @@ const SETTLE_MS = 1200;
  * shows and the audio plays, or stopped a moment ago. Otherwise no frame is
  * asked for at all, so a paused or hidden television does no work. `host`
  * says in `data-frames` how many frames were drawn and in `data-drawing`
- * whether more are coming. Returns what stops it.
+ * whether more are coming; a `draw` that answers false drew nothing, and is
+ * not counted. Returns what stops it.
  */
 export function runVisualizerFrames(
   audio: HTMLAudioElement,
   host: HTMLElement,
-  draw: (now: number) => void,
+  draw: (now: number) => void | boolean,
   {
     frameMs = VISUALIZER_FRAME_MS,
     settleMs = SETTLE_MS,
@@ -34,7 +35,7 @@ export function runVisualizerFrames(
     // A little under the interval: a frame that comes a hair early is drawn, not skipped.
     if (now - last < frameMs - 4) return;
     last = now;
-    draw(now);
+    if (draw(now) === false) return;
     frames += 1;
     host.dataset.frames = String(frames);
   };

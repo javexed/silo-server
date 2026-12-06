@@ -58,6 +58,7 @@ import { useTvSlot } from "./tvSlots";
 import TvVisualizer from "./TvVisualizer";
 import {
   canVisualizeAudio,
+  coversTheView,
   drawnVisualizerStyle,
   isMilkdropStyle,
   useVisualizerStyles,
@@ -541,8 +542,7 @@ function TvAmbient({ track, playback, queue, lyrics, audioRef }: MusicPlayerView
   const style = drawnVisualizerStyle(settings.visualizerStyle, styles);
   const drawn = !canDraw || !settings.visualizer ? null : reducedMotion ? "pulse" : style;
   // These cover the screen: the collage under them would be drawn for nobody.
-  const collage =
-    !isMilkdropStyle(drawn) && drawn !== "aurora" && drawn !== "fluid" && drawn !== "lyric_video";
+  const collage = !coversTheView(drawn);
   // A graphics card that was not measured yet is, the first time a picture
   // is drawn here: which styles there are comes of it.
   const measured = drawn !== null && !reducedMotion;

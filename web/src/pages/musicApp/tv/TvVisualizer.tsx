@@ -19,17 +19,26 @@ import {
   VISUALIZER_CANVASES,
   type CanvasVisualizerStyle,
 } from "./visualizerPainters";
-import { giveUpFluid, giveUpMilkdrop, type CapturingAudio } from "./visualizerSupport";
+import {
+  giveUpFlythrough,
+  giveUpFluid,
+  giveUpMilkdrop,
+  giveUpParticlesHd,
+  type CapturingAudio,
+} from "./visualizerSupport";
 import { bassLevel, beatDetector, lowPower, visualizerTapOf } from "./visualizerTap";
 
 // The sound, drawn in the ambient view. The styles listen to the audio
 // element through one tap (visualizerTap.ts) and draw only while the view is
 // open, the page shows and the music plays (visualizerLoop.ts). Milkdrop is
 // code of its own, fetched when one of its two styles is first chosen, and so
-// is Fluid. The lyric video is Aurora here; the view sets the words over it.
+// are Fluid, Particles HD and Flythrough. The lyric video is Aurora here; the
+// view sets the words over it.
 
 const TvMilkdrop = lazy(() => import("./TvMilkdrop"));
 const TvFluid = lazy(() => import("./TvFluid"));
+const TvParticlesHd = lazy(() => import("./TvParticlesHd"));
+const TvFlythrough = lazy(() => import("./TvFlythrough"));
 
 /** What a style needs to know of the track that plays. */
 export interface VisualizerCover {
@@ -201,7 +210,7 @@ function TvCoverCenter({
   );
 }
 
-/** The code or the picture of Milkdrop, or of Fluid, failing is that style given up, not a broken screen. */
+/** The code or the picture of Milkdrop, or of a full style, failing is that style given up, not a broken screen. */
 class StyleBoundary extends Component<
   { giveUp: () => void; children: ReactNode },
   { failed: boolean }
@@ -257,6 +266,22 @@ export default function TvVisualizer({
         <StyleBoundary giveUp={giveUpFluid}>
           <Suspense fallback={null}>
             <TvFluid audioRef={audioRef} colors={colors} />
+          </Suspense>
+        </StyleBoundary>
+      );
+    case "particles_hd":
+      return (
+        <StyleBoundary giveUp={giveUpParticlesHd}>
+          <Suspense fallback={null}>
+            <TvParticlesHd audioRef={audioRef} colors={colors} />
+          </Suspense>
+        </StyleBoundary>
+      );
+    case "flythrough":
+      return (
+        <StyleBoundary giveUp={giveUpFlythrough}>
+          <Suspense fallback={null}>
+            <TvFlythrough audioRef={audioRef} colors={colors} />
           </Suspense>
         </StyleBoundary>
       );

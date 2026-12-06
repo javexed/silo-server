@@ -134705,6 +134705,12 @@
       "value": "Fluid"
     }
   ],
+  "web.music.tv.visualizerStyle.flythrough": [
+    {
+      "type": 0,
+      "value": "Flythrough"
+    }
+  ],
   "web.music.tv.visualizerStyle.lyricVideo": [
     {
       "type": 0,
@@ -134727,6 +134733,12 @@
     {
       "type": 0,
       "value": "Particles"
+    }
+  ],
+  "web.music.tv.visualizerStyle.particlesHd": [
+    {
+      "type": 0,
+      "value": "Particles HD"
     }
   ],
   "web.music.tv.visualizerStyle.pulse": [

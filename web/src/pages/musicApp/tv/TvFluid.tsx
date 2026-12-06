@@ -9,7 +9,7 @@ import {
   type FluidSim,
 } from "./fluidSim";
 import { bandLevel, fluidColors, fluidSplatter } from "./fluidSplats";
-import { giveUpFullGraphics, qualityGuard } from "./graphicsTier";
+import { giveUpFullGraphics, graphicsTestHook, qualityGuard } from "./graphicsTier";
 import { runVisualizerFrames } from "./visualizerLoop";
 import { giveUpFluid, type CapturingAudio } from "./visualizerSupport";
 import { bassLevel, beatDetector, lowPower, visualizerTapOf } from "./visualizerTap";
@@ -69,6 +69,7 @@ export default function TvFluid({
     const decibels = new Float32Array(tap.beats.frequencyBinCount);
     const heardBeat = beatDetector();
     const splatsOf = fluidSplatter();
+    const timed = graphicsTestHook().timed === true;
     const shown: Rgb[] = [];
     let canvas: HTMLCanvasElement | null = null;
     let sim: FluidSim | null = null;
@@ -140,10 +141,13 @@ export default function TvFluid({
       canvas.dataset.level = bass.toFixed(3);
       canvas.dataset.splats = String(Number(canvas.dataset.splats ?? 0) + splats.length);
       if (beat) canvas.dataset.beats = String(Number(canvas.dataset.beats ?? 0) + 1);
-      guard(now, () => {
+      const cost = () => {
         sim?.finish();
         return performance.now() - from;
-      });
+      };
+      // For the browser checks: what each frame took.
+      if (timed) canvas.dataset.cost = cost().toFixed(2);
+      guard(now, cost);
     };
 
     const lost = (event: Event) => {

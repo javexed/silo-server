@@ -146473,6 +146473,12 @@
       "value": "⟦Ƒļûîđ~~⟧"
     }
   ],
+  "web.music.tv.visualizerStyle.flythrough": [
+    {
+      "type": 0,
+      "value": "⟦Ƒļýţĥŕöûĝĥ~~~~⟧"
+    }
+  ],
   "web.music.tv.visualizerStyle.lyricVideo": [
     {
       "type": 0,
@@ -146495,6 +146501,12 @@
     {
       "type": 0,
       "value": "⟦Þåŕţîçļéš~~~~⟧"
+    }
+  ],
+  "web.music.tv.visualizerStyle.particlesHd": [
+    {
+      "type": 0,
+      "value": "⟦Þåŕţîçļéš ĤĐ~~~~~⟧"
     }
   ],
   "web.music.tv.visualizerStyle.pulse": [

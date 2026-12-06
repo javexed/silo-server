@@ -321,17 +321,27 @@ describe("the visualizer over the remote", () => {
       "particles",
       "aurora",
       "fluid",
+      "particles_hd",
+      "flythrough",
       "lyric_video",
       "milkdrop_calm",
       "milkdrop",
     ]);
     expect(nextMusicTvVisualizerStyle("particles")).toBe("aurora");
     expect(nextMusicTvVisualizerStyle("aurora")).toBe("fluid");
-    expect(nextMusicTvVisualizerStyle("fluid")).toBe("lyric_video");
-    // A screen whose graphics card is not for Fluid goes past it.
-    const light = MUSIC_TV_VISUALIZER_STYLES.filter((style) => style !== "fluid");
+    expect(nextMusicTvVisualizerStyle("fluid")).toBe("particles_hd");
+    expect(nextMusicTvVisualizerStyle("particles_hd")).toBe("flythrough");
+    expect(nextMusicTvVisualizerStyle("flythrough")).toBe("lyric_video");
+    // A screen whose graphics card is not for the full styles goes past them.
+    const full = ["fluid", "particles_hd", "flythrough"];
+    const light = MUSIC_TV_VISUALIZER_STYLES.filter((style) => !full.includes(style));
     expect(nextMusicTvVisualizerStyle("aurora", light)).toBe("lyric_video");
     expect(nextMusicTvVisualizerStyle("fluid", light)).toBe("lyric_video");
+    expect(nextMusicTvVisualizerStyle("particles_hd", light)).toBe("lyric_video");
+    expect(nextMusicTvVisualizerStyle("flythrough", light)).toBe("lyric_video");
+    // A card without WebGPU goes from Fluid to Flythrough.
+    const noWebGpu = MUSIC_TV_VISUALIZER_STYLES.filter((style) => style !== "particles_hd");
+    expect(nextMusicTvVisualizerStyle("fluid", noWebGpu)).toBe("flythrough");
     expect(nextMusicTvVisualizerStyle("lyric_video")).toBe("milkdrop_calm");
     expect(nextMusicTvVisualizerStyle("milkdrop_calm")).toBe("milkdrop");
     expect(nextMusicTvVisualizerStyle("milkdrop")).toBe("bars");
@@ -374,6 +384,17 @@ describe("the television's settings", () => {
     setMusicTvSettings({ graphics: "light" });
     expect(musicTvSettings()).toMatchObject({ graphics: "light", visualizer: true });
     expect(MUSIC_TV_VISUALIZER_STYLE_LABELS.fluid).toBe("web.music.tv.visualizerStyle.fluid");
+    localStorage.setItem(
+      "silo-music-tv-settings",
+      JSON.stringify({ visualizerStyle: "particles_hd" }),
+    );
+    expect(musicTvSettings().visualizerStyle).toBe("particles_hd");
+    expect(MUSIC_TV_VISUALIZER_STYLE_LABELS.particles_hd).toBe(
+      "web.music.tv.visualizerStyle.particlesHd",
+    );
+    expect(MUSIC_TV_VISUALIZER_STYLE_LABELS.flythrough).toBe(
+      "web.music.tv.visualizerStyle.flythrough",
+    );
   });
 });
 

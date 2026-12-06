@@ -411,14 +411,18 @@
   }
   .tv-milkdrop,
   .tv-aurora,
-  .tv-fluid {
+  .tv-fluid,
+  .tv-particles-hd,
+  .tv-flythrough {
     position: absolute;
     inset: 0;
     background: #000;
   }
   /* Its light is everywhere: the bottom row gets a shade to stand on. */
   .tv-aurora::after,
-  .tv-fluid::after {
+  .tv-fluid::after,
+  .tv-particles-hd::after,
+  .tv-flythrough::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -501,7 +505,8 @@
   }
   /* These are bright anywhere: keep the words readable over them. */
   .tv-ambient:is([data-visualizer^="milkdrop"], [data-visualizer="aurora"]) .tv-ambient-info,
-  .tv-ambient[data-visualizer="fluid"] .tv-ambient-info,
+  .tv-ambient:is([data-visualizer="fluid"], [data-visualizer="particles_hd"]) .tv-ambient-info,
+  .tv-ambient[data-visualizer="flythrough"] .tv-ambient-info,
   .tv-ambient[data-visualizer="lyric_video"] .tv-ambient-info {
     text-shadow: 0 0 0.5em #000;
   }

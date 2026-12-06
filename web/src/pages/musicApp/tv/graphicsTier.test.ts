@@ -17,11 +17,23 @@ import {
   percentile,
   qualityGuard,
   resetGraphicsTier,
+  measuredFrameMs,
+  measureGraphicsTier,
+  webGpuForStyles,
+  webGpuUsable,
   webGpuVerdict,
   type GraphicsDevice,
   type GraphicsRecord,
 } from "./graphicsTier";
-import { drawnVisualizerStyle, visualizerStyles } from "./visualizerSupport";
+import {
+  coversTheView,
+  drawnVisualizerStyle,
+  giveUpParticlesHd,
+  giveUpStyle,
+  resetVisualizerSupport,
+  styleOffered,
+  visualizerStyles,
+} from "./visualizerSupport";
 
 const DESKTOP: GraphicsDevice = {
   userAgent:
@@ -232,6 +244,68 @@ describe("webGpuVerdict", () => {
     expect(webGpuVerdict({ vendor: "google", architecture: "swiftshader" })).toBe("software");
     expect(webGpuVerdict({ description: "llvmpipe (LLVM 19.1.0, 256 bits)" })).toBe("software");
   });
+
+  it("is of use to a style only as a graphics card's, but for the browser checks", () => {
+    expect(webGpuUsable("adapter")).toBe(true);
+    expect(webGpuUsable("software")).toBe(false);
+    expect(webGpuUsable("none")).toBe(false);
+    expect(webGpuUsable("software", true)).toBe(true);
+    expect(webGpuUsable("none", true)).toBe(false);
+  });
+});
+
+describe("styleOffered", () => {
+  const means = { milkdrop: true, full: true, webgpu: true, failed: new Set<string>() };
+  const offered = (with_: Partial<typeof means>) =>
+    (["fluid", "particles_hd", "flythrough"] as const).filter((style) =>
+      styleOffered(style, { ...means, ...with_ }),
+    );
+
+  it("offers Fluid, Particles HD and Flythrough on the full tier with WebGPU", () => {
+    expect(offered({})).toEqual(["fluid", "particles_hd", "flythrough"]);
+  });
+
+  it("offers Fluid and Flythrough, and no Particles HD, on the full tier without WebGPU", () => {
+    expect(offered({ webgpu: false })).toEqual(["fluid", "flythrough"]);
+  });
+
+  it("offers none of them on the light tier, whatever WebGPU there is", () => {
+    expect(offered({ full: false })).toEqual([]);
+    expect(offered({ full: false, webgpu: false })).toEqual([]);
+  });
+
+  it("leaves out a style that was given up, and only that one", () => {
+    expect(offered({ failed: new Set(["particles_hd"]) })).toEqual(["fluid", "flythrough"]);
+    expect(offered({ failed: new Set(["flythrough", "fluid"]) })).toEqual(["particles_hd"]);
+  });
+
+  it("offers the light styles everywhere, and Milkdrop with WebGL 2", () => {
+    const none = { milkdrop: false, full: false, webgpu: false, failed: new Set<string>() };
+    expect(styleOffered("bars", none)).toBe(true);
+    expect(styleOffered("aurora", none)).toBe(true);
+    expect(styleOffered("milkdrop", none)).toBe(false);
+    expect(styleOffered("milkdrop_calm", { ...none, milkdrop: true })).toBe(true);
+  });
+
+  it("draws Aurora for a full style chosen where it is not offered", () => {
+    const light = ["bars", "aurora", "lyric_video"] as const;
+    expect(drawnVisualizerStyle("particles_hd", light)).toBe("aurora");
+    expect(drawnVisualizerStyle("flythrough", light)).toBe("aurora");
+    expect(drawnVisualizerStyle("particles_hd", ["bars", "aurora", "fluid", "flythrough"])).toBe(
+      "aurora",
+    );
+    expect(drawnVisualizerStyle("flythrough", ["bars", "flythrough"])).toBe("flythrough");
+    expect(drawnVisualizerStyle("milkdrop", light)).toBe("bars");
+  });
+
+  it("knows the styles that cover the view", () => {
+    for (const style of ["aurora", "fluid", "particles_hd", "flythrough", "milkdrop"] as const) {
+      expect(coversTheView(style)).toBe(true);
+    }
+    for (const style of ["bars", "ring", "pulse", "particles", null] as const) {
+      expect(coversTheView(style)).toBe(false);
+    }
+  });
 });
 
 /** Feeds frames `every` milliseconds apart for `forMs`, and says at which times the watch barked. */
@@ -367,9 +441,20 @@ describe("this browser's tier", () => {
   });
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     localStorage.clear();
     resetGraphicsTier();
+    resetVisualizerSupport();
   });
+
+  /** A browser that hands out a WebGPU adapter saying this of itself, or none. */
+  const webGpu = (info: object | null) =>
+    vi.stubGlobal("navigator", {
+      userAgent: navigator.userAgent,
+      gpu: { requestAdapter: () => Promise.resolve(info && { info }) },
+    });
+  const FULL = ["fluid", "particles_hd", "flythrough"];
+  const fullOffered = () => visualizerStyles().filter((style) => FULL.includes(style));
 
   it("is light, with no Fluid among its styles, until the card was measured to be for more", () => {
     browser(DESKTOP.renderer);
@@ -437,6 +522,84 @@ describe("this browser's tier", () => {
     expect(graphicsTier()).toBe("light");
     expect(visualizerStyles()).not.toContain("fluid");
     expect(drawnVisualizerStyle("fluid", visualizerStyles())).toBe("aurora");
+  });
+
+  it("offers Particles HD by the WebGPU answer kept with the card's record", () => {
+    browser(DESKTOP.renderer);
+    keep("full");
+    resetGraphicsTier();
+    expect(webGpuForStyles()).toBe(true);
+    expect(fullOffered()).toEqual(FULL);
+    expect(measuredFrameMs()).toBe(5);
+    for (const webgpu of ["software", "none"]) {
+      localStorage.setItem(
+        "silo-music-tv-graphics",
+        JSON.stringify({ ...record("full"), key: graphicsCacheKey(graphicsDevice()), webgpu }),
+      );
+      resetGraphicsTier();
+      expect(fullOffered()).toEqual(["fluid", "flythrough"]);
+      expect(drawnVisualizerStyle("particles_hd", visualizerStyles())).toBe("aurora");
+    }
+  });
+
+  it("asks for the adapter again on a full card when the view opens, and goes by the new answer", async () => {
+    browser(DESKTOP.renderer);
+    keep("full");
+    resetGraphicsTier();
+    webGpu(null);
+    expect(fullOffered()).toEqual(FULL);
+    measureGraphicsTier();
+    await vi.waitFor(() => expect(fullOffered()).toEqual(["fluid", "flythrough"]));
+    // The record is as it was: nothing was measured again.
+    expect(kept()).toMatchObject({ tier: "full", webgpu: "adapter", reason: "benchmark" });
+  });
+
+  it("a card made full by hand has Particles HD once its adapter was asked for and is a card's", async () => {
+    browser("ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)");
+    setMusicTvSettings({ graphics: "full" });
+    expect(fullOffered()).toEqual(["fluid", "flythrough"]);
+    expect(measuredFrameMs()).toBeNull();
+    webGpu({ vendor: "nvidia", architecture: "pascal" });
+    measureGraphicsTier();
+    await vi.waitFor(() => expect(fullOffered()).toEqual(FULL));
+    expect(kept()).toBeNull();
+    // An adapter that draws on the processor is none.
+    resetGraphicsTier();
+    webGpu({ vendor: "google", architecture: "swiftshader" });
+    measureGraphicsTier();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fullOffered()).toEqual(["fluid", "flythrough"]);
+    // Light by hand: none of them, and the adapter is not what decides.
+    setMusicTvSettings({ graphics: "light" });
+    expect(webGpuForStyles()).toBe(false);
+    expect(fullOffered()).toEqual([]);
+  });
+
+  it("never asks a light device for an adapter, and never offers a Shield the full styles", () => {
+    browser(DESKTOP.renderer, SHIELD);
+    keep("full");
+    setMusicTvSettings({ graphics: "full", visualizerStyle: "particles_hd" });
+    resetGraphicsTier();
+    const requestAdapter = vi.fn(() => Promise.resolve({ info: { vendor: "nvidia" } }));
+    vi.stubGlobal("navigator", { userAgent: SHIELD, gpu: { requestAdapter } });
+    measureGraphicsTier();
+    expect(requestAdapter).not.toHaveBeenCalled();
+    expect(webGpuForStyles()).toBe(false);
+    expect(measuredFrameMs()).toBeNull();
+    expect(fullOffered()).toEqual([]);
+    expect(drawnVisualizerStyle("particles_hd", visualizerStyles())).toBe("aurora");
+    expect(drawnVisualizerStyle("flythrough", visualizerStyles())).toBe("aurora");
+  });
+
+  it("gives a full style up for the page without the others", () => {
+    browser(DESKTOP.renderer);
+    keep("full");
+    resetGraphicsTier();
+    giveUpParticlesHd();
+    expect(fullOffered()).toEqual(["fluid", "flythrough"]);
+    giveUpStyle("flythrough");
+    expect(fullOffered()).toEqual(["fluid"]);
+    expect(graphicsTier()).toBe("full");
   });
 
   it("has no Milkdrop and no Fluid without WebGL 2", () => {
