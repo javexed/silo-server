@@ -64,7 +64,7 @@ export function fluidCanvasSize(width: number, height: number): { width: number;
 // a second or so: a push is an event, and what is left is a slow drift.
 /** How fast the dye fades and the water slows, a second. */
 const DENSITY_DISSIPATION = 0.5;
-const VELOCITY_DISSIPATION = 1.3;
+const VELOCITY_DISSIPATION = 1.0;
 /** How much of the last frame's pressure the next starts from. */
 const PRESSURE = 0.8;
 /** How strongly the whirls are kept up. */

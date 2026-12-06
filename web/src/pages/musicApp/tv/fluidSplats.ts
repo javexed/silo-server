@@ -47,7 +47,7 @@ const QUIET = 0.04;
  */
 const BRUSH_INK = 0.8;
 const BRUSH_INK_RISING = 3.0;
-const BRUSH_PUSH = 0.5;
+const BRUSH_PUSH = 0.7;
 const BRUSH_RADIUS = 0.005;
 const BRUSH_RADIUS_RISING = 1.2;
 /** A part of the sound is rising by as much as it is above its mean of about this long, in seconds. */
@@ -107,10 +107,10 @@ export function fluidInk(color: Rgb, strength: number): [number, number, number]
 
 /**
  * Where a brush is `seconds` into its wandering: two slow sines of its own,
- * a turn taking about a minute.
+ * a turn taking about forty seconds.
  */
 export function fluidBrushAt(brush: number, seconds: number): { x: number; y: number } {
-  const turn = seconds * (0.1 + brush * 0.024);
+  const turn = seconds * (0.14 + brush * 0.034);
   return {
     x: 0.5 + 0.38 * Math.sin(turn * 1.3 + brush * 2.4) * Math.cos(turn * 0.6 + brush),
     y: 0.5 + 0.34 * Math.cos(turn + brush * 1.7),

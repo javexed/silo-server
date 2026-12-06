@@ -240,7 +240,7 @@ a half of the picture's heights a second; and for a third of a second the
 ink that is on the screen glows, up to a third brighter (`fluidGlow`),
 which is ink brightening and no flash: where there is no ink nothing
 lights up, and the brightest is still a colour. The water slows by itself
-within a second (the simulation's velocity fades at 1.3 a second, where it
+within a second (the simulation's velocity fades at 1.0 a second, where it
 was 0.25), so a beat's push is spent before the next, and between beats
 the picture drifts; the dye fades at 0.5 a second, where it was 0.15, so
 that new ink shows against old and the screen does not fill. Without sound
