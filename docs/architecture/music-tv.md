@@ -76,7 +76,7 @@ Wild).
 
 | Style | What is drawn | How |
 |---|---|---|
-| Bars | 48 white bars along the bottom | A visualizer pack that ships with the server (`internal/visualizerpacks/builtin/bars`): a 2D canvas of 960×270 in a sandboxed frame, thirty frames a second |
+| Bars | 48 white bars along the bottom | 2D canvas of 960×270 |
 | Ring | The spectrum as bars in a circle round the cover, which is round in the middle | 2D canvas, 540×540, over a square in the middle of the view |
 | Waveform | One glowing line that follows the sound, as on an oscilloscope | 2D canvas, 960×540 |
 | Pulse and glow | The cover in the middle swells a little, and a glow behind it brightens with the low end | No canvas: two CSS variables on the cover's box |
@@ -85,32 +85,38 @@ Wild).
 | Fluid | Ink in the cover's colours, let into slow water by the music. Only on the full graphics tier | WebGL 2, at the screen's own size up to 2160 lines |
 | Particles HD | Up to a million dots in the cover's colours that gather in shapes, are stirred by the sound and puff apart on a beat. Only on the full graphics tier, in a browser with WebGPU on the card | WebGPU: a compute shader moves the dots; at the screen's own size up to 2160 lines |
 | Flythrough | A slow flight down a winding tunnel in the cover's colours, whose wall the spectrum raises into ribs; a beat sends a ring of light ahead. Only on the full graphics tier | WebGL 2: one fragment shader that walks a ray for each pixel; 1080 lines at most, stretched |
-| Lyric video | Aurora, held back, and over it the line being sung, large, its words lighting up as they are sung | Aurora's canvas, and text |
+| Lyric video | Aurora, held back, and over it the line being sung, large, its words lighting up as they are sung | Aurora's canvas, and the app's text over it |
 | Milkdrop Calm | Butterchurn's Milkdrop with presets that move slowly: clouds, liquids, shapes that turn | WebGL 2, 540 lines at most; the screen's own size on the full graphics tier |
 | Milkdrop Wild | The same with the livelier presets | The same picture, 720 lines at most; the screen's own size on the full graphics tier |
 
-Bars was the first style to become a visualizer pack: its picture is the
-same, drawn by a document of its own in a frame that the television sends
-the spectrum to (`TvPack.tsx`). It keeps the style name `bars`. The server
-ships a second pack, Ferrofluid, on the full graphics tier, and an
-administrator can upload more; those are the styles `pack:<id>`.
+Every style is a visualizer pack
+([music-visualizer-packs.md](music-visualizer-packs.md)): a document of its
+own in a sandboxed frame that the television tells of the music frame by
+frame (`TvPack.tsx`). The packs are built from `web/src/visualizerPacks/` and
+ship with the server; the styles keep their names. The lyric video is the
+Aurora pack held back, and the two Milkdrop styles are one pack with two
+sets of presets. The server ships one more pack, Ferrofluid, on the full
+graphics tier, and an administrator can upload more; those are the styles
+`pack:<id>`.
 
-All of them listen through one tap (`visualizerTap.ts`):
-`HTMLMediaElement.captureStream()` into a gain node that an `AnalyserNode`,
-and Milkdrop's own analysers, are fed from, and that is connected to nothing
-else. The audio element keeps playing through its own output, so a browser
+All of them listen through one tap in the app (`visualizerTap.ts`):
+`HTMLMediaElement.captureStream()` into a gain node that the analysers are
+fed from, and that is connected to nothing else. A pack is sent what they
+heard, never the sound. The audio element keeps playing through its own output, so a browser
 without `captureStream` (Safari, Firefox), or a stream from another origin
 that may not be captured, loses the picture and nothing else; such a browser
 shows neither the toggle nor the Style button.
 
-`visualizerLoop.ts` asks for frames only while the page shows and the audio
+`visualizerLoop.ts` sends frames only while the page shows and the audio
 plays, or stopped a second ago, so that a style comes to rest: a paused or
 hidden television draws nothing at all. The canvas styles and the pulse draw
 about thirty frames a second on canvases of a quarter of a 1080p screen's
 pixels or less, which the browser stretches; their glow is wider, fainter
-strokes, not blur. Aurora draws twenty. Milkdrop draws every frame the
-browser offers and stands still at once when paused; Fluid, Particles HD and
-Flythrough draw every frame too, and go on for the second before they stand.
+strokes, not blur. Aurora draws thirty too (it drew twenty when it was part
+of the app; its motion is worked out by the time, so it moves as it did).
+Milkdrop draws every frame the browser offers and stands still at once when
+paused; Fluid, Particles HD and Flythrough draw every frame too, and go on
+for the second before they stand.
 
 Ring, Waveform, Particles, Aurora and the glow are drawn in the cover's colours
 (`coverColors.ts`): the cover is drawn onto a 24-pixel canvas and its pixels
@@ -129,7 +135,10 @@ steadies the pictures flattens a kick. A beat is the power below 240 Hz at
 2.5 times its mean over the last second, rising, and 300 ms after the last.
 
 Under `prefers-reduced-motion` every style is the still cover with its glow,
-whose strength follows the music slowly, and there is no Style button.
+whose strength follows the music slowly (the Pulse pack, told
+`reducedMotion`), and there is no Style button. Ring's and Pulse's cover is
+the pack's own copy of the cover; a track without one has the placeholder
+the app draws, in the system's font where the app has its own.
 
 #### The graphics tier
 
@@ -175,9 +184,12 @@ size in its own pixels, so another card or another screen is measured anew.
 Firefox names a family of cards and not the card, which is as good a key.
 The measuring is started by the ambient view when it first draws, not by the
 page: until then, and for the two seconds it takes, the tier is light. The
-fluid's code is fetched for it.
+fluid's code is fetched for it, the same `fluidSim.ts` the Fluid pack is
+built from.
 
-While a full style draws, `qualityGuard` watches its frames. When four fifths
+While a pack draws on the full tier, the host watches its frames
+(`packWatch`, `packHost.ts`; the pack times a frame when asked,
+[music-visualizer-packs.md](music-visualizer-packs.md)). When four fifths
 of the frames of four seconds came more than 20 ms after the one before, the
 frame just drawn is waited for and timed; if it took 12 ms or more the style
 is given less to do: Fluid a coarser fluid (256, 192, then 128 lines of water,
@@ -189,7 +201,9 @@ sends no frame on top of one that is not: the picture does not fall behind
 the music, a slow card's frames come late, and the watch goes by the least
 of the last five answers. After the
 last step the record is rewritten as light, given up by the watch, and the
-screen draws the light styles from then on, also after a reload. Frames that
+screen draws the light styles from then on, also after a reload: a full
+style is drawn as Aurora, and Milkdrop at the light sizes. On the light tier
+nothing is watched. Frames that
 come late but cost little are a screen that asks for thirty of them a second,
 and are left alone.
 
@@ -209,11 +223,11 @@ Particles HD a browser without WebGPU on a card) is drawn as Aurora, which
 is drawn everywhere and fetches nothing; the kept choice stays. The Style
 button, the remote's reports and its "next style" command all go by the
 styles there are: twelve on the full tier with WebGPU, eleven without it,
-nine on the light tier. Each of the three is given up by itself, for as long
-as the page lives, when its code or its picture fails.
+nine on the light tier. Each pack is given up by itself, for as long
+as the page lives, when it fails (both styles of a pack together).
 
 `window.__siloTvGraphics`, which nothing in the app sets, is for the browser
-checks, which run where WebGL is drawn in software: `ignoreExclusions` has
+checks (a pack's frame reads it too, where the checks set it in every frame), which run where WebGL is drawn in software: `ignoreExclusions` has
 such a browser measured like a desktop (a television's user agent stays
 ruled out), `frameMs` has the watch take each frame for that long,
 `softwareWebGpu` takes a WebGPU adapter that draws on the processor for a
@@ -227,9 +241,9 @@ device, to take it away.
 [WebGL-Fluid-Simulation](https://github.com/PavelDoGreat/WebGL-Fluid-Simulation)
 by Pavel Dobryakov (MIT): its shaders and the order of its passes, on WebGL 2
 with half-float textures, without the pointer, the settings panel, bloom, sun
-rays and WebGL 1. `TvFluid.tsx` and the simulation are chunks of their own,
-fetched when the style is first chosen or the card is measured. Nothing in it
-is compiled from strings but the shaders, by the card.
+rays and WebGL 1. It is the Fluid pack (`web/src/visualizerPacks/fluid`),
+and a chunk of the app's own for the measure of the card. Nothing in it is
+compiled from strings but the shaders, by the card.
 
 The music drives it (`fluidSplats.ts`), and what it does is meant to stand
 out against water that is slow by itself. Three brushes wander over the
@@ -264,13 +278,14 @@ already in the water stays what it was.
 
 The canvas has the screen's own pixels, up to 2160 lines, and the dye up to
 1440. A lost WebGL context gets a new canvas and a new fluid once; lost
-again, or not to be had (no half-float render targets), Fluid is given up for
-as long as the page lives, as Milkdrop is, and Aurora is drawn.
+again, or not to be had (no half-float render targets), the pack fails, Fluid
+is given up for as long as the page lives, as Milkdrop is, and Aurora is
+drawn.
 
 #### Particles HD
 
-`TvParticlesHd.tsx` and `particleGpu.ts` are a chunk of their own, fetched
-when the style is first chosen. The shaders are WGSL written for it; nothing
+It is the Particles HD pack (`web/src/visualizerPacks/particles-hd`); WebGPU
+comes up in its sandboxed frame as at the top level. The shaders are WGSL written for it; nothing
 is compiled from strings but them, by the card. The technique is the usual
 one in WebGPU: one buffer of dots, 32 bytes each, that a compute pass
 writes and a render pass reads as instances.
@@ -325,7 +340,7 @@ after a frame.
 
 #### Flythrough
 
-`TvFlythrough.tsx` and `flythroughGl.ts` are a chunk of their own. It is one
+It is the Flythrough pack (`web/src/visualizerPacks/flythrough`), one
 fragment shader, written for it, over one triangle: for each pixel a ray is
 walked down a tunnel in at most 56 steps, and the light it comes by is
 summed. Nothing is lit by a lamp: the wall glows, a little everywhere, more
@@ -369,19 +384,19 @@ the track changes the colours go over to the new cover's in a few seconds.
 #### Milkdrop
 
 Milkdrop is [Butterchurn](https://github.com/jberg/butterchurn) with presets
-of `butterchurn-presets` (both MIT, pinned in `web/package.json`).
-`TvMilkdrop.tsx` and what it imports are a chunk of their own, fetched when
-one of its two styles is first chosen.
+of `butterchurn-presets` (both MIT, pinned in `web/package.json`), bundled
+into the Milkdrop pack (`web/src/visualizerPacks/milkdrop`), whose setting
+`set` is the style: `calm` or `wild`.
 
 The presets package ships a preset's equations as strings of JavaScript,
-which Butterchurn compiles with `new Function`. The server's
-Content-Security-Policy has no `'unsafe-eval'`, and it stays that way: a
-plugin in `vite.config.ts` turns each preset the app imports
-(`milkdrop-preset:<name>`) into a module whose equations are functions,
-written out at build time exactly as Butterchurn would compile them.
-Butterchurn takes such a preset as it is.
+which Butterchurn compiles with `new Function`. The pack's sandboxed
+document allows that; the app's own Content-Security-Policy has no
+`'unsafe-eval'`, and it stays that way, which the app no longer needs to
+work around: it does not carry Butterchurn. The pack is given the sound
+frame by frame, each channel's samples among it, and hands them to
+Butterchurn in place of analysers of its own.
 
-`milkdropPresets.ts` has the presets, in two sets, each a style: eight calm
+`presets.ts` has the presets, in two sets, each a style: eight calm
 ones and ten wild ones. A preset stays: the first track to start after it has
 been up five minutes brings the next of its set, blended in over eight
 seconds, and a preset that has been up twelve minutes gives way without a
@@ -395,7 +410,9 @@ screen's own size, up to 2160 lines, with the equations of a preset's
 vertices worked out on a grid of 64 by 48 where Butterchurn's own is 48 by
 36 (`meshWidth`, `meshHeight`); the texture ratio and pixel ratio stay 1,
 since the canvas already has the screen's pixels. Frames were never held
-back: Milkdrop draws each one the browser offers on either tier.
+back: Milkdrop draws each one the browser offers on either tier. When the
+watch gives the screen its light styles, Milkdrop draws on at the light
+sizes.
 
 A preset is a scene to the listener. While one of the two styles is drawn the
 ambient view has a second row over its own, held at the same end (the view's
@@ -411,13 +428,14 @@ scene does not move, and a kept list that would leave fewer (presets taken
 out of a set later) hides none of that set. Show hidden scenes empties the
 list, of both sets. A scene that was asked for, by Next scene or by hiding
 the one before, has its name in a corner for four seconds; one that comes by
-itself has none. The name is the preset's `title` in `milkdropPresets.ts`,
+itself has none. The name is the preset's `title` in `presets.ts`,
 written by hand without the authors and remarks of the preset's own name,
-which stays what the scene is kept by. `milkdropScenes.ts` has the rules and
-is what the picture, the view's buttons and the remote meet through: the
-picture says which scene it shows and takes "next" and "hide", so neither
-the view nor the remote loads the presets. Under reduced motion there is no
-Milkdrop and none of this.
+which stays what the scene is kept by. `scenes.ts` has the rules, in the
+pack: the pack says which scene it shows, its key and whether it can be
+hidden, and takes "next" and "hide"; the television keeps the hidden keys
+and tells the pack of them, so neither the view nor the remote loads the
+presets. Show hidden scenes empties the list of Milkdrop's scenes. Under
+reduced motion there is no Milkdrop and none of this.
 
 The wild set was chosen from the package's base pack by running each preset
 against music and measuring the picture's brightness frame by frame: none
@@ -447,8 +465,8 @@ browser that draws in software, not a certification.
 
 Milkdrop needs WebGL 2. A browser without it is not offered its styles, and a
 kept choice of one draws bars. A Milkdrop that fails later (no context after
-all, a lost context, an error while drawing, a chunk that does not load) is
-given up for as long as the page lives, the same way and without a message.
+all, a lost context, an error while drawing, a pack that does not come up)
+is given up for as long as the page lives, the same way and without a message.
 
 ### Lyrics on the picture
 

@@ -1,4 +1,4 @@
-.PHONY: frontend build dev-frontend dev-backend dev-proxy dev-transcode lint lint-changed test test-go test-db-pins test-web embed-stub clean jellyfin-web verify-local-paths verify-case-collisions install-hooks migrate-create migrate-validate migrate-status migrate-up migrate-down-to settings-bindings verify-settings-bindings verify-settings-bindings-web verify-settings-bindings-all playback-fixtures verify-playback-fixtures route-inventory verify-route-inventory lint-router-recovery apiv2-openapi verify-apiv2-openapi verify-apiv2-contract apiv2-fixtures verify-apiv2-fixtures apiv2-fixtures-sync verify-apiv2-fixtures-siblings apiv2-web-types verify-apiv2-web-types
+.PHONY: frontend build dev-frontend dev-backend dev-proxy dev-transcode lint lint-changed test test-go test-db-pins test-web embed-stub clean jellyfin-web verify-local-paths verify-case-collisions install-hooks migrate-create migrate-validate migrate-status migrate-up migrate-down-to settings-bindings verify-settings-bindings verify-settings-bindings-web verify-settings-bindings-all playback-fixtures verify-playback-fixtures route-inventory verify-route-inventory lint-router-recovery apiv2-openapi verify-apiv2-openapi verify-apiv2-contract apiv2-fixtures verify-apiv2-fixtures apiv2-fixtures-sync verify-apiv2-fixtures-siblings apiv2-web-types verify-apiv2-web-types visualizer-packs verify-visualizer-packs
 
 GIT_COMMON_DIR := $(strip $(shell git rev-parse --git-common-dir 2>/dev/null))
 MAIN_CHECKOUT_ROOT := $(if $(GIT_COMMON_DIR),$(abspath $(GIT_COMMON_DIR)/..))
@@ -305,6 +305,19 @@ verify-apiv2-web-types:
 			|| { echo "::error::$(APIV2_WEB_TYPES_DIR)/$$f is stale; run make apiv2-web-types"; exit 1; }; \
 		done
 	@echo "$(APIV2_WEB_TYPES_DIR) is current"
+
+# Build the visualizer packs that draw the television's own styles from
+# web/src/visualizerPacks into internal/visualizerpacks/builtin, which the
+# binary embeds. Vite and every package they bundle are pinned in
+# web/pnpm-lock.yaml, so the output is byte-stable.
+visualizer-packs:
+	cd web && node scripts/build-visualizer-packs.mjs
+
+# Fail when the committed built packs disagree with a fresh build of their
+# sources: a change to a pack's code that is not built again would ship the
+# old picture.
+verify-visualizer-packs:
+	cd web && node scripts/build-visualizer-packs.mjs --check
 
 # Semantic diff and spec lint over the committed artifact. BASE_REF names the
 # merge base the diff compares against (CI passes the PR's base). The diff

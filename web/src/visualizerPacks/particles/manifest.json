@@ -1,0 +1,17 @@
+{
+  "format": "silo-vis/1",
+  "id": "particles",
+  "name": "Particles",
+  "version": "1.0.0",
+  "author": "Silo",
+  "license": "AGPL-3.0-only",
+  "description": "Dots in the cover's colours that drift, and scatter from the middle on a beat.",
+  "entry": "index.html",
+  "needs": ["2d"],
+  "tier": "light",
+  "covers_view": false,
+  "frame_rate": 30,
+  "quality_levels": 1,
+  "audio": { "stereo": false },
+  "settings": []
+}

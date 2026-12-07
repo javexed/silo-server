@@ -41,15 +41,19 @@ License 2.0, through the `mediabunny` npm package.
 
 The Milkdrop styles of Silo Music's television visualizer are Butterchurn
 (https://github.com/jberg/butterchurn), licensed under the MIT License,
-through the `butterchurn` npm package. The presets it draws come from the
-`butterchurn-presets` npm package (https://github.com/jberg/butterchurn-presets),
-also under the MIT License; each preset's name, kept in
-`web/src/pages/musicApp/tv/milkdropPresets.ts`, names its authors.
+through the `butterchurn` npm package, bundled into the Milkdrop visualizer
+pack (`internal/visualizerpacks/builtin/milkdrop`, built from
+`web/src/visualizerPacks/milkdrop`), which carries the notice in its `NOTICE`
+file. The presets it draws come from the `butterchurn-presets` npm package
+(https://github.com/jberg/butterchurn-presets), also under the MIT License;
+each preset's name, kept in `web/src/visualizerPacks/milkdrop/presets.ts`,
+names its authors.
 
 ## WebGL-Fluid-Simulation
 
 The Fluid style of Silo Music's television visualizer
-(`web/src/pages/musicApp/tv/fluidSim.ts`) contains the shaders and the
+(`web/src/visualizerPacks/fluid/fluidSim.ts`, in the Fluid visualizer pack,
+whose `NOTICE` file carries this notice) contains the shaders and the
 simulation steps of WebGL-Fluid-Simulation
 (https://github.com/PavelDoGreat/WebGL-Fluid-Simulation), adapted, under the
 MIT License:

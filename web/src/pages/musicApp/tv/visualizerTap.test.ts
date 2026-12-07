@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { beatDetector, lowPower } from "./visualizerTap";
+import { bandLevel, beatDetector, lowPower } from "./visualizerTap";
 
 describe("beatDetector", () => {
   it("hears a kick that stands out of the low end, not the low end itself", () => {
@@ -34,5 +34,46 @@ describe("lowPower", () => {
     decibels[3] = -30;
     decibels[100] = 0;
     expect(lowPower(decibels, 48000)).toBeCloseTo(2e-3, 6);
+  });
+});
+
+describe("bandLevel", () => {
+  const levels = (fill: (hz: number) => number) => {
+    const bins = new Uint8Array(512);
+    for (let bin = 0; bin < bins.length; bin++) bins[bin] = fill((bin * 48000) / 1024);
+    return bins;
+  };
+
+  it("is nothing for silence and for a part of the sound that is quiet", () => {
+    expect(
+      bandLevel(
+        levels(() => 0),
+        48000,
+        250,
+        2000,
+      ),
+    ).toBe(0);
+    expect(
+      bandLevel(
+        levels(() => 60),
+        48000,
+        250,
+        2000,
+      ),
+    ).toBe(0);
+  });
+
+  it("hears its own part of the sound only", () => {
+    const middle = levels((hz) => (hz >= 250 && hz < 2000 ? 220 : 0));
+    expect(bandLevel(middle, 48000, 250, 2000)).toBeGreaterThan(0.6);
+    expect(bandLevel(middle, 48000, 2000, 8000)).toBe(0);
+    expect(
+      bandLevel(
+        levels(() => 255),
+        48000,
+        2000,
+        8000,
+      ),
+    ).toBe(1);
   });
 });

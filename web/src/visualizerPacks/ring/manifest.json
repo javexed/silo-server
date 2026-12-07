@@ -1,0 +1,17 @@
+{
+  "format": "silo-vis/1",
+  "id": "ring",
+  "name": "Ring",
+  "version": "1.0.0",
+  "author": "Silo",
+  "license": "AGPL-3.0-only",
+  "description": "The spectrum as bars in a circle round the cover, in the cover's colours.",
+  "entry": "index.html",
+  "needs": ["2d"],
+  "tier": "light",
+  "covers_view": false,
+  "frame_rate": 30,
+  "quality_levels": 1,
+  "audio": { "stereo": false },
+  "settings": []
+}

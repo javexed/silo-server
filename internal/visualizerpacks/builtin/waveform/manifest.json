@@ -1,0 +1,17 @@
+{
+  "format": "silo-vis/1",
+  "id": "waveform",
+  "name": "Waveform",
+  "version": "1.0.0",
+  "author": "Silo",
+  "license": "AGPL-3.0-only",
+  "description": "One line across the screen that follows the sound, as on an oscilloscope.",
+  "entry": "index.html",
+  "needs": ["2d"],
+  "tier": "light",
+  "covers_view": false,
+  "frame_rate": 30,
+  "quality_levels": 1,
+  "audio": { "stereo": false },
+  "settings": []
+}

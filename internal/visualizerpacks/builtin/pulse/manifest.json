@@ -1,0 +1,17 @@
+{
+  "format": "silo-vis/1",
+  "id": "pulse",
+  "name": "Pulse and glow",
+  "version": "1.0.0",
+  "author": "Silo",
+  "license": "AGPL-3.0-only",
+  "description": "The cover in the middle, breathing, with a glow in its colours that brightens with the low end.",
+  "entry": "index.html",
+  "needs": ["2d"],
+  "tier": "light",
+  "covers_view": false,
+  "frame_rate": 30,
+  "quality_levels": 1,
+  "audio": { "stereo": false },
+  "settings": []
+}

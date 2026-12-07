@@ -9,9 +9,10 @@ import { isVisualizerPackStyle, packOfStyle, type VisualizerPackStyle } from "./
 
 /**
  * The ways the ambient view draws the sound that the app has names for, in
- * the order the Style button goes through them. Bars is a visualizer pack
- * now (visualizerPacks.ts) and keeps its name here; the packs that were never
- * part of the app come after these, as `pack:` and the pack's id.
+ * the order the Style button goes through them. Each is drawn by a visualizer
+ * pack that ships with the server (visualizerPacks.ts) and keeps its name
+ * here; the packs that were never part of the app come after these, as
+ * `pack:` and the pack's id.
  */
 export const MUSIC_TV_VISUALIZER_STYLES = [
   "bars",
@@ -112,7 +113,10 @@ export interface MusicTvSettings {
   visualizerStyle: MusicTvVisualizerStyle;
   /** Show the line being sung over the ambient view, for a track with synced lyrics. */
   lyricsOverlay: boolean;
-  /** Milkdrop's scenes that were hidden here, each by its set and name (milkdropScenes.ts). */
+  /**
+   * Visualizer packs' scenes hidden here, by the keys the packs give them
+   * (visualizerPacks.ts): Milkdrop's by set and preset name, as before it was a pack.
+   */
   hiddenScenes: readonly string[];
   /** The graphics asked for by hand; settings kept before there was a choice have none: auto. */
   graphics: MusicTvGraphics;

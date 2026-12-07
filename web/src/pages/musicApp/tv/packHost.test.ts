@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { setListedVisualizerPacks, type VisualizerPack } from "@/lib/music/visualizerPacks";
+import {
+  hiddenSceneKey,
+  hiddenScenesOfPack,
+  packOfStyle,
+  packSettingsOfStyle,
+  setListedVisualizerPacks,
+  withoutPackScenes,
+  type VisualizerPack,
+} from "@/lib/music/visualizerPacks";
 import {
   isMusicTvVisualizerStyle,
   musicTvVisualizerStyleName,
@@ -79,12 +87,21 @@ describe("what a pack says", () => {
       type: "scene",
       name: "y".repeat(80),
       canNext: true,
+      key: null,
+      canHide: false,
+      announce: true,
     });
     expect(said({ type: "scene", name: null, canNext: false })).toEqual({
       type: "scene",
       name: null,
       canNext: false,
+      key: null,
+      canHide: false,
+      announce: true,
     });
+    expect(
+      said({ type: "scene", name: "a", key: "k".repeat(300), canHide: true, announce: false }),
+    ).toMatchObject({ key: "k".repeat(200), canHide: true, announce: false });
     expect(said({ type: "scene", name: 4 })).toBeNull();
   });
 });
@@ -142,11 +159,11 @@ describe("which packs a screen is offered", () => {
     expect(drawnVisualizerStyle("pack:rays", light)).toBe("pack:rays");
     expect(drawnVisualizerStyle("pack:liquid", light)).toBe("aurora");
     expect(drawnVisualizerStyle("pack:gone", light)).toBe("bars");
-    const means = { milkdrop: true, webgl2: true, full: true, webgpu: false };
+    const means = { webgl2: true, full: true, webgpu: false };
     expect(styleOffered("pack:liquid", { ...means, failed: new Set<string>() })).toBe(true);
-    expect(styleOffered("pack:liquid", { ...means, failed: new Set(["pack:liquid"]) })).toBe(false);
+    expect(styleOffered("pack:liquid", { ...means, failed: new Set(["liquid"]) })).toBe(false);
     expect(styleOffered("pack:gone", { ...means, failed: new Set<string>() })).toBe(false);
-    giveUpPack("pack:rays");
+    giveUpPack("rays");
     expect(visualizerStyles()).not.toContain("pack:rays");
   });
 
@@ -155,6 +172,30 @@ describe("which packs a screen is offered", () => {
     expect(coversTheView("bars")).toBe(false);
     expect(coversTheView("pack:rays")).toBe(true);
     expect(coversTheView("pack:open")).toBe(false);
+  });
+});
+
+describe("the television's own styles as packs", () => {
+  it("draws each by its pack, with the settings that make it that style", () => {
+    const aurora = packOfStyle("lyric_video")!;
+    expect(aurora.id).toBe("aurora");
+    expect(packSettingsOfStyle(aurora, "lyric_video")).toEqual({ held: true });
+    expect(packSettingsOfStyle(aurora, "aurora")).toEqual({ held: false });
+    const milkdrop = packOfStyle("milkdrop_calm")!;
+    expect(packOfStyle("milkdrop")).toBe(milkdrop);
+    expect(packSettingsOfStyle(milkdrop, "milkdrop_calm")).toEqual({ set: "calm" });
+    expect(packSettingsOfStyle(milkdrop, "milkdrop")).toEqual({ set: "wild" });
+    expect(packOfStyle("particles_hd")?.id).toBe("particles-hd");
+  });
+
+  it("keeps Milkdrop's hidden scenes as they were kept before it was a pack, and an uploaded pack's apart", () => {
+    const kept = ["milkdrop_calm:Flexi - mindblob mix", "milkdrop:a", "pack:rays:one"];
+    expect(hiddenSceneKey("milkdrop", "milkdrop:b")).toBe("milkdrop:b");
+    expect(hiddenSceneKey("rays", "two")).toBe("pack:rays:two");
+    expect(hiddenScenesOfPack("milkdrop", kept)).toEqual(kept.slice(0, 2));
+    expect(hiddenScenesOfPack("rays", kept)).toEqual(["one"]);
+    expect(withoutPackScenes("milkdrop", kept)).toEqual(["pack:rays:one"]);
+    expect(withoutPackScenes("rays", kept)).toEqual(kept.slice(0, 2));
   });
 });
 

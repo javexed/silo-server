@@ -21,8 +21,19 @@ export type PackMessage =
   | { type: "drawn"; frame: number; cost: number; measured: boolean }
   /** The pack cannot go on. */
   | { type: "error"; message: string }
-  /** The scene the pack shows, by the name it gives it, or null; and whether it has another. */
-  | { type: "scene"; name: string | null; canNext: boolean };
+  /**
+   * The scene the pack shows, by the name it gives it, or null; whether it
+   * has another; what it is hidden by and whether it can be now (null for a
+   * pack that hides none); whether its name is to be shown when it changes.
+   */
+  | {
+      type: "scene";
+      name: string | null;
+      canNext: boolean;
+      key: string | null;
+      canHide: boolean;
+      announce: boolean;
+    };
 
 const finite = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
@@ -55,6 +66,10 @@ export function readPackMessage(data: unknown): PackMessage | null {
         type: "scene",
         name: message.name === null ? null : message.name.slice(0, 80),
         canNext: message.canNext !== false,
+        key:
+          typeof message.key === "string" && message.key !== "" ? message.key.slice(0, 200) : null,
+        canHide: message.canHide === true,
+        announce: message.announce !== false,
       };
     default:
       return null;
@@ -88,10 +103,9 @@ export function packOffered(
 }
 
 /**
- * Watches the frames a pack says it drew, as `qualityGuard` (graphicsTier.ts)
- * watches the app's own full styles, with the same clock and the same
- * thresholds. A pack's frame is drawn elsewhere, so what it cost cannot be
- * asked on the spot: when the frames have come late for a few seconds,
+ * Watches the frames a pack says it drew, by when they come
+ * (`frameWatchdog`, graphicsTier.ts) and what they cost. A pack's frame is
+ * drawn elsewhere, so what it cost cannot be asked on the spot: when the frames have come late for a few seconds,
  * `ask` has the pack measure its next frame, and that frame's answer
  * decides. A frame that did cost that much steps the pack down to its next
  * level of quality (`change`), or past its last (`change(null)`); one that

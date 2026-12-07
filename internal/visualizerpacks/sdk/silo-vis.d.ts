@@ -16,8 +16,17 @@ export interface SiloVisInit {
   quality: number;
   size: SiloVisSize;
   reducedMotion: boolean;
-  /** The pack's settings by key: the manifest's defaults. */
+  /** The pack's settings by key: the manifest's defaults, or the values of the style it is drawn as. */
   settings: Record<string, string | number | boolean>;
+  /**
+   * What a frame of the television's own measure of the graphics card took
+   * (a fluid drawn off the screen), in milliseconds; null where the card was
+   * not measured. A heavy pack may start lower by it.
+   */
+  measuredFrameMs: number | null;
+  /** The keys of the pack's scenes hidden on this screen (see `scene`). */
+  hiddenScenes: string[];
+  view: SiloVisView;
   audio: {
     sampleRate: number;
     /** The length of a frame's `spectrum` and `db`: bin n is n * sampleRate / (2 * spectrumBins) Hz. */
@@ -26,6 +35,11 @@ export interface SiloVisInit {
     /** The length of a frame's `left` and `right`; 0 unless the manifest asks for audio.stereo. */
     stereoBins: number;
   };
+}
+
+/** What the television sets over the pack's view: the line being sung, over its lower middle. */
+export interface SiloVisView {
+  lyrics: boolean;
 }
 
 /** The pack's view in CSS pixels, and device pixels to one of them. */
@@ -76,6 +90,9 @@ export interface SiloVisFrame {
   /** Each channel's spectrum of this moment in dB, finer than `db`; null unless asked for. */
   left: Float32Array | null;
   right: Float32Array | null;
+  /** Each channel's newest 1024 samples, -1 to 1; null unless audio.stereo is asked for. */
+  leftWave: Float32Array | null;
+  rightWave: Float32Array | null;
   /** How loud the low end, the middle and the top are, 0 to 1. */
   bass: number;
   mid: number;
@@ -94,6 +111,9 @@ export interface SiloVis {
     size: SiloVisSize | null;
     quality: number;
     settings: Record<string, string | number | boolean>;
+    tier: "light" | "full" | null;
+    hidden: string[];
+    view: SiloVisView;
   };
   on(name: "init", listener: (init: SiloVisInit) => void): void;
   on(name: "track", listener: (track: SiloVisTrack) => void): void;
@@ -102,16 +122,38 @@ export interface SiloVis {
   /** The television found the pack's frames late: draw at this level from here on. */
   on(name: "quality", listener: (level: number) => void): void;
   on(name: "settings", listener: (values: Record<string, string | number | boolean>) => void): void;
-  /** The viewer asked for the pack's next scene. */
-  on(name: "scene", listener: (action: "next") => void): void;
-  /** `callback` draws each frame; `finish` waits for the graphics card when the television measures a frame. */
-  onFrame(callback: (music: SiloVisFrame) => void, options?: { finish?: () => void }): void;
+  /** The viewer asked for the pack's next scene, or to hide this one (and so the next). */
+  on(name: "scene", listener: (action: "next" | "hide") => void): void;
+  /** The screen's graphics tier changed; the quality starts again at 0. */
+  on(name: "tier", listener: (tier: "light" | "full") => void): void;
+  /** The keys of the pack's scenes hidden on this screen changed. */
+  on(name: "hidden", listener: (keys: string[]) => void): void;
+  /** What the television sets over the view changed. */
+  on(name: "view", listener: (view: SiloVisView) => void): void;
+  /**
+   * `callback` draws each frame and answers false when it drew nothing;
+   * `finish` waits for the graphics card when the television measures a
+   * frame; `cost` answers what frames cost of late, in milliseconds, for a
+   * pack that cannot wait for its card in the frame.
+   */
+  onFrame(
+    callback: (music: SiloVisFrame) => void | boolean,
+    options?: { finish?: () => void; cost?: () => number | null },
+  ): void;
   /** The pack can draw: frames come from here on. */
   ready(): void;
   /** The pack cannot go on: the television draws another style. */
   fail(reason: unknown): void;
-  /** Which of its scenes the pack shows; null for none. */
-  scene(name: string | null, canNext?: boolean): void;
+  /**
+   * Which of its scenes the pack shows; null for none. With `key` the scene
+   * can be hidden on the screen: Hide scene is offered while `canHide`.
+   * The name is shown when it changes; `announce` false leaves it off the screen.
+   */
+  scene(
+    name: string | null,
+    canNext?: boolean,
+    more?: { key?: string; canHide?: boolean; announce?: boolean },
+  ): void;
   /** The pack's other files: the ones its entry page does not name as a script or a stylesheet. */
   text(path: string): string;
   json(path: string): unknown;

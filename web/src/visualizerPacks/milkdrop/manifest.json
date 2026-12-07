@@ -1,0 +1,28 @@
+{
+  "format": "silo-vis/1",
+  "id": "milkdrop",
+  "name": "Milkdrop",
+  "version": "1.0.0",
+  "author": "Silo",
+  "license": "AGPL-3.0-only",
+  "description": "Milkdrop presets by Butterchurn, a calm set and a wild one, each held for minutes and blended into the next.",
+  "entry": "index.html",
+  "needs": ["webgl2"],
+  "tier": "light",
+  "covers_view": true,
+  "frame_rate": 60,
+  "quality_levels": 3,
+  "audio": { "stereo": true },
+  "settings": [
+    {
+      "key": "set",
+      "type": "select",
+      "label": "Presets",
+      "default": "wild",
+      "options": [
+        { "value": "wild", "label": "Wild" },
+        { "value": "calm", "label": "Calm" }
+      ]
+    }
+  ]
+}

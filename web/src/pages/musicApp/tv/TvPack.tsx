@@ -1,16 +1,25 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 
 import type { MusicLyrics } from "@/hooks/queries/musicLyrics";
+import { musicTvSettings, setMusicTvSettings, useMusicTvSettings } from "@/lib/music/tvSettings";
 import {
-  packSettingDefaults,
+  hiddenSceneKey,
+  hiddenScenesOfPack,
+  packSettingsOfStyle,
   setVisualizerPackScene,
   setVisualizerPackSceneActor,
+  visualizerPackScene,
   VISUALIZER_PACK_PROTOCOL,
   type VisualizerPack,
 } from "@/lib/music/visualizerPacks";
+import { MIDDLE_HZ, TOP_HZ } from "@/visualizerPacks/kit/fullStyleParts";
 import type { Rgb } from "./coverColors";
-import { MIDDLE_HZ, TOP_HZ } from "./fullStyleParts";
-import { giveUpFullGraphics, graphicsTier } from "./graphicsTier";
+import {
+  giveUpFullGraphics,
+  graphicsTier,
+  measuredFrameMs,
+  subscribeGraphicsTier,
+} from "./graphicsTier";
 import { PACK_READY_MS, PACK_SILENT_MS, packWatch, readPackMessage } from "./packHost";
 import { runVisualizerFrames } from "./visualizerLoop";
 import { giveUpPack, type CapturingAudio } from "./visualizerSupport";
@@ -29,7 +38,10 @@ import {
 // cookies and no way to this page but messages, and its own
 // Content-Security-Policy gives it no network. This component is the whole
 // of the television's side: it makes the frame, tells the pack of the music
-// frame by frame and of what plays, and watches that the pack draws.
+// frame by frame and of what plays, and watches that the pack draws. Every
+// style of the television is drawn so; two styles of one pack (Milkdrop's
+// two sets, Aurora and the lyric video) are one frame, told the style's
+// settings when it changes.
 
 /** What the pack is told of the track that plays. */
 export interface PackTrack {
@@ -45,6 +57,8 @@ export interface PackTrack {
 
 /** A cover is sent no larger than this: a pack draws it on a television, not in a gallery. */
 const COVER_PIXELS = 1024;
+/** A stereo pack is sent each channel's newest this many samples. */
+const CHANNEL_SAMPLES = 1024;
 
 function isSameOrigin(url: string): boolean {
   try {
@@ -75,11 +89,29 @@ function coverBitmap(url: string | undefined): Promise<ImageBitmap | null> {
   });
 }
 
+/** What the pack is told again when it changes; nothing until the pack has said hello. */
+interface PackTelling {
+  track: () => void;
+  lyrics: () => void;
+  settings: () => void;
+  hidden: () => void;
+  view: () => void;
+}
+const TELL_NOTHING: PackTelling = {
+  track: () => {},
+  lyrics: () => {},
+  settings: () => {},
+  hidden: () => {},
+  view: () => {},
+};
+
 /**
  * Draws a visualizer pack in the ambient view. `styleName` is the style the
- * pack is chosen by: what the frame says it draws, and what is given up when
- * the pack does not come up, fails or stops drawing, after which the view
- * draws another style, as it does for a style of the app's own that failed.
+ * pack is chosen by: what the frame says it draws, and which of the pack's
+ * settings it is drawn with. A pack that does not come up, fails or stops
+ * drawing is given up, with every style it draws, and the view draws
+ * another. `reducedMotion` and `wordsOver` (the sung line set over the
+ * view's lower middle) are the pack's to follow.
  */
 export default function TvPack({
   audioRef,
@@ -88,6 +120,8 @@ export default function TvPack({
   colors,
   track,
   lyrics,
+  reducedMotion = false,
+  wordsOver = false,
 }: {
   audioRef: RefObject<HTMLAudioElement | null>;
   pack: VisualizerPack;
@@ -95,16 +129,15 @@ export default function TvPack({
   colors: readonly Rgb[];
   track: PackTrack;
   lyrics?: MusicLyrics | null;
+  reducedMotion?: boolean;
+  wordsOver?: boolean;
 }) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   // What the pack is told when it asks, and again when any of it changes.
-  const told = useRef({ colors, track, lyrics });
-  const tell = useRef<{ track: () => void; lyrics: () => void }>({
-    track: () => {},
-    lyrics: () => {},
-  });
+  const told = useRef({ colors, track, lyrics, styleName, reducedMotion, wordsOver });
+  const tell = useRef<PackTelling>(TELL_NOTHING);
   useEffect(() => {
-    told.current = { colors, track, lyrics };
+    told.current = { colors, track, lyrics, styleName, reducedMotion, wordsOver };
   });
   useEffect(() => {
     tell.current.track();
@@ -112,6 +145,17 @@ export default function TvPack({
   useEffect(() => {
     tell.current.lyrics();
   }, [lyrics]);
+  useEffect(() => {
+    tell.current.settings();
+  }, [styleName]);
+  useEffect(() => {
+    tell.current.view();
+  }, [wordsOver]);
+  // Scenes hidden or shown again, here or from a remote.
+  const { hiddenScenes } = useMusicTvSettings();
+  useEffect(() => {
+    tell.current.hidden();
+  }, [hiddenScenes]);
 
   // The document in the frame is the one of the revision it was made with.
   // What the app knows of a ported style before the server's list has come
@@ -128,10 +172,10 @@ export default function TvPack({
     const audio = audioRef.current as CapturingAudio | null;
     const frame = frameRef.current;
     if (!audio || !frame) return;
-    const { frameRate, qualityLevels, stereo, tier } = packRef.current;
+    const { frameRate, qualityLevels, stereo } = packRef.current;
     const tap = visualizerTapOf(audio);
     if (!tap) {
-      giveUpPack(styleName);
+      giveUpPack(id);
       return;
     }
     void tap.context.resume().catch(() => {});
@@ -145,6 +189,10 @@ export default function TvPack({
     // When the first frame was sent that the pack has not answered yet; 0 for none.
     let unanswered = 0;
     let coverTurn = 0;
+    let tier = graphicsTier();
+    // The scene the pack said last, and how often a name was to be shown.
+    let sceneName: string | null = null;
+    let announced = 0;
     const post = (type: string, data: object = {}, transfer: Transferable[] = []) => {
       // The pack's origin is no site's: there is no narrower address than "*"
       // for it, and nothing in these messages that another document in that
@@ -162,8 +210,10 @@ export default function TvPack({
     });
     const giveUp = (reason: string) => {
       frame.dataset.failed = reason;
-      giveUpPack(styleName);
+      giveUpPack(id);
     };
+    const hiddenKeys = () => hiddenScenesOfPack(id, musicTvSettings().hiddenScenes);
+    const view = () => ({ lyrics: told.current.wordsOver });
 
     const sendTrack = () => {
       if (!greeted) return;
@@ -201,25 +251,55 @@ export default function TvPack({
         })),
       });
     };
-    tell.current = { track: sendTrack, lyrics: sendLyrics };
-
-    // A pack of the full tier that does not keep up gets its next level of
-    // quality, and after the last the screen its light styles, unless the
-    // full ones were asked for by hand; then, and for a light pack, the pack
-    // alone is given up.
-    const watch = packWatch(
-      qualityLevels,
-      () => post("measure"),
-      (next) => {
-        if (next === null) {
-          if (tier !== "full" || !giveUpFullGraphics()) giveUp("slow");
-          return;
+    tell.current = {
+      track: sendTrack,
+      lyrics: sendLyrics,
+      settings: () => {
+        if (greeted) {
+          post("settings", {
+            values: packSettingsOfStyle(packRef.current, told.current.styleName),
+          });
         }
-        level = next;
-        frame.dataset.quality = String(level);
-        post("quality", { level });
       },
-    );
+      hidden: () => {
+        if (greeted) post("hidden", { keys: hiddenKeys() });
+      },
+      view: () => {
+        if (greeted) post("view", view());
+      },
+    };
+
+    // On the full graphics tier a pack that does not keep up gets its next
+    // level of quality, as the full styles did when they were the app's;
+    // after the last, the screen its light styles, unless the full ones were
+    // asked for by hand: then the pack draws on at its last level. A pack of
+    // the full tier is not drawn on the light one; another draws on at the
+    // light tier's sizes, and is told of it. On the light tier nothing is
+    // watched: there is nothing lower to go to.
+    const watching = () =>
+      packWatch(
+        qualityLevels,
+        () => post("measure"),
+        (next) => {
+          if (next === null) {
+            giveUpFullGraphics();
+            return;
+          }
+          level = next;
+          frame.dataset.quality = String(level);
+          post("quality", { level });
+        },
+      );
+    let watch = watching();
+    const stopTier = subscribeGraphicsTier(() => {
+      const now = graphicsTier();
+      if (now === tier) return;
+      tier = now;
+      level = 0;
+      watch = watching();
+      delete frame.dataset.quality;
+      if (greeted) post("tier", { tier });
+    });
 
     const heard = (event: MessageEvent) => {
       // Only this frame's own window is listened to.
@@ -232,14 +312,18 @@ export default function TvPack({
           // The pack's document is there, the first time or anew.
           greeted = true;
           ready = false;
+          tier = graphicsTier();
           post("init", {
             protocol: VISUALIZER_PACK_PROTOCOL,
             pack: { id, revision },
-            tier: graphicsTier(),
+            tier,
             quality: level,
             size: size(),
-            reducedMotion: false,
-            settings: packSettingDefaults(packRef.current),
+            reducedMotion: told.current.reducedMotion,
+            settings: packSettingsOfStyle(packRef.current, told.current.styleName),
+            measuredFrameMs: measuredFrameMs(),
+            hiddenScenes: hiddenKeys(),
+            view: view(),
             audio: {
               sampleRate: tap.context.sampleRate,
               spectrumBins: tap.analyser.frequencyBinCount,
@@ -258,23 +342,49 @@ export default function TvPack({
           drawn += 1;
           frame.dataset.drawn = String(drawn);
           frame.dataset.cost = message.cost.toFixed(2);
-          watch(performance.now(), message);
+          if (tier === "full") watch(performance.now(), message);
           return;
         case "error":
           giveUp("error");
           return;
         case "scene":
+          // A name is shown when it changes, unless the pack says not to.
+          if (message.name !== null && message.name !== sceneName && message.announce) {
+            announced += 1;
+          }
+          sceneName = message.name;
           setVisualizerPackScene(
-            message.name === null ? null : { name: message.name, canNext: message.canNext },
+            message.name === null
+              ? null
+              : {
+                  pack: id,
+                  name: message.name,
+                  canNext: message.canNext,
+                  key: message.key,
+                  canHide: message.key === null ? null : message.canHide,
+                  announced,
+                },
           );
           return;
       }
     };
     window.addEventListener("message", heard);
-    setVisualizerPackSceneActor((action) => post("scene", { action }));
+    setVisualizerPackSceneActor((action) => {
+      if (action === "hide") {
+        // The scene is kept hidden here, the pack is told, and it goes on to another.
+        const scene = visualizerPackScene();
+        if (scene?.pack !== id || scene.key === null || !scene.canHide) return;
+        const kept = musicTvSettings().hiddenScenes;
+        const key = hiddenSceneKey(id, scene.key);
+        if (!kept.includes(key)) setMusicTvSettings({ hiddenScenes: [...kept, key] });
+        post("hidden", { keys: hiddenKeys() });
+      }
+      post("scene", { action });
+    });
 
     const levels = new Uint8Array(tap.analyser.frequencyBinCount);
     const decibels = new Float32Array(tap.beats.frequencyBinCount);
+    const samples = channels ? new Float32Array(channels.left.fftSize) : null;
     const heardBeat = beatDetector();
     let last = 0;
     const stop = runVisualizerFrames(
@@ -305,12 +415,18 @@ export default function TvPack({
         const transfer: Transferable[] = [spectrum.buffer, db.buffer, waveform.buffer];
         let left: Float32Array<ArrayBuffer> | null = null;
         let right: Float32Array<ArrayBuffer> | null = null;
-        if (channels) {
+        let leftWave: Float32Array<ArrayBuffer> | null = null;
+        let rightWave: Float32Array<ArrayBuffer> | null = null;
+        if (channels && samples) {
           left = new Float32Array(channels.left.frequencyBinCount);
           right = new Float32Array(channels.right.frequencyBinCount);
           channels.left.getFloatFrequencyData(left);
           channels.right.getFloatFrequencyData(right);
-          transfer.push(left.buffer, right.buffer);
+          channels.left.getFloatTimeDomainData(samples);
+          leftWave = samples.slice(-CHANNEL_SAMPLES);
+          channels.right.getFloatTimeDomainData(samples);
+          rightWave = samples.slice(-CHANNEL_SAMPLES);
+          transfer.push(left.buffer, right.buffer, leftWave.buffer, rightWave.buffer);
         }
         sent += 1;
         post(
@@ -326,6 +442,8 @@ export default function TvPack({
             waveform,
             left,
             right,
+            leftWave,
+            rightWave,
             bass: bassLevel(levels, rate),
             mid: bandLevel(levels, rate, ...MIDDLE_HZ),
             high: bandLevel(levels, rate, ...TOP_HZ),
@@ -355,12 +473,13 @@ export default function TvPack({
       window.clearTimeout(slow);
       resized.disconnect();
       stop();
+      stopTier();
       window.removeEventListener("message", heard);
       setVisualizerPackSceneActor(null);
       setVisualizerPackScene(null);
-      tell.current = { track: () => {}, lyrics: () => {} };
+      tell.current = TELL_NOTHING;
     };
-  }, [audioRef, id, revision, styleName]);
+  }, [audioRef, id, revision]);
 
   return (
     <iframe

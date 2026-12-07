@@ -1,0 +1,19 @@
+{
+  "format": "silo-vis/1",
+  "id": "aurora",
+  "name": "Aurora",
+  "version": "1.0.0",
+  "author": "Silo",
+  "license": "AGPL-3.0-only",
+  "description": "A few large, soft lights in the cover's colours that wander slowly over the screen and swell with the music.",
+  "entry": "index.html",
+  "needs": ["2d"],
+  "tier": "light",
+  "covers_view": true,
+  "frame_rate": 30,
+  "quality_levels": 1,
+  "audio": { "stereo": false },
+  "settings": [
+    { "key": "held", "type": "boolean", "label": "Held back, behind words", "default": false }
+  ]
+}

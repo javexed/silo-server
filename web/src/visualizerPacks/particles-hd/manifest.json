@@ -1,0 +1,17 @@
+{
+  "format": "silo-vis/1",
+  "id": "particles-hd",
+  "name": "Particles HD",
+  "version": "1.0.0",
+  "author": "Silo",
+  "license": "AGPL-3.0-only",
+  "description": "Up to a million dots in the cover's colours that gather in shapes and are stirred by the music.",
+  "entry": "index.html",
+  "needs": ["webgpu"],
+  "tier": "full",
+  "covers_view": true,
+  "frame_rate": 60,
+  "quality_levels": 3,
+  "audio": { "stereo": false },
+  "settings": []
+}

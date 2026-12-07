@@ -15,7 +15,6 @@ import {
   measuredTier,
   parseGraphicsRecord,
   percentile,
-  qualityGuard,
   resetGraphicsTier,
   measuredFrameMs,
   measureGraphicsTier,
@@ -28,8 +27,7 @@ import {
 import {
   coversTheView,
   drawnVisualizerStyle,
-  giveUpParticlesHd,
-  giveUpStyle,
+  giveUpPack,
   resetVisualizerSupport,
   styleOffered,
   visualizerStyles,
@@ -255,7 +253,7 @@ describe("webGpuVerdict", () => {
 });
 
 describe("styleOffered", () => {
-  const means = { milkdrop: true, full: true, webgpu: true, failed: new Set<string>() };
+  const means = { webgl2: true, full: true, webgpu: true, failed: new Set<string>() };
   const offered = (with_: Partial<typeof means>) =>
     (["fluid", "particles_hd", "flythrough"] as const).filter((style) =>
       styleOffered(style, { ...means, ...with_ }),
@@ -274,17 +272,26 @@ describe("styleOffered", () => {
     expect(offered({ full: false, webgpu: false })).toEqual([]);
   });
 
-  it("leaves out a style that was given up, and only that one", () => {
-    expect(offered({ failed: new Set(["particles_hd"]) })).toEqual(["fluid", "flythrough"]);
+  it("leaves out a style whose pack was given up, and only that one", () => {
+    expect(offered({ failed: new Set(["particles-hd"]) })).toEqual(["fluid", "flythrough"]);
     expect(offered({ failed: new Set(["flythrough", "fluid"]) })).toEqual(["particles_hd"]);
   });
 
   it("offers the light styles everywhere, and Milkdrop with WebGL 2", () => {
-    const none = { milkdrop: false, full: false, webgpu: false, failed: new Set<string>() };
+    const none = { webgl2: false, full: false, webgpu: false, failed: new Set<string>() };
     expect(styleOffered("bars", none)).toBe(true);
     expect(styleOffered("aurora", none)).toBe(true);
+    expect(styleOffered("lyric_video", none)).toBe(true);
     expect(styleOffered("milkdrop", none)).toBe(false);
-    expect(styleOffered("milkdrop_calm", { ...none, milkdrop: true })).toBe(true);
+    expect(styleOffered("milkdrop_calm", { ...none, webgl2: true })).toBe(true);
+  });
+
+  it("gives up both styles of a pack that failed", () => {
+    const failed = { ...means, failed: new Set(["milkdrop", "aurora"]) };
+    for (const style of ["milkdrop", "milkdrop_calm", "aurora", "lyric_video"] as const) {
+      expect(styleOffered(style, failed)).toBe(false);
+    }
+    expect(styleOffered("pulse", failed)).toBe(true);
   });
 
   it("draws Aurora for a full style chosen where it is not offered", () => {
@@ -299,10 +306,18 @@ describe("styleOffered", () => {
   });
 
   it("knows the styles that cover the view", () => {
-    for (const style of ["aurora", "fluid", "particles_hd", "flythrough", "milkdrop"] as const) {
+    for (const style of [
+      "aurora",
+      "lyric_video",
+      "fluid",
+      "particles_hd",
+      "flythrough",
+      "milkdrop",
+      "milkdrop_calm",
+    ] as const) {
       expect(coversTheView(style)).toBe(true);
     }
-    for (const style of ["bars", "ring", "pulse", "particles", null] as const) {
+    for (const style of ["bars", "ring", "pulse", "waveform", "particles", null] as const) {
       expect(coversTheView(style)).toBe(false);
     }
   });
@@ -347,69 +362,6 @@ describe("frameWatchdog", () => {
     const second = frames(late, first.now + 60_000, 3900, 33);
     expect(second.barked).toEqual([]);
     expect(frames(late, second.now, 300, 33).barked.length).toBe(1);
-  });
-});
-
-describe("qualityGuard", () => {
-  afterEach(() => {
-    delete (window as { __siloTvGraphics?: unknown }).__siloTvGraphics;
-  });
-
-  it("goes down the levels one by one while the frames come late and cost much, then gives up", () => {
-    const changes: (number | null)[] = [];
-    const guard = qualityGuard(3, (level) => changes.push(level));
-    for (let now = 0; now <= 30_000; now += 33) guard(now, () => 30);
-    expect(changes).toEqual([1, 2, null]);
-  });
-
-  it("takes about four seconds a level", () => {
-    const at: number[] = [];
-    let clock = 0;
-    const guard = qualityGuard(3, () => at.push(clock));
-    for (; clock <= 14_000; clock += 33) guard(clock, () => 30);
-    expect(at.length).toBe(3);
-    expect(at[0]).toBeGreaterThanOrEqual(4000);
-    expect(at[2]).toBeLessThan(12_500);
-  });
-
-  it("leaves a card alone that keeps up", () => {
-    const changes: (number | null)[] = [];
-    const guard = qualityGuard(3, (level) => changes.push(level));
-    let asked = 0;
-    for (let now = 0; now <= 30_000; now += 1000 / 60) {
-      guard(now, () => {
-        asked += 1;
-        return 4;
-      });
-    }
-    expect(changes).toEqual([]);
-    // The frame is only waited for when frames came late.
-    expect(asked).toBe(0);
-  });
-
-  it("does nothing about a screen that asks for thirty frames a second of a card that draws them fast", () => {
-    const changes: (number | null)[] = [];
-    let asked = 0;
-    const guard = qualityGuard(3, (level) => changes.push(level));
-    for (let now = 0; now <= 30_000; now += 33.3) {
-      guard(now, () => {
-        asked += 1;
-        return 3;
-      });
-    }
-    expect(changes).toEqual([]);
-    expect(asked).toBe(1);
-  });
-
-  it("the browser checks' hook has frames taken for slow ones", () => {
-    (window as { __siloTvGraphics?: unknown }).__siloTvGraphics = { frameMs: 40 };
-    const changes: (number | null)[] = [];
-    const guard = qualityGuard(2, (level) => changes.push(level));
-    // Timely frames by the clock, a hundred and one of forty milliseconds by the hook: four seconds.
-    for (let frame = 0; frame < 101; frame++) guard(frame * 16, () => 1);
-    expect(changes).toEqual([1]);
-    for (let frame = 101; frame < 210; frame++) guard(frame * 16, () => 1);
-    expect(changes).toEqual([1, null]);
   });
 });
 
@@ -595,9 +547,9 @@ describe("this browser's tier", () => {
     browser(DESKTOP.renderer);
     keep("full");
     resetGraphicsTier();
-    giveUpParticlesHd();
+    giveUpPack("particles-hd");
     expect(fullOffered()).toEqual(["fluid", "flythrough"]);
-    giveUpStyle("flythrough");
+    giveUpPack("flythrough");
     expect(fullOffered()).toEqual(["fluid"]);
     expect(graphicsTier()).toBe("full");
   });

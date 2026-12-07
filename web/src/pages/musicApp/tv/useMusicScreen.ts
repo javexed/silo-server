@@ -21,14 +21,15 @@ import {
   useMusicTvSettings,
 } from "@/lib/music/tvSettings";
 import {
+  hiddenScenesOfPack,
   packOfStyle,
   useVisualizerPackScene,
   visualizerPackScene,
   visualizerPackSceneCommand,
+  withoutPackScenes,
 } from "@/lib/music/visualizerPacks";
 import { useMusicPlaybackController } from "@/pages/music/player/musicPlaybackContext";
 import { currentTrack } from "@/pages/music/player/musicQueue";
-import { milkdropScene, milkdropSceneCommand, useMilkdropScene } from "./milkdropScenes";
 import {
   canVisualizeAudio,
   drawnVisualizerStyle,
@@ -73,7 +74,9 @@ function useKeyWasPressed(): boolean {
  * How this screen's ambient view draws the sound, for its reports: nothing
  * where there is no style to choose, as in a browser that cannot draw the
  * sound, and under reduced motion, where every style is the same still one.
- * The Milkdrop scene while one is on the screen, and how many are hidden.
+ * The Milkdrop scene while one is on the screen, and how many are hidden,
+ * as remotes have known them since before Milkdrop was a pack; another
+ * pack's scene where it has a next one.
  */
 function visualizerReport(): {
   visualizer_style?: string;
@@ -89,21 +92,27 @@ function visualizerReport(): {
   if (!canVisualizeAudio() || prefersReducedMotion()) {
     return { lyrics_overlay: settings.lyricsOverlay };
   }
-  const scene = milkdropScene();
   const style = drawnVisualizerStyle(settings.visualizerStyle, visualizerStyles());
   // A pack's style is named by the pack: another client need not know it.
   const packName = isMusicTvNamedStyle(style) ? undefined : packOfStyle(style)?.name;
-  const packScene = settings.visualizer ? visualizerPackScene() : null;
+  const shown = settings.visualizer ? visualizerPackScene() : null;
+  const milkdrop = shown?.pack === MILKDROP ? shown : null;
+  const packScene = milkdrop ? null : shown;
   return {
     lyrics_overlay: settings.lyricsOverlay,
     visualizer_style: style,
     ...(packName ? { visualizer_style_name: packName } : {}),
     ...(packScene?.canNext ? { pack_scene: packScene.name } : {}),
     visualizer: settings.visualizer,
-    ...(scene ? { milkdrop_scene: scene.title, milkdrop_can_hide: scene.canHide } : {}),
-    milkdrop_hidden: settings.hiddenScenes.length,
+    ...(milkdrop
+      ? { milkdrop_scene: milkdrop.name, milkdrop_can_hide: milkdrop.canHide === true }
+      : {}),
+    milkdrop_hidden: hiddenScenesOfPack(MILKDROP, settings.hiddenScenes).length,
   };
 }
+
+/** The pack of Milkdrop's two styles, whose scenes remotes have commands of their own for. */
+const MILKDROP = "milkdrop";
 
 /** The remote's "next visualizer style": the visualizer on, and when it was on, its next style. */
 function nextVisualizerStyle(): void {
@@ -134,7 +143,6 @@ export function useMusicScreen(name: string): { ready: boolean } {
   const autoplay = useMusicAutoplay(profileId);
   const ready = useKeyWasPressed();
   const { visualizer, visualizerStyle, lyricsOverlay, hiddenScenes } = useMusicTvSettings();
-  const scene = useMilkdropScene();
   const packScene = useVisualizerPackScene();
   const styles = useVisualizerStyles();
   const reducedMotion = usePrefersReducedMotion();
@@ -224,7 +232,6 @@ export function useMusicScreen(name: string): { ready: boolean } {
     queue,
     ready,
     reducedMotion,
-    scene,
     styles,
     trackId,
     visualizer,
@@ -348,16 +355,18 @@ export function useMusicScreen(name: string): { ready: boolean } {
           setMusicTvSettings({ lyricsOverlay: command.on === true });
           return;
         case "milkdrop_next":
-          milkdropSceneCommand("next");
+          if (visualizerPackScene()?.pack === MILKDROP) visualizerPackSceneCommand("next");
           return;
         case "milkdrop_hide":
-          milkdropSceneCommand("hide");
+          if (visualizerPackScene()?.pack === MILKDROP) visualizerPackSceneCommand("hide");
           return;
         case "pack_scene_next":
           visualizerPackSceneCommand("next");
           return;
         case "milkdrop_unhide_all":
-          setMusicTvSettings({ hiddenScenes: [] });
+          setMusicTvSettings({
+            hiddenScenes: withoutPackScenes(MILKDROP, musicTvSettings().hiddenScenes),
+          });
           return;
       }
     };

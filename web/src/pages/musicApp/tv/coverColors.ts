@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { thumbHashToRGBA } from "thumbhash";
 
+import { NEUTRAL_COVER_COLORS, type Rgb } from "@/visualizerPacks/kit/colors";
+
 // A cover's colours, for the visualizer styles that are drawn in them. The
 // cover is sampled on a small canvas, which a browser allows for a picture
 // from this origin, as the server's covers are, and for one from elsewhere
@@ -8,12 +10,7 @@ import { thumbHashToRGBA } from "thumbhash";
 // cover's thumbhash, which is a small blurred copy of it, and else they are
 // the neutral ones.
 
-export type Rgb = readonly [number, number, number];
-
-export const NEUTRAL_COVER_COLORS: readonly Rgb[] = [
-  [255, 255, 255],
-  [198, 208, 224],
-];
+export { NEUTRAL_COVER_COLORS, rgbCss, type Rgb } from "@/visualizerPacks/kit/colors";
 
 /** The cover is sampled at this many pixels a side. */
 const SAMPLE = 24;
@@ -83,10 +80,6 @@ export function pickCoverColors(rgba: ArrayLike<number>): Rgb[] {
     if (apart) picked.push(lifted);
   }
   return picked;
-}
-
-export function rgbCss(color: Rgb, alpha = 1): string {
-  return `rgb(${color[0]} ${color[1]} ${color[2]} / ${alpha})`;
 }
 
 function fromThumbhash(thumbhash: string | undefined): Rgb[] {

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Aurora</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+      }
+      canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      /* Its light is everywhere: the television's bottom row gets a shade to stand on. */
+      body::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgb(0 0 0 / 0.6), transparent 34%);
+      }
+      /* Behind the lyric video's words the picture is held back. */
+      body[data-held] canvas {
+        opacity: 0.62;
+      }
+    </style>
+    <script src="silo-vis.js"></script>
+  </head>
+  <body>
+    <script src="aurora.js"></script>
+  </body>
+</html>

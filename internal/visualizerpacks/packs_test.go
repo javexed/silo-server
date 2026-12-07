@@ -276,13 +276,17 @@ func TestBuiltins(t *testing.T) {
 			t.Errorf("%s: the document loads %v by address", pack.Manifest.ID, named)
 		}
 	}
-	if strings.Join(ids, ",") != "bars,ferrofluid" {
-		t.Fatalf("built-in packs = %v, want bars and ferrofluid", ids)
+	// Bars and Ferrofluid are written by hand; the others are built from
+	// web/src/visualizerPacks (make visualizer-packs), one for each of the
+	// television's own styles.
+	const want = "aurora,bars,ferrofluid,fluid,flythrough,milkdrop,particles,particles-hd,pulse,ring,waveform"
+	if strings.Join(ids, ",") != want {
+		t.Fatalf("built-in packs = %v, want %s", ids, want)
 	}
-	if !IsBuiltin("bars") || IsBuiltin("my-pack") {
+	if !IsBuiltin("bars") || !IsBuiltin("particles-hd") || IsBuiltin("my-pack") {
 		t.Fatal("IsBuiltin does not tell the built-in packs")
 	}
-	ferro := packs[1]
+	ferro := packs[2]
 	if ferro.Manifest.Tier != TierFull || !ferro.Manifest.Audio.Stereo || ferro.Manifest.QualityLevels != 3 || !ferro.Manifest.CoversView {
 		t.Fatalf("ferrofluid's manifest = %+v", ferro.Manifest)
 	}

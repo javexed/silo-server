@@ -44,76 +44,6 @@ const THREADS_TESTS = [
   "vite.config.test.ts",
 ];
 
-// A Milkdrop preset of the butterchurn-presets package, as the module
-// "milkdrop-preset:<its file name without .json>". The package ships a
-// preset's equations as strings of JavaScript, which Butterchurn compiles with
-// `new Function` when it loads the preset: the server's Content-Security-Policy
-// has no 'unsafe-eval', so that is refused in the browser. Butterchurn takes a
-// preset whose equations already are functions as it is, so they are written
-// out as functions here, at build time, exactly as Butterchurn would compile
-// them. Only the presets the app imports are read (pages/musicApp/tv).
-const MILKDROP_PRESET = "milkdrop-preset:";
-const MILKDROP_PRESET_DIR = path.resolve(
-  __dirname,
-  "node_modules/butterchurn-presets/presets/converted",
-);
-
-type MilkdropEquations = Record<string, unknown> & { baseVals?: { enabled?: number } };
-
-// Exported for vite.config.test.ts.
-export function milkdropPresetModule(json: string): string {
-  const preset = JSON.parse(json) as MilkdropEquations & {
-    shapes?: MilkdropEquations[];
-    waves?: MilkdropEquations[];
-  };
-  // JSON of an object, with each `<name>_str` equation string replaced by the
-  // function `<name>`. `optional` equations are '' when the preset has none.
-  const withFunctions = (part: MilkdropEquations, required: string[], optional: string[]) => {
-    const fields = Object.entries(part)
-      .filter(([key]) => !key.endsWith("_eqs_str") && !key.endsWith("_eqs"))
-      .map(([key, value]) => `${JSON.stringify(key)}:${JSON.stringify(value)}`);
-    for (const name of [...required, ...optional]) {
-      const source = part[`${name}_str`];
-      fields.push(
-        typeof source === "string" && (source !== "" || required.includes(name))
-          ? `${name}:function(a){${source} return a;}`
-          : required.includes(name)
-            ? `${name}:function(a){return a;}`
-            : `${name}:""`,
-      );
-    }
-    return `{${fields.join(",")}}`;
-  };
-  // Butterchurn compiles the equations of the shapes and waves that are on;
-  // those of the others are never run, and are left out.
-  const list = (parts: MilkdropEquations[] | undefined, optional: string[]) =>
-    `[${(parts ?? [])
-      .map((part) =>
-        (part.baseVals?.enabled ?? 0) !== 0
-          ? withFunctions(part, ["init_eqs", "frame_eqs"], optional)
-          : withFunctions(part, [], []),
-      )
-      .join(",")}]`;
-  const { shapes, waves, ...rest } = preset;
-  const body = withFunctions(rest, ["init_eqs", "frame_eqs"], ["pixel_eqs"]);
-  return `export default {...${body},shapes:${list(shapes, [])},waves:${list(waves, ["point_eqs"])}};`;
-}
-
-function milkdropPresets(): Plugin {
-  return {
-    name: "silo-milkdrop-presets",
-    resolveId(id) {
-      return id.startsWith(MILKDROP_PRESET) ? `\0${id}` : null;
-    },
-    async load(id) {
-      if (!id.startsWith(`\0${MILKDROP_PRESET}`)) return null;
-      const file = path.join(MILKDROP_PRESET_DIR, `${id.slice(MILKDROP_PRESET.length + 1)}.json`);
-      if (path.dirname(file) !== MILKDROP_PRESET_DIR) this.error(`not a preset name: ${id}`);
-      return milkdropPresetModule(await readFile(file, "utf8"));
-    },
-  };
-}
-
 // React and the router change far less often than the app, so they get a chunk
 // of their own. Its content hash then survives most Silo upgrades, and browsers
 // keep it cached instead of downloading React again with every release. Rollup
@@ -355,7 +285,6 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       catalogParts(),
-      milkdropPresets(),
       react(),
       tailwindcss(),
       themeBootScript(),

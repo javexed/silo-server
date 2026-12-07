@@ -1,0 +1,17 @@
+{
+  "format": "silo-vis/1",
+  "id": "flythrough",
+  "name": "Flythrough",
+  "version": "1.0.0",
+  "author": "Silo",
+  "license": "AGPL-3.0-only",
+  "description": "A slow flight down a tunnel in the cover's colours whose wall the spectrum shapes.",
+  "entry": "index.html",
+  "needs": ["webgl2"],
+  "tier": "full",
+  "covers_view": true,
+  "frame_rate": 60,
+  "quality_levels": 3,
+  "audio": { "stereo": false },
+  "settings": []
+}

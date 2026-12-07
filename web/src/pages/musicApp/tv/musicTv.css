@@ -401,10 +401,8 @@
     opacity: 0.85;
     pointer-events: none;
   }
-  /* The styles other than bars: a canvas over the whole view, or over the
-     square in its middle, stretched from fewer pixels than the screen has. */
-  .tv-visualizer-full,
-  .tv-visualizer-ring {
+  /* A visualizer's frame over the whole view. */
+  .tv-visualizer-full {
     inset: 0;
     height: 100%;
     opacity: 1;
@@ -420,83 +418,10 @@
   .tv-pack[data-covers] {
     background: #000;
   }
-  .tv-milkdrop,
-  .tv-aurora,
-  .tv-fluid,
-  .tv-particles-hd,
-  .tv-flythrough {
-    position: absolute;
-    inset: 0;
-    background: #000;
-  }
-  /* Its light is everywhere: the bottom row gets a shade to stand on. */
-  .tv-aurora::after,
-  .tv-fluid::after,
-  .tv-particles-hd::after,
-  .tv-flythrough::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, rgb(0 0 0 / 0.6), transparent 34%);
-  }
-  /* Behind the lyric video's words the picture is held back. */
-  .tv-ambient[data-visualizer="lyric_video"] .tv-aurora canvas {
-    opacity: 0.62;
-  }
   /* Their colours need a darker collage than the bars do. */
   .tv-ambient:is([data-visualizer="ring"], [data-visualizer="waveform"]) .tv-ambient-shade,
   .tv-ambient:is([data-visualizer="pulse"], [data-visualizer="particles"]) .tv-ambient-shade {
     background: linear-gradient(to top, rgb(0 0 0 / 0.9), transparent 45%), rgb(0 0 0 / 0.74);
-  }
-  /* The cover in the middle, for the styles that have it there, with a glow
-     in its colours behind it. --tv-pulse is the low end, 0 to 1, and
-     --tv-breath a slow swell, both set as the music plays. */
-  .tv-ambient-center {
-    position: absolute;
-    top: 45%;
-    left: 50%;
-    height: 72%;
-    aspect-ratio: 1;
-    display: grid;
-    place-items: center;
-    transform: translate(-50%, -50%);
-    pointer-events: none;
-  }
-  .tv-ambient-glow {
-    position: absolute;
-    inset: -14%;
-    border-radius: 50%;
-    background: radial-gradient(
-      closest-side,
-      var(--tv-glow-a) 0%,
-      var(--tv-glow-b) 46%,
-      transparent 100%
-    );
-    opacity: calc(0.22 + var(--tv-pulse, 0) * 0.78);
-    transform: scale(calc(0.9 + var(--tv-pulse, 0) * 0.1 + var(--tv-breath, 0) * 0.04));
-  }
-  .tv-ambient-cover {
-    position: relative;
-    width: 56%;
-    aspect-ratio: 1;
-    overflow: hidden;
-    border-radius: 1.2em;
-    background: #111;
-    box-shadow: 0 1.6em 4em -1em rgb(0 0 0 / 0.9);
-    transform: scale(calc(1 + var(--tv-pulse, 0) * 0.022 + var(--tv-breath, 0) * 0.014));
-  }
-  .tv-ambient-cover[data-round] {
-    width: 50%;
-    border-radius: 50%;
-  }
-  .tv-ambient-cover img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  /* Motion spared: the cover stands still, and only the glow's strength follows the music. */
-  .tv-ambient-center[data-gentle] :is(.tv-ambient-glow, .tv-ambient-cover) {
-    transform: none;
   }
   .tv-ambient-info {
     position: absolute;
@@ -630,11 +555,6 @@
   .tv-lyric-lines[data-still] .tv-lyric-word {
     transition: none;
   }
-  /* With the words under it, the cover in the middle makes room for them. */
-  .tv-ambient[data-lyrics="overlay"] .tv-ambient-center {
-    top: 38%;
-    height: 62%;
-  }
   .tv-ambient-controls {
     position: absolute;
     inset-inline-end: 3.2em;
@@ -647,7 +567,7 @@
   .tv-ambient-controls:focus-within {
     opacity: 1;
   }
-  /* Milkdrop's own row, over the view's row and held at the same end. */
+  /* A pack's scene buttons, over the view's row and held at the same end. */
   .tv-ambient-scenes {
     position: absolute;
     inset-inline-end: 0;

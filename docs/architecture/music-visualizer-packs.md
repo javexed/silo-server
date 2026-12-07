@@ -2,14 +2,10 @@
 
 Design for the visualizer of the music television
 ([music-tv.md](music-tv.md)) as a set of plugins. A **pack** is a small web
-page that draws to the music. The server ships two (Bars and Ferrofluid),
-an administrator uploads more, and the television draws every one of them
-the same way: in a sandboxed frame that is told of the music in messages.
-
-The styles that are still part of the app (Ring, Waveform, Pulse, Particles,
-Aurora, Fluid, Particles HD, Flythrough, Lyric video, the Milkdrop styles)
-are drawn as before. They move to packs one by one; nothing else of the
-television changes when one does.
+page that draws to the music. The server ships eleven, one for each of the
+television's own styles and Ferrofluid; an administrator uploads more, and
+the television draws every one of them the same way: in a sandboxed frame
+that is told of the music in messages. No style is drawn by the app itself.
 
 This is not Silo's native plugin system (`docs/architecture/plugins.md`),
 which runs server-side processes. A pack runs only in a browser.
@@ -17,7 +13,8 @@ which runs server-side processes. A pack runs only in a browser.
 | Part | Where |
 |---|---|
 | Format, checks, document, library | `internal/visualizerpacks/` |
-| The two packs that ship | `internal/visualizerpacks/builtin/{bars,ferrofluid}/` |
+| The packs that ship | `internal/visualizerpacks/builtin/` (built: see [The packs that ship](#the-packs-that-ship)) |
+| Their sources | `web/src/visualizerPacks/` |
 | Routes | `internal/apiv2/music_visualizer_packs.go` |
 | Table | `music_visualizer_packs` (migration `20261206160000`) |
 | The television's host | `web/src/pages/musicApp/tv/TvPack.tsx`, `packHost.ts` |
@@ -62,7 +59,7 @@ A zip with `manifest.json` at its top and the files of a web page:
 | `frame_rate` | 60 or 30. |
 | `quality_levels` | 1 to 4: how many levels of quality the pack can draw at, best first. |
 | `audio.stereo` | Asks for each channel's fine spectrum in every frame. |
-| `settings` | Up to 16 values with defaults (`number`, `boolean`, `select`). Version 1 hands the pack the defaults; there is no place to change them yet. |
+| `settings` | Up to 16 values with defaults (`number`, `boolean`, `select`). A pack is handed the defaults, or the values of the television's style it draws; there is no place to change them yet. |
 
 Unknown fields are refused.
 
@@ -237,20 +234,23 @@ Pack to television:
 | `ready` | the pack can draw | none |
 | `drawn` | after each frame it drew | `frame`, `cost` (ms), `measured` |
 | `error` | it cannot go on | `message` |
-| `scene` | it shows a scene of its own | `name` or null, `canNext` |
+| `scene` | it shows a scene of its own | `name` or null, `canNext`; `key`, `canHide` for one that can be hidden; `announce: false` to leave its name off the screen |
 
 Television to pack:
 
 | `type` | When | Fields |
 |---|---|---|
-| `init` | in answer to `hello` | `protocol`, `pack {id, revision}`, `tier`, `quality`, `size {width, height, dpr}`, `reducedMotion`, `settings`, `audio {sampleRate, spectrumBins, waveformSamples, stereoBins}` |
+| `init` | in answer to `hello` | `protocol`, `pack {id, revision}`, `tier`, `quality`, `size {width, height, dpr}`, `reducedMotion`, `settings`, `measuredFrameMs`, `hiddenScenes`, `view {lyrics}`, `audio {sampleRate, spectrumBins, waveformSamples, stereoBins}` |
 | `track` | after `init`, and when the track or its cover changes | `id`, `title`, `artist`, `album`, `duration`, `colors` (`[r, g, b]` each), `cover` (an `ImageBitmap` of at most 1024 pixels a side, transferred, or null) |
 | `lyrics` | after each `track` | `synced`, `lines [{startMs, text}]`; no lines for a track without lyrics |
-| `frame` | every frame while music plays and the page shows, 60 or 30 a second | `frame`, `time`, `dt`, `position`, `playing`, `spectrum` (`Uint8Array`, 512), `db` (`Float32Array`, 512, unsmoothed), `waveform` (`Float32Array`, 1024), `left`, `right` (`Float32Array`, 2048 each, or null), `bass`, `mid`, `high` (0 to 1), `beat` |
+| `frame` | every frame while music plays and the page shows, 60 or 30 a second | `frame`, `time`, `dt`, `position`, `playing`, `spectrum` (`Uint8Array`, 512), `db` (`Float32Array`, 512, unsmoothed), `waveform` (`Float32Array`, 1024), `left`, `right` (`Float32Array`, 2048 each, or null), `leftWave`, `rightWave` (`Float32Array`, 1024 each, or null), `bass`, `mid`, `high` (0 to 1), `beat` |
 | `size` | the view changed size | as in `init` |
 | `quality` | the watch stepped the pack down | `level` |
-| `settings` | reserved for when settings can be changed | `values` |
-| `scene` | the viewer asked for the next scene | `action: "next"` |
+| `settings` | the style changed to another of the same pack | `values` |
+| `tier` | the screen's graphics tier changed | `tier` |
+| `hidden` | the pack's hidden scenes changed | `keys` |
+| `view` | the sung line was set over the view or taken off | `lyrics` |
+| `scene` | the viewer asked for the next scene, or hid this one | `action: "next"` or `"hide"` |
 | `measure` | the watch wants the next frame's real cost | none |
 
 A frame's arrays are made for that frame and transferred, not copied. The
@@ -261,50 +261,145 @@ there for packs that do. Ferrofluid tells kicks, snares and hats apart from
 the two channels' fine spectra, as its prototype did from analysers of its
 own; that is what `audio.stereo` is for.
 
+The protocol grew when the app's own styles became packs; each addition is
+one an older pack ignores:
+
+| Addition | For |
+|---|---|
+| `init.measuredFrameMs` | The television's measure of the card (the p95 of its off-screen fluid, ms) or null: Particles HD starts with half a million dots or a million by it. |
+| `init.hiddenScenes`, message `hidden {keys}` | The keys of the pack's scenes hidden on this screen. |
+| `init.view`, message `view {lyrics}` | Whether the sung line is set over the view's lower middle: Ring and Pulse move the cover up for it. |
+| message `tier {tier}` | The screen's graphics tier changed; quality starts again at 0. Milkdrop draws at other sizes on each. |
+| `frame.leftWave`, `frame.rightWave` | Each channel's newest 1024 samples, with `audio.stereo`: what Milkdrop's stereo waves are drawn from. |
+| `scene.key`, `scene.canHide`, `scene.announce` | A scene that can be hidden on the screen, and whether its name is shown when it changes. |
+| `scene {action: "hide"}` | The viewer hid the scene; the television has kept its key and sent `hidden` first. |
+| helper: `onFrame` returning `false`, option `cost` | A frame in which nothing was drawn posts nothing; a WebGPU pack that cannot wait for its card in the frame reports its own recent cost. |
+
 Additions that an older side can ignore (a new field, a new message type)
 stay within `silo-vis/1`. Anything else is `silo-vis/2`, and a manifest
 names the format it was written for.
 
 ## The television
 
-`TvPack.tsx` is the one host for every pack. `TvVisualizer` hands it any
-style that is a pack's.
+`TvPack.tsx` is the one host, and every style is a pack. `TvVisualizer`
+hands it the style chosen, or under reduced motion Pulse and glow with
+`reducedMotion` set (the still cover whose glow follows slowly, as before).
 
-- **Styles.** A pack that was never part of the app is the style
-  `pack:<id>`, listed after the app's own in the Style button's round. Bars,
-  which was part of the app, keeps the style name `bars`, so kept settings
-  and older remotes mean the same thing; the app knows that much of it
-  before the server's list has come, and a television that opens on Bars
-  draws at once. A kept `pack:` style waits for the list (asked for when the
-  television page opens, then every fifteen minutes).
+- **Styles.** The television's own styles keep their names, so kept
+  settings and remotes mean the same thing. Each is a pack and, for some,
+  values of its settings (`STYLE_PACKS`, `visualizerPacks.ts`):
+
+  | Style | Pack | Settings |
+  |---|---|---|
+  | `bars`, `ring`, `waveform`, `pulse`, `particles`, `aurora`, `fluid`, `flythrough` | the same id | |
+  | `particles_hd` | `particles-hd` | |
+  | `lyric_video` | `aurora` | `held: true` (the picture at 62 %) |
+  | `milkdrop_calm`, `milkdrop` | `milkdrop` | `set: "calm"`, `"wild"` |
+
+  Two styles of one pack are one frame: going from one to the other sends
+  `settings`, and Milkdrop blends to the other set as it did. The app knows
+  the manifests of the packs that ship before the server's list has come,
+  so a television that opens on one draws at once. A pack that was never
+  part of the app is the style `pack:<id>`, listed after the app's own in
+  the Style button's round; a kept `pack:` style waits for the list (asked
+  for when the television page opens, then every fifteen minutes).
 - **Offered** where the screen has what the manifest's `needs` and `tier`
-  ask (`packOffered`).
-- **Named** by the pack's `name`. A screen reports it to remotes
-  (`visualizer_style_name`), which need not know the pack.
+  ask (`packOffered`): Milkdrop with WebGL 2, Fluid and Flythrough on the
+  full tier, Particles HD there with WebGPU.
+- **Named** by the pack's `name` for an uploaded pack. A screen reports it
+  to remotes (`visualizer_style_name`), which need not know the pack.
 - **Scenes.** A pack that says it has scenes gets the television's Next
-  scene button and the remote's (`pack_scene` in the report, the command
-  `pack_scene_next`), and its scene's name is shown for a few seconds.
+  scene button. One that gives its scenes keys gets Hide scene, which keeps
+  its place while `canHide` is false, and a button to show the hidden ones
+  again. The keys are kept in the television's settings (`hiddenScenes`):
+  a pack that ships keeps them bare, so Milkdrop's `milkdrop_calm:<preset>`
+  and `milkdrop:<preset>` are the keys kept before it was a pack; an
+  uploaded pack's are kept as `pack:<id>:<key>`. On Hide the television
+  keeps the key, sends `hidden`, then `scene {action: "hide"}`, and the pack
+  goes on to its next scene. A scene's name is shown for four seconds when
+  it changes, unless the pack says `announce: false` (Milkdrop names only
+  the scenes asked for). Remotes keep their Milkdrop commands
+  (`milkdrop_next`, `milkdrop_hide`, `milkdrop_unhide_all`) and report
+  fields (`milkdrop_scene`, `milkdrop_can_hide`, `milkdrop_hidden`) for the
+  Milkdrop pack; another pack's scene is `pack_scene`, with the command
+  `pack_scene_next`.
+- **Lyrics.** The words of the lyric video and of the overlay are the app's
+  (`TvLyricLines`), over whatever pack draws: they are set in the app's
+  fonts, Noto for scripts beyond Latin among them, which are far over a
+  pack's limits and cannot be loaded by address in the sandbox, and they
+  are timed by the player's clock, not a pack's frames. The pack is told
+  only that they are there (`view.lyrics`).
 - **The collage** of covers is drawn under a pack unless it `covers_view`.
 
 ### When a pack does not keep up, or fails
 
-The same watch as for the app's full styles (`frameWatchdog`,
-`graphicsTier.ts`), on the frames the pack says it drew. A frame drawn in
-another document cannot be timed from here, so when frames have come late
-for a few seconds the host sends `measure`: the helper times the next frame
-with the pack's `finish` (a WebGL pack passes `gl.finish`), and that answer
+The same watch as the app's full styles had (`frameWatchdog`,
+`graphicsTier.ts`), on the frames the pack says it drew, and only while the
+screen's tier is full: on the light tier there is nothing lower to go to. A
+frame drawn in another document cannot be timed from here, so when frames
+have come late for a few seconds the host sends `measure`: the helper times
+the next frame with the pack's `finish` (a WebGL pack passes `gl.finish`;
+Particles HD reports with `cost` what its last frames took), and that answer
 decides. A frame that did cost too much steps the pack to its next quality
-level; past the last, a full-tier pack is given up the way a full style is
-(`giveUpFullGraphics`: the browser's record is lowered to light), and a
-light one is given up for the page.
+level. Past the last, with graphics on Auto, the screen is given its light
+styles (`giveUpFullGraphics`: the browser's record is lowered to light): a
+full-tier pack is then not offered and Aurora is drawn instead, and a light
+pack such as Milkdrop draws on at the light tier's sizes, told by `tier`.
+With the full styles chosen by hand, the pack draws on at its last level.
+Before the styles were packs, a light pack past its last level was given up
+for the page; it is not any more, as Milkdrop never was.
 
 A pack is also given up for the page when it posts `error` (the helper does
-for any uncaught error or rejection, and Ferrofluid for a lost context),
-when it has not said `ready` twelve seconds after its frame was made, and
-when it answers no frame for six seconds while frames are sent. Given up,
-its style leaves the Style button's round and the view draws what it draws
-for any style that cannot be had: Aurora for a full-tier pack, else the
-first style. The kept choice stays, so the next visit tries again.
+for any uncaught error or rejection; the packs do for a context or device
+lost twice, Milkdrop for one lost once, as the styles did), when it has not
+said `ready` twelve seconds after its frame was made, and when it answers no
+frame for six seconds while frames are sent. Given up, its styles leave the
+Style button's round (both of Milkdrop's, or Aurora and the lyric video,
+together) and the view draws what it draws for any style that cannot be
+had: Aurora for a full-tier pack, else the first style. The kept choice
+stays, so the next visit tries again.
+
+### The packs that ship
+
+Bars and Ferrofluid are written by hand in `builtin/`. The other nine are
+built from `web/src/visualizerPacks/<id>/` by
+`web/scripts/build-visualizer-packs.mjs` (`make visualizer-packs`): a folder
+with a `manifest.json` is a pack; its `main.ts`, and everything that
+imports, is bundled by Vite into one classic script, `<id>.js`, which its
+`index.html` names; its other files are copied. The shared code (`kit/`:
+the helper's types, colours, the 2D painters, the cover in the middle, the
+full styles' parts) is bundled into each pack that uses it, so every
+document stands alone. The built files are committed, because the Go binary
+embeds them, and `make verify-visualizer-packs` (run in CI) builds them
+again and fails when the bytes differ. The bundler and the packages it
+bundles are pinned by the lockfile.
+
+The largest is Milkdrop: Butterchurn and the presets of both sets, about
+340 KB of script, well within a pack's limits. Butterchurn compiles a
+preset's equations with `new Function` when it loads the preset, which the
+pack's document allows (`'unsafe-eval'`, above) and the app does not; so
+the app no longer carries Butterchurn, nor the build step that compiled the
+presets ahead of time for its policy. Butterchurn is given the sound frame
+by frame (`render({audioLevels})`) rather than analysers of its own, with
+an `OfflineAudioContext` that is never started for its sample rate.
+
+Fluid's off-screen measure of the card (`graphicsTier.ts`) still runs in the
+app, from the same `fluidSim.ts` the Fluid pack is built from.
+
+The full-view packs size their canvases by the pixel ratio the television
+sends with the view's size (`size.dpr`), not by the frame's own
+`devicePixelRatio`, which a browser may give a frame of another origin
+differently (an emulated 4K screen gives it 1). Fluid and Flythrough, which
+make their canvas as their script starts, size it again on `init`: a frame
+may have no size yet when its script runs.
+
+**WebGPU in the sandbox.** Particles HD needs WebGPU in an opaque-origin
+frame. That works: the frame inherits a secure context from the page, no
+permissions policy holds WebGPU back from a frame of the same page, and in
+Chromium on a desktop card the adapter, the device and a canvas context
+come up in it as at the top level. The first request in a browser just
+started may find no adapter while the GPU process starts, at the top level
+too; the pack then fails, and the next visit tries again.
 
 ## The server
 
@@ -360,7 +455,9 @@ bytes (`sdk/testdata/*.frame.html`).
 
 ## Not in version 1
 
-- Changing a pack's settings (the manifest declares them; defaults are sent).
+- Changing a pack's settings by hand (the manifest declares them; defaults,
+  or a style's values, are sent).
 - Packs for anything but the television's ambient view.
 - A pack catalogue, signatures, or automatic updates.
-- Moving the remaining styles to packs.
+- A remote command to hide an uploaded pack's scene (the television's
+  button does).

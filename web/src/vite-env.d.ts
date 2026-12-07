@@ -12,9 +12,9 @@ declare module "foliate-js/pdf.js";
 declare module "foliate-js/mobi.js";
 declare module "foliate-js/vendor/fflate.js";
 
-// A Milkdrop preset of the butterchurn-presets package with its equations as
-// functions (vite.config.ts, milkdropPresets).
-declare module "milkdrop-preset:*" {
+// A Milkdrop preset of the butterchurn-presets package, as its JSON: the
+// Milkdrop visualizer pack's (visualizerPacks/milkdrop/presets.ts).
+declare module "butterchurn-presets/presets/converted/*" {
   const preset: object;
   export default preset;
 }
@@ -27,11 +27,18 @@ declare module "butterchurn" {
     setRendererSize(width: number, height: number): void;
     /** The grid a preset's per-vertex equations are worked out on: 48 by 36 unless set. */
     setInternalMeshSize(width: number, height: number): void;
-    render(): void;
+    /** A frame; with `audioLevels` the sound is the samples given, not the analysers'. */
+    render(options?: {
+      audioLevels?: {
+        timeByteArray: Uint8Array;
+        timeByteArrayL: Uint8Array;
+        timeByteArrayR: Uint8Array;
+      };
+    }): void;
   }
   const butterchurn: {
     createVisualizer(
-      context: AudioContext,
+      context: BaseAudioContext,
       canvas: HTMLCanvasElement,
       options?: {
         width?: number;

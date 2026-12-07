@@ -1104,6 +1104,14 @@ jobs:
         working-directory: .
         run: make verify-apiv2-web-types
 
+      # The television's own visualizer styles are packs built from
+      # web/src/visualizerPacks into internal/visualizerpacks/builtin, which
+      # the server embeds; this builds them again and compares the bytes.
+      - name: Verify the built visualizer packs are current
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: .
+        run: make verify-visualizer-packs
+
 
   web-test:
     name: Web test (${{ matrix.shard }}/2)

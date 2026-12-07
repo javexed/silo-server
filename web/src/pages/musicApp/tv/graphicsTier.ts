@@ -12,7 +12,7 @@ import { storage } from "@/utils/storage";
 // second and a half and timed, once: the answer is kept in the browser by
 // the card's name and the screen's size. While the full styles draw, their
 // frames are watched, and a card that does not keep up is given less to do
-// and, in the end, the light styles (qualityGuard). A choice made by hand in
+// and, in the end, the light styles (packWatch, packHost.ts). A choice made by hand in
 // the ambient view comes before all of it.
 
 export type GraphicsTier = "light" | "full";
@@ -221,39 +221,6 @@ export function frameWatchdog({
 }
 
 /**
- * Keeps a full style within what the card manages. `frame` is told of each
- * frame after it was drawn; `cost` then draws what is still on its way and
- * says how long the frame took in all. When frames have come late for a few
- * seconds and the frame did cost that much, `change` is called with the next
- * lower of the style's `levels` of quality, and with null when there is none
- * left. Frames that come late though they cost little are a screen that asks
- * for few of them, and nothing to act on: the watch ends there.
- */
-export function qualityGuard(
-  levels: number,
-  change: (level: number | null) => void,
-  late: (now: number) => boolean = frameWatchdog(),
-): (now: number, cost: () => number) => void {
-  let level = 0;
-  let over = false;
-  let clock = 0;
-  return (now, cost) => {
-    if (over) return;
-    // For the browser checks: frames that are said to have taken this long.
-    const feigned = graphicsTestHook().frameMs;
-    clock = feigned === undefined ? now : clock + feigned;
-    if (!late(clock)) return;
-    if ((feigned ?? cost()) < LATE_FRAME_COST_MS) {
-      over = true;
-      return;
-    }
-    level += 1;
-    if (level >= levels) over = true;
-    change(level < levels ? level : null);
-  };
-}
-
-/**
  * For the browser checks, which run where WebGL is drawn by the processor:
  * `window.__siloTvGraphics`, which nothing in the app sets. `ignoreExclusions`
  * has such a browser measured like a desktop (a television or a phone stays
@@ -441,7 +408,7 @@ export function measureGraphicsTier(): void {
     let times: number[] = [];
     const webgpu = await askWebGpu();
     try {
-      const { timeFluidFrames } = await import("./fluidSim");
+      const { timeFluidFrames } = await import("@/visualizerPacks/fluid/fluidSim");
       times = await timeFluidFrames(device.screen);
     } catch {
       // The code did not come, or the fluid could not be drawn: light.
