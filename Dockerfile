@@ -18,6 +18,8 @@ COPY web/ .
 COPY contracts/api/v2/fixtures/ /app/contracts/api/v2/fixtures/
 # Web tests also import the shared design schema vectors under docs/.
 COPY docs/design/schemas/ /app/docs/design/schemas/
+# The visualizer packs' sources import the pack authors' helper and its types.
+COPY internal/visualizerpacks/sdk/ /app/internal/visualizerpacks/sdk/
 RUN pnpm run build
 
 # Allow CI to inject prebuilt frontend assets via a named `frontend_dist`
