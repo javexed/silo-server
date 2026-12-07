@@ -128,7 +128,7 @@ const fit = () => {
 
 const row = new Float32Array(NB * 2);
 const still = new Float32Array(12);
-let a = null, last = 0, time = 0, snares = 0, snareAge = 9, hue = 0;
+let a = null, last = 0, time = 0, kick = 0, snare = 0, snares = 0, snareAge = 9, hue = 0;
 SiloVis.on("init", (init) => { a = new window.FerroAnalysis(init.audio.sampleRate, { bands: NB }); });
 
 SiloVis.onFrame((music) => {
@@ -138,7 +138,15 @@ SiloVis.onFrame((music) => {
   if (fit() || !post.scene) post.resize(canvas.width, canvas.height);
   if (a) {
     // a spike stands as tall as its band is loud now, and holds a little for a sustained note
-    for (let i = 0; i < NB; i++) { row[i] = Math.max(a.punchL[i], 0.6 * a.sustain[i]); row[NB + i] = Math.max(a.punchR[i], 0.6 * a.sustain[i]); }
+    // and rises and settles smoothly rather than following every jolt of the sound
+    const up = 1 - Math.exp(-dt / 0.09), down = 1 - Math.exp(-dt / 0.45);
+    for (let i = 0; i < NB; i++) {
+      const l = Math.max(a.punchL[i], 0.6 * a.sustain[i]), r = Math.max(a.punchR[i], 0.6 * a.sustain[i]);
+      row[i] += (l - row[i]) * (l > row[i] ? up : down);
+      row[NB + i] += (r - row[NB + i]) * (r > row[NB + i] ? up : down);
+    }
+    kick += (a.kick - kick) * (a.kick > kick ? 1 - Math.exp(-dt / 0.05) : 1 - Math.exp(-dt / 0.35));
+    snare += (a.snare - snare) * (a.snare > snare ? 1 - Math.exp(-dt / 0.05) : 1 - Math.exp(-dt / 0.3));
     gl.bindTexture(gl.TEXTURE_2D, spec);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NB, 2, gl.RED, gl.FLOAT, row);
     if (a.snareCount !== snares) { snares = a.snareCount; snareAge = 0; }
@@ -154,7 +162,7 @@ SiloVis.onFrame((music) => {
   const ang = 0.55 * Math.sin(time * 0.06);
   gl.uniform3f(u.uCam, Math.sin(ang) * 3.2, 1.0 + 0.1 * Math.sin(time * 0.045), -Math.cos(ang) * 3.2);
   gl.uniform3fv(u.uC, pal.slice(0, 5).flat());
-  gl.uniform1f(u.uTime, time); gl.uniform1f(u.uKick, a ? a.kick : 0); gl.uniform1f(u.uSnare, a ? a.snare : 0); gl.uniform1f(u.uSnareAge, snareAge);
+  gl.uniform1f(u.uTime, time * 0.75); gl.uniform1f(u.uKick, kick); gl.uniform1f(u.uSnare, snare); gl.uniform1f(u.uSnareAge, snareAge * 0.7);
   gl.uniform1f(u.uBass, a ? Math.max(a.sub, a.bass) : 0); gl.uniform1f(u.uMid, a ? a.mid : 0); gl.uniform1f(u.uHigh, a ? a.high : 0);
   gl.uniform1f(u.uLoud, a ? a.loud : 0); gl.uniform1f(u.uTension, a ? a.tension : 0); gl.uniform1f(u.uDrop, a ? a.drop : 0); gl.uniform1f(u.uHue, hue);
   gl.uniform1fv(u.uChroma, a ? a.chroma : still);
