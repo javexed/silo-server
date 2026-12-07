@@ -85,6 +85,9 @@ Wild).
 | Fluid | Ink in the cover's colours, let into slow water by the music. Only on the full graphics tier | WebGL 2, at the screen's own size up to 2160 lines |
 | Particles HD | Up to a million dots in the cover's colours that gather in shapes, are stirred by the sound and puff apart on a beat. Only on the full graphics tier, in a browser with WebGPU on the card | WebGPU: a compute shader moves the dots; at the screen's own size up to 2160 lines |
 | Flythrough | A slow flight down a winding tunnel in the cover's colours, whose wall the spectrum raises into ribs; a beat sends a ring of light ahead. Only on the full graphics tier | WebGL 2: one fragment shader that walks a ray for each pixel; 1080 lines at most, stretched |
+| Spectral Range | The last seventeen seconds of the music as a mountain range rising out of a dark lake at night: left channel on the left, right on the right, bass in the middle; the newest sound swells out of the water at a soft shore and the past recedes to the horizon. Fresh peaks glow in the cover's colours, kicks flare the shore, and an aurora in the sky is the spectrum now. Only on the full graphics tier | WebGL 2: one fragment shader marches each pixel's ray over a height field of 1024 rows of history (up to 170 steps), with soft shadows, the lake's reflection and fog; HDR bloom |
+| Pool | The cover on the floor of a pool seen from above: 24 bands a channel drive the water from the rim, kicks plunge the middle, snares and hats are drops, and sunlight through the moving surface draws caustics over the cover. Only on the full graphics tier | WebGL 2: a wave simulation of 1024×576 cells, eight steps a frame, and a third of a million rays a colour refracted onto the floor |
+| Physarum | A slime-mould colony: three species (bass, mids, highs) lay glowing trails and follow their own; the spectrum is a ring of food, kicks send a ring through the colony, a drop collapses it to the middle, and the cover is food too. Only on the full graphics tier, in a browser with WebGPU on the card | WebGPU: a compute shader moves three million agents over a trail of the screen's size (2560 wide at most) |
 | Lyric video | Aurora, held back, and over it the line being sung, large, its words lighting up as they are sung | Aurora's canvas, and the app's text over it |
 | Milkdrop Calm | Butterchurn's Milkdrop with presets that move slowly: clouds, liquids, shapes that turn | WebGL 2, 540 lines at most; the screen's own size on the full graphics tier |
 | Milkdrop Wild | The same with the livelier presets | The same picture, 720 lines at most; the screen's own size on the full graphics tier |
@@ -145,7 +148,8 @@ the app draws, in the system's font where the app has its own.
 A television's processor and a desktop's graphics card are far apart, and the
 page runs on both. `graphicsTier.ts` puts a browser in one of two tiers:
 **light**, which is everything above as it is drawn on a Shield, and **full**,
-which adds Fluid, Flythrough and, with WebGPU, Particles HD, and draws
+which adds Fluid, Flythrough, Spectral Range, Pool and, with WebGPU,
+Particles HD and Physarum, and draws
 Milkdrop at the screen's own size. The tier is decided once for a graphics
 card on a screen, in three steps.
 
@@ -194,9 +198,12 @@ of the frames of four seconds came more than 20 ms after the one before, the
 frame just drawn is waited for and timed; if it took 12 ms or more the style
 is given less to do: Fluid a coarser fluid (256, 192, then 128 lines of water,
 and less dye), Milkdrop fewer lines (2160, 1440, then 1080 at most), Particles
-HD half its dots, twice, and Flythrough fewer lines (1080, 720, then 540).
+HD half its dots, twice, Flythrough fewer lines (1080, 720, then 540),
+Spectral Range and Pool three quarters and then half the screen's pixels,
+and Physarum half its agents, twice (a card measured slower than 4 ms a
+fluid frame starts at a million and a half).
 WebGPU has no way to wait for a frame, and takes frames faster than a slow
-card draws them, so Particles HD asks the card to say when each is done and
+card draws them, so Particles HD (and Physarum, the same way) asks the card to say when each is done and
 sends no frame on top of one that is not: the picture does not fall behind
 the music, a slow card's frames come late, and the watch goes by the least
 of the last five answers. After the
@@ -217,12 +224,13 @@ in its settings counts for nothing: a Shield is light whatever is in its
 storage. The button is not shown under reduced motion or with the visualizer
 off, where there is nothing to choose for.
 
-A Fluid, a Particles HD or a Flythrough kept as the style where it cannot be
-drawn (a light device, the same browser after its card was given up, or for
-Particles HD a browser without WebGPU on a card) is drawn as Aurora, which
+A full style (Fluid, Particles HD, Flythrough, Spectral Range, Pool,
+Physarum) kept as the style where it cannot be drawn (a light device, the
+same browser after its card was given up, or for Particles HD and Physarum
+a browser without WebGPU on a card) is drawn as Aurora, which
 is drawn everywhere and fetches nothing; the kept choice stays. The Style
 button, the remote's reports and its "next style" command all go by the
-styles there are: twelve on the full tier with WebGPU, eleven without it,
+styles there are: fifteen on the full tier with WebGPU, thirteen without it,
 nine on the light tier. Each pack is given up by itself, for as long
 as the page lives, when it fails (both styles of a pack together).
 
@@ -365,6 +373,18 @@ stretched by the browser: the picture is soft everywhere. The watch takes it
 to 720 and to 540 lines. A lost WebGL context gets a new canvas once, at the
 quality it had; lost again, Flythrough is given up for as long as the page
 lives, and Aurora is drawn.
+
+#### Spectral Range, Pool and Physarum
+
+Three of the GPU showcase's prototypes, written by hand as packs in
+`internal/visualizerpacks/builtin/` as Ferrofluid is: each keeps its
+prototype's shaders and constants as they were, so it looks the same, and
+reads the music with Ferrofluid's analysis (`analysis.js`: kicks, snares,
+hats, punch per band, tension and drop) from the two channels' fine spectra
+(`audio.stereo`). A lost WebGL context or WebGPU device is made again once,
+on a new canvas, as for Fluid and Flythrough (Spectral Range's history and
+Physarum's colony start again); lost a second time, the pack is given up for
+the page, and Aurora is drawn.
 
 #### Aurora
 

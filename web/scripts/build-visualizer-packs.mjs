@@ -13,8 +13,8 @@
 //
 // The output is the same bytes for the same sources and the same pinned
 // packages: `make verify-visualizer-packs` holds the committed packs to it.
-// Packs in builtin/ without a source folder here (Bars, Ferrofluid) are
-// written by hand and left alone.
+// Packs in builtin/ without a source folder here (Bars, Ferrofluid, Spectral
+// Range, Pool, Physarum) are written by hand and left alone.
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";

@@ -2,7 +2,7 @@
 
 Design for the visualizer of the music television
 ([music-tv.md](music-tv.md)) as a set of plugins. A **pack** is a small web
-page that draws to the music. The server ships eleven, one for each of the
+page that draws to the music. The server ships fourteen, one for each of the
 television's own styles and Ferrofluid; an administrator uploads more, and
 the television draws every one of them the same way: in a sandboxed frame
 that is told of the music in messages. No style is drawn by the app itself.
@@ -291,8 +291,9 @@ hands it the style chosen, or under reduced motion Pulse and glow with
 
   | Style | Pack | Settings |
   |---|---|---|
-  | `bars`, `ring`, `waveform`, `pulse`, `particles`, `aurora`, `fluid`, `flythrough` | the same id | |
+  | `bars`, `ring`, `waveform`, `pulse`, `particles`, `aurora`, `fluid`, `flythrough`, `pool`, `physarum` | the same id | |
   | `particles_hd` | `particles-hd` | |
+  | `spectral_range` | `spectral-range` | |
   | `lyric_video` | `aurora` | `held: true` (the picture at 62 %) |
   | `milkdrop_calm`, `milkdrop` | `milkdrop` | `set: "calm"`, `"wild"` |
 
@@ -304,8 +305,9 @@ hands it the style chosen, or under reduced motion Pulse and glow with
   the Style button's round; a kept `pack:` style waits for the list (asked
   for when the television page opens, then every fifteen minutes).
 - **Offered** where the screen has what the manifest's `needs` and `tier`
-  ask (`packOffered`): Milkdrop with WebGL 2, Fluid and Flythrough on the
-  full tier, Particles HD there with WebGPU.
+  ask (`packOffered`): Milkdrop with WebGL 2, Fluid, Flythrough, Spectral
+  Range and Pool on the full tier, Particles HD and Physarum there with
+  WebGPU.
 - **Named** by the pack's `name` for an uploaded pack. A screen reports it
   to remotes (`visualizer_style_name`), which need not know the pack.
 - **Scenes.** A pack that says it has scenes gets the television's Next
@@ -361,7 +363,11 @@ stays, so the next visit tries again.
 
 ### The packs that ship
 
-Bars and Ferrofluid are written by hand in `builtin/`. The other nine are
+Bars, Ferrofluid, Spectral Range, Pool and Physarum are written by hand in
+`builtin/`; the last four from the GPU showcase's prototypes, each with its
+own copy of the same analysis (`analysis.js`), cover helper (`cover.js`)
+and, for WebGL, `glkit.js`, so that each document stands alone. The copies
+are the same bytes in every pack (`TestBuiltinSharedFilesAlike`). The other nine are
 built from `web/src/visualizerPacks/<id>/` by
 `web/scripts/build-visualizer-packs.mjs` (`make visualizer-packs`): a folder
 with a `manifest.json` is a pack; its `main.ts`, and everything that

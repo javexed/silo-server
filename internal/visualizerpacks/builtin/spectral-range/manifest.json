@@ -1,0 +1,16 @@
+{
+  "format": "silo-vis/1",
+  "id": "spectral-range",
+  "name": "Spectral Range",
+  "version": "1.0.0",
+  "author": "Silo",
+  "license": "AGPL-3.0-only",
+  "description": "The last seconds of the music as a mountain range rising from a lake at night; the sky's aurora is the spectrum now.",
+  "entry": "index.html",
+  "needs": ["webgl2"],
+  "tier": "full",
+  "covers_view": true,
+  "frame_rate": 60,
+  "quality_levels": 3,
+  "audio": { "stereo": true }
+}

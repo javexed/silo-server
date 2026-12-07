@@ -325,6 +325,9 @@ describe("the visualizer over the remote", () => {
       "fluid",
       "particles_hd",
       "flythrough",
+      "spectral_range",
+      "pool",
+      "physarum",
       "lyric_video",
       "milkdrop_calm",
       "milkdrop",
@@ -333,17 +336,24 @@ describe("the visualizer over the remote", () => {
     expect(nextMusicTvVisualizerStyle("aurora")).toBe("fluid");
     expect(nextMusicTvVisualizerStyle("fluid")).toBe("particles_hd");
     expect(nextMusicTvVisualizerStyle("particles_hd")).toBe("flythrough");
-    expect(nextMusicTvVisualizerStyle("flythrough")).toBe("lyric_video");
+    expect(nextMusicTvVisualizerStyle("flythrough")).toBe("spectral_range");
+    expect(nextMusicTvVisualizerStyle("spectral_range")).toBe("pool");
+    expect(nextMusicTvVisualizerStyle("pool")).toBe("physarum");
+    expect(nextMusicTvVisualizerStyle("physarum")).toBe("lyric_video");
     // A screen whose graphics card is not for the full styles goes past them.
-    const full = ["fluid", "particles_hd", "flythrough"];
+    const full = ["fluid", "particles_hd", "flythrough", "spectral_range", "pool", "physarum"];
     const light = MUSIC_TV_VISUALIZER_STYLES.filter((style) => !full.includes(style));
     expect(nextMusicTvVisualizerStyle("aurora", light)).toBe("lyric_video");
     expect(nextMusicTvVisualizerStyle("fluid", light)).toBe("lyric_video");
     expect(nextMusicTvVisualizerStyle("particles_hd", light)).toBe("lyric_video");
     expect(nextMusicTvVisualizerStyle("flythrough", light)).toBe("lyric_video");
-    // A card without WebGPU goes from Fluid to Flythrough.
-    const noWebGpu = MUSIC_TV_VISUALIZER_STYLES.filter((style) => style !== "particles_hd");
+    expect(nextMusicTvVisualizerStyle("physarum", light)).toBe("lyric_video");
+    // A card without WebGPU goes from Fluid to Flythrough, and from Pool to the lyric video.
+    const noWebGpu = MUSIC_TV_VISUALIZER_STYLES.filter(
+      (style) => style !== "particles_hd" && style !== "physarum",
+    );
     expect(nextMusicTvVisualizerStyle("fluid", noWebGpu)).toBe("flythrough");
+    expect(nextMusicTvVisualizerStyle("pool", noWebGpu)).toBe("lyric_video");
     expect(nextMusicTvVisualizerStyle("lyric_video")).toBe("milkdrop_calm");
     expect(nextMusicTvVisualizerStyle("milkdrop_calm")).toBe("milkdrop");
     expect(nextMusicTvVisualizerStyle("milkdrop")).toBe("bars");

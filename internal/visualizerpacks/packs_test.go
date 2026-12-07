@@ -276,10 +276,10 @@ func TestBuiltins(t *testing.T) {
 			t.Errorf("%s: the document loads %v by address", pack.Manifest.ID, named)
 		}
 	}
-	// Bars and Ferrofluid are written by hand; the others are built from
-	// web/src/visualizerPacks (make visualizer-packs), one for each of the
-	// television's own styles.
-	const want = "aurora,bars,ferrofluid,fluid,flythrough,milkdrop,particles,particles-hd,pulse,ring,waveform"
+	// Bars, Ferrofluid, Physarum, Pool and Spectral Range are written by
+	// hand; the others are built from web/src/visualizerPacks (make
+	// visualizer-packs), one for each of the television's own styles.
+	const want = "aurora,bars,ferrofluid,fluid,flythrough,milkdrop,particles,particles-hd,physarum,pool,pulse,ring,spectral-range,waveform"
 	if strings.Join(ids, ",") != want {
 		t.Fatalf("built-in packs = %v, want %s", ids, want)
 	}
@@ -292,6 +292,24 @@ func TestBuiltins(t *testing.T) {
 	}
 	if !bytes.Contains(ferro.Document, []byte(`{"path":"ferro.frag","type":"text/plain","text":"#version 300 es`)) {
 		t.Error("ferrofluid's document does not carry its shader as a file")
+	}
+	// The showcase's other three: full styles with each channel's spectrum,
+	// Physarum on WebGPU.
+	for _, pack := range packs {
+		switch pack.Manifest.ID {
+		case "spectral-range", "pool", "physarum":
+			m := pack.Manifest
+			if m.Tier != TierFull || !m.Audio.Stereo || m.QualityLevels != 3 || !m.CoversView || m.FrameRate != 60 {
+				t.Errorf("%s's manifest = %+v", m.ID, m)
+			}
+			want := "webgl2"
+			if m.ID == "physarum" {
+				want = "webgpu"
+			}
+			if len(m.Needs) != 1 || m.Needs[0] != want {
+				t.Errorf("%s needs %v, want %s", m.ID, m.Needs, want)
+			}
+		}
 	}
 }
 
@@ -334,6 +352,37 @@ func TestFrameContentSecurityPolicy(t *testing.T) {
 	for _, never := range []string{"allow-same-origin", "allow-top-navigation", "allow-popups", "allow-forms", "'self';", "http:", "https:", "*"} {
 		if strings.Contains(strings.ReplaceAll(FrameContentSecurityPolicy, "frame-ancestors 'self'", ""), never) {
 			t.Errorf("the frame policy has %q", never)
+		}
+	}
+}
+
+// The hand-written packs carry their own copies of the helpers they share
+// (each document stands alone): the copies must not drift apart.
+func TestBuiltinSharedFilesAlike(t *testing.T) {
+	shared := []string{"analysis.js", "cover.js", "glkit.js"}
+	entries, err := fs.ReadDir(builtinFS, "builtin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range shared {
+		var first, firstPack string
+		count := 0
+		for _, entry := range entries {
+			data, err := fs.ReadFile(builtinFS, "builtin/"+entry.Name()+"/"+name)
+			if err != nil {
+				continue
+			}
+			count++
+			if firstPack == "" {
+				first, firstPack = string(data), entry.Name()
+				continue
+			}
+			if string(data) != first {
+				t.Errorf("builtin/%s/%s differs from builtin/%s/%s", entry.Name(), name, firstPack, name)
+			}
+		}
+		if count < 3 {
+			t.Errorf("%s is in %d hand-written packs, want 3 or more", name, count)
 		}
 	}
 }

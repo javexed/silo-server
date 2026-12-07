@@ -21,11 +21,14 @@ export const MUSIC_TV_VISUALIZER_STYLES = [
   "pulse",
   "particles",
   "aurora",
-  // These three only where the graphics card can draw them (graphicsTier.ts),
-  // and Particles HD only where the browser has WebGPU on that card.
+  // These six only where the graphics card can draw them (graphicsTier.ts),
+  // and Particles HD and Physarum only where the browser has WebGPU on that card.
   "fluid",
   "particles_hd",
   "flythrough",
+  "spectral_range",
+  "pool",
+  "physarum",
   "lyric_video",
   "milkdrop_calm",
   // The wild presets: the Milkdrop there was before there were two, under the name kept then.
@@ -44,6 +47,9 @@ export const MUSIC_TV_VISUALIZER_STYLE_LABELS: Record<MusicTvNamedStyle, Message
   fluid: "web.music.tv.visualizerStyle.fluid",
   particles_hd: "web.music.tv.visualizerStyle.particlesHd",
   flythrough: "web.music.tv.visualizerStyle.flythrough",
+  spectral_range: "web.music.tv.visualizerStyle.spectralRange",
+  pool: "web.music.tv.visualizerStyle.pool",
+  physarum: "web.music.tv.visualizerStyle.physarum",
   lyric_video: "web.music.tv.visualizerStyle.lyricVideo",
   milkdrop_calm: "web.music.tv.visualizerStyle.milkdropCalm",
   milkdrop: "web.music.tv.visualizerStyle.milkdropWild",

@@ -1,4 +1,5 @@
-// What Ferrofluid makes of the music. Everything is derived per frame from
+// What the picture makes of the music. The same file in every hand-written
+// pack that has it (TestBuiltinSharedFilesAlike). Everything is derived per frame from
 // the unsmoothed spectra the television sends: two 4096-point ones (left,
 // right), and a 1024-point one with the waveform for transients.
 //
@@ -192,5 +193,5 @@ class Analysis {
   }
 }
 
-window.FerroAnalysis = Analysis;
+window.MusicAnalysis = Analysis;
 })();

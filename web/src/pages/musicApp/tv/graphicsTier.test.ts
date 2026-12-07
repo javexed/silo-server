@@ -255,16 +255,23 @@ describe("webGpuVerdict", () => {
 describe("styleOffered", () => {
   const means = { webgl2: true, full: true, webgpu: true, failed: new Set<string>() };
   const offered = (with_: Partial<typeof means>) =>
-    (["fluid", "particles_hd", "flythrough"] as const).filter((style) =>
-      styleOffered(style, { ...means, ...with_ }),
+    (["fluid", "particles_hd", "flythrough", "spectral_range", "pool", "physarum"] as const).filter(
+      (style) => styleOffered(style, { ...means, ...with_ }),
     );
 
-  it("offers Fluid, Particles HD and Flythrough on the full tier with WebGPU", () => {
-    expect(offered({})).toEqual(["fluid", "particles_hd", "flythrough"]);
+  it("offers every full style on the full tier with WebGPU", () => {
+    expect(offered({})).toEqual([
+      "fluid",
+      "particles_hd",
+      "flythrough",
+      "spectral_range",
+      "pool",
+      "physarum",
+    ]);
   });
 
-  it("offers Fluid and Flythrough, and no Particles HD, on the full tier without WebGPU", () => {
-    expect(offered({ webgpu: false })).toEqual(["fluid", "flythrough"]);
+  it("offers no Particles HD and no Physarum on the full tier without WebGPU", () => {
+    expect(offered({ webgpu: false })).toEqual(["fluid", "flythrough", "spectral_range", "pool"]);
   });
 
   it("offers none of them on the light tier, whatever WebGPU there is", () => {
@@ -273,8 +280,14 @@ describe("styleOffered", () => {
   });
 
   it("leaves out a style whose pack was given up, and only that one", () => {
-    expect(offered({ failed: new Set(["particles-hd"]) })).toEqual(["fluid", "flythrough"]);
-    expect(offered({ failed: new Set(["flythrough", "fluid"]) })).toEqual(["particles_hd"]);
+    expect(
+      offered({ failed: new Set(["particles-hd", "spectral-range", "pool", "physarum"]) }),
+    ).toEqual(["fluid", "flythrough"]);
+    expect(offered({ failed: new Set(["flythrough", "fluid", "spectral-range"]) })).toEqual([
+      "particles_hd",
+      "pool",
+      "physarum",
+    ]);
   });
 
   it("offers the light styles everywhere, and Milkdrop with WebGL 2", () => {
@@ -298,6 +311,10 @@ describe("styleOffered", () => {
     const light = ["bars", "aurora", "lyric_video"] as const;
     expect(drawnVisualizerStyle("particles_hd", light)).toBe("aurora");
     expect(drawnVisualizerStyle("flythrough", light)).toBe("aurora");
+    for (const style of ["spectral_range", "pool", "physarum"] as const) {
+      expect(drawnVisualizerStyle(style, light)).toBe("aurora");
+    }
+    expect(drawnVisualizerStyle("physarum", ["bars", "aurora", "pool"])).toBe("aurora");
     expect(drawnVisualizerStyle("particles_hd", ["bars", "aurora", "fluid", "flythrough"])).toBe(
       "aurora",
     );
@@ -312,6 +329,9 @@ describe("styleOffered", () => {
       "fluid",
       "particles_hd",
       "flythrough",
+      "spectral_range",
+      "pool",
+      "physarum",
       "milkdrop",
       "milkdrop_calm",
     ] as const) {

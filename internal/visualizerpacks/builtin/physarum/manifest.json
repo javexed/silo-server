@@ -1,0 +1,16 @@
+{
+  "format": "silo-vis/1",
+  "id": "physarum",
+  "name": "Physarum",
+  "version": "1.0.0",
+  "author": "Silo",
+  "license": "AGPL-3.0-only",
+  "description": "A slime-mould colony of millions of agents fed by the music: bass, mids and highs are three species, the spectrum a ring of food.",
+  "entry": "index.html",
+  "needs": ["webgpu"],
+  "tier": "full",
+  "covers_view": true,
+  "frame_rate": 60,
+  "quality_levels": 3,
+  "audio": { "stereo": true }
+}

@@ -134843,6 +134843,18 @@
       "value": "Particles HD"
     }
   ],
+  "web.music.tv.visualizerStyle.physarum": [
+    {
+      "type": 0,
+      "value": "Physarum"
+    }
+  ],
+  "web.music.tv.visualizerStyle.pool": [
+    {
+      "type": 0,
+      "value": "Pool"
+    }
+  ],
   "web.music.tv.visualizerStyle.pulse": [
     {
       "type": 0,
@@ -134853,6 +134865,12 @@
     {
       "type": 0,
       "value": "Ring"
+    }
+  ],
+  "web.music.tv.visualizerStyle.spectralRange": [
+    {
+      "type": 0,
+      "value": "Spectral Range"
     }
   ],
   "web.music.tv.visualizerStyle.waveform": [

@@ -146619,6 +146619,18 @@
       "value": "⟦Þåŕţîçļéš ĤĐ~~~~~⟧"
     }
   ],
+  "web.music.tv.visualizerStyle.physarum": [
+    {
+      "type": 0,
+      "value": "⟦Þĥýšåŕûɱ~~~~⟧"
+    }
+  ],
+  "web.music.tv.visualizerStyle.pool": [
+    {
+      "type": 0,
+      "value": "⟦Þööļ~~⟧"
+    }
+  ],
   "web.music.tv.visualizerStyle.pulse": [
     {
       "type": 0,
@@ -146629,6 +146641,12 @@
     {
       "type": 0,
       "value": "⟦Ŕîñĝ~~⟧"
+    }
+  ],
+  "web.music.tv.visualizerStyle.spectralRange": [
+    {
+      "type": 0,
+      "value": "⟦Šþéçţŕåļ Ŕåñĝé~~~~~~⟧"
     }
   ],
   "web.music.tv.visualizerStyle.waveform": [

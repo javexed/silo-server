@@ -141587,6 +141587,18 @@
       "value": "\u200F\u202EParticles HD\u202C"
     }
   ],
+  "web.music.tv.visualizerStyle.physarum": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPhysarum\u202C"
+    }
+  ],
+  "web.music.tv.visualizerStyle.pool": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPool\u202C"
+    }
+  ],
   "web.music.tv.visualizerStyle.pulse": [
     {
       "type": 0,
@@ -141597,6 +141609,12 @@
     {
       "type": 0,
       "value": "\u200F\u202ERing\u202C"
+    }
+  ],
+  "web.music.tv.visualizerStyle.spectralRange": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESpectral Range\u202C"
     }
   ],
   "web.music.tv.visualizerStyle.waveform": [

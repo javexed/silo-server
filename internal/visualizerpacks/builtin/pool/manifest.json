@@ -1,0 +1,16 @@
+{
+  "format": "silo-vis/1",
+  "id": "pool",
+  "name": "Pool",
+  "version": "1.0.0",
+  "author": "Silo",
+  "license": "AGPL-3.0-only",
+  "description": "The cover on the floor of a pool: the music moves the water, and sunlight through it draws caustics over the cover.",
+  "entry": "index.html",
+  "needs": ["webgl2"],
+  "tier": "full",
+  "covers_view": true,
+  "frame_rate": 60,
+  "quality_levels": 3,
+  "audio": { "stereo": true }
+}
