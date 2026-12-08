@@ -67,7 +67,9 @@ Its recipe card is a transcode's with `audio_only` set, which is what a
 reconstructed run reads the cover video from.
 
 ```
-ffmpeg -itsoffset <seek> -t <rest> -loop 1 -framerate 1 -i <output dir>/cover
+ffmpeg -itsoffset <seek> -t <rest>
+       -f image2 -pattern_type none -protocol_whitelist file
+       -loop 1 -framerate 1 -i <output dir>/cover.<jpg|png|webp>
        -ss <seek> -i <track>
        -map 0:v:0 -map 1:a:0 -copyts
        -vf scale=-2:560,pad=1280:720:(ow-iw)/2:40:color=0x181818,format=yuv420p
@@ -97,6 +99,14 @@ reads the album's poster from the assets store and writes it into the run's
 output directory, where seek restarts find it and the session's cleanup
 removes it. An album without a cover the server keeps gets a plain dark frame
 from FFmpeg's `color` source.
+
+The cover is written as `cover.jpg`, `cover.png` or `cover.webp`, by the type
+its bytes show (`WriteMusicCoverImage`, `internal/playback/music_cover.go`),
+and a cover of any other type is not written: the track gets the plain frame.
+FFmpeg is told to read it with the image2 reader, which picks the decoder by
+the extension, not to treat its path as a pattern (a `%` in the output
+directory's path), and to open files only. An image is never probed for
+another format.
 
 The image is on this server's disk, so a pooled transcode node is never given
 the run; with no local execution allowed, the start falls back to audio.

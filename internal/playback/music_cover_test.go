@@ -1,6 +1,7 @@
 package playback
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -99,7 +100,7 @@ func TestPlanPlaybackV3MusicCoverVideoOnlyWhereItShows(t *testing.T) {
 
 func TestBuildMusicCoverHLSArgs(t *testing.T) {
 	dir := t.TempDir()
-	cover := filepath.Join(dir, MusicCoverImageName)
+	cover := filepath.Join(dir, "cover.jpg")
 	opts := TranscodeOpts{InputPath: "/media/track.flac", OutputDir: dir, MusicCover: true,
 		TargetCodecVideo: "h264", TargetCodecAudio: "aac", TargetAudioBitrateKbps: 256, TargetAudioChannels: 2, SegmentDuration: 2,
 		TotalDuration: 240, SeekSeconds: 60, StartSegmentNumber: 30, HWAccel: "nvenc"}
@@ -114,13 +115,13 @@ func TestBuildMusicCoverHLSArgs(t *testing.T) {
 		t.Errorf("plain frame args:\n%s", joined)
 	}
 
-	if err := os.WriteFile(cover, []byte("image"), 0o600); err != nil {
+	if err := WriteMusicCoverImage(dir, []byte("\xff\xd8\xff\xe0 a JPEG")); err != nil {
 		t.Fatal(err)
 	}
 	args := buildFFmpegArgs(opts)
 	joined = strings.Join(args, " ")
 	for _, want := range []string{
-		"-itsoffset 60.000 -t 180.000 -loop 1 -framerate 1 -i " + cover,
+		"-itsoffset 60.000 -t 180.000 -f image2 -pattern_type none -protocol_whitelist file -loop 1 -framerate 1 -i " + cover,
 		"-ss 60.000 -i /media/track.flac",
 		"-map 0:v:0 -map 1:a:0",
 		"-c:v libx264", "-tune stillimage", "-crf 28", "-bf 0", "-force_key_frames expr:gte(t,n_forced*2)",
@@ -143,5 +144,30 @@ func TestBuildMusicCoverHLSArgs(t *testing.T) {
 	}
 	if rebuilt := card.TranscodeOpts(dir, "", nil); !rebuilt.MusicCover {
 		t.Errorf("rebuilt opts lost the cover video: %+v", rebuilt)
+	}
+}
+
+// The cover is named for its own type, which FFmpeg's image2 reader decodes
+// it as, in place of a cover of another type written before; an image of a
+// type the picture does not take is not written.
+func TestWriteMusicCoverImage(t *testing.T) {
+	dir := t.TempDir()
+	if err := WriteMusicCoverImage(dir, []byte("\xff\xd8\xff\xe0 a JPEG")); err != nil {
+		t.Fatal(err)
+	}
+	if got := musicCoverImagePath(dir); got != filepath.Join(dir, "cover.jpg") {
+		t.Fatalf("cover = %q, want cover.jpg", got)
+	}
+	if err := WriteMusicCoverImage(dir, []byte("\x89PNG\r\n\x1a\n a PNG")); err != nil {
+		t.Fatal(err)
+	}
+	if got := musicCoverImagePath(dir); got != filepath.Join(dir, "cover.png") {
+		t.Fatalf("cover = %q, want cover.png", got)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "cover.jpg")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("the JPEG written before is still there: %v", err)
+	}
+	if err := WriteMusicCoverImage(dir, []byte("<svg xmlns='http://www.w3.org/2000/svg'/>")); !errors.Is(err, ErrMusicCoverImageType) {
+		t.Fatalf("an SVG cover: %v, want ErrMusicCoverImageType", err)
 	}
 }

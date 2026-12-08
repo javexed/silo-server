@@ -1,7 +1,10 @@
 package playback
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -22,12 +25,6 @@ const (
 	// holds a track's synced lyrics.
 	MusicLyricsSubtitleProvider = "lyrics"
 
-	// MusicCoverImageName is the cover in a run's output directory, where
-	// restarts and a reconstructed run find it and the run's cleanup removes
-	// it. It is no segment name, so segment cleanup and the segment routes
-	// leave it alone.
-	MusicCoverImageName = "cover"
-
 	decisionReasonMusicCoverVideoV3 = "music_cover_video"
 
 	// The picture: a 16:9 frame with the cover in the upper part, so that
@@ -46,6 +43,65 @@ const (
 	// MPEG-TS segments cannot carry.
 	musicCoverAACKbps = 256
 )
+
+// musicCoverImageBase is the name of the cover in a run's output directory,
+// before its extension, where restarts and a reconstructed run find it and
+// the run's cleanup removes it. It is no segment name, so segment cleanup and
+// the segment routes leave it alone.
+const musicCoverImageBase = "cover"
+
+// musicCoverImageTypes are the cover types the picture takes, by the type
+// http.DetectContentType names, and the extension each is written with:
+// FFmpeg's image2 reader picks its decoder by the file's extension, so the
+// cover is named for what it is, and the reader is named on the command line
+// rather than guessed from the bytes.
+var musicCoverImageTypes = []struct{ mediaType, extension string }{
+	{"image/jpeg", ".jpg"},
+	{"image/png", ".png"},
+	{"image/webp", ".webp"},
+}
+
+// ErrMusicCoverImageType is a cover of a type the picture does not take.
+var ErrMusicCoverImageType = errors.New("the album cover is not a JPEG, PNG or WebP image")
+
+// WriteMusicCoverImage writes a track's cover into a run's output directory,
+// named for the image's own type, in place of a cover written there before.
+// An image of another type is refused with ErrMusicCoverImageType, and the
+// run then has a plain frame.
+func WriteMusicCoverImage(dir string, image []byte) error {
+	detected := http.DetectContentType(image)
+	name := ""
+	for _, kind := range musicCoverImageTypes {
+		if kind.mediaType == detected {
+			name = musicCoverImageBase + kind.extension
+		}
+	}
+	if name == "" {
+		return ErrMusicCoverImageType
+	}
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return err
+	}
+	for _, kind := range musicCoverImageTypes {
+		if other := musicCoverImageBase + kind.extension; other != name {
+			if err := os.Remove(filepath.Join(dir, other)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+				return err
+			}
+		}
+	}
+	return os.WriteFile(filepath.Join(dir, name), image, 0o600)
+}
+
+// musicCoverImagePath is the cover written into dir, or "" without one.
+func musicCoverImagePath(dir string) string {
+	for _, kind := range musicCoverImageTypes {
+		path := filepath.Join(dir, musicCoverImageBase+kind.extension)
+		if _, err := os.Stat(path); err == nil {
+			return path
+		}
+	}
+	return ""
+}
 
 // musicCoverCopiesAudioV3 reports whether the cover stream carries the
 // track's audio as it is: the codecs MPEG-TS segments hold and every HLS
@@ -156,12 +212,13 @@ func buildMusicCoverHLSArgs(opts TranscodeOpts) []string {
 		"-t", strconv.FormatFloat(max(opts.TotalDuration-seek, 1), 'f', 3, 64),
 	}
 	frame := fmt.Sprintf("%dx%d", musicCoverWidth, musicCoverHeight)
-	image := filepath.Join(opts.OutputDir, MusicCoverImageName)
-	if _, err := os.Stat(image); err != nil {
-		image = ""
-	}
+	image := musicCoverImagePath(opts.OutputDir)
 	if image != "" {
-		args = append(args, "-loop", "1", "-framerate", strconv.Itoa(musicCoverFrameRate), "-i", image)
+		// The image2 reader alone, on a file of the name given (no pattern),
+		// through the file protocol alone: whatever the image holds, FFmpeg
+		// reads it as the picture its name says and opens nothing else.
+		args = append(args, "-f", "image2", "-pattern_type", "none", "-protocol_whitelist", "file",
+			"-loop", "1", "-framerate", strconv.Itoa(musicCoverFrameRate), "-i", image)
 	} else {
 		args = append(args, "-f", "lavfi", "-i", fmt.Sprintf("color=c=0x181818:s=%s:r=%d", frame, musicCoverFrameRate))
 	}

@@ -5,8 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -97,9 +95,7 @@ func (h *PlaybackHandler) musicCoverOptsV3(ctx context.Context, opts *playback.T
 	}
 	image, err := h.MusicCover.Cover(ctx, file)
 	if err == nil && len(image) > 0 {
-		if err = os.MkdirAll(opts.OutputDir, 0o750); err == nil {
-			err = os.WriteFile(filepath.Join(opts.OutputDir, playback.MusicCoverImageName), image, 0o600)
-		}
+		err = playback.WriteMusicCoverImage(opts.OutputDir, image)
 	}
 	if err != nil {
 		slog.WarnContext(ctx, "music cover image unavailable", logComponentKey, playbackLogValueV3, "file_id", file.ID, "error", err)

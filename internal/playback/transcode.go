@@ -266,8 +266,8 @@ type TranscodeOpts struct {
 	// lost the run rebuilds it from the card.
 	AudiobookFiles []AudiobookFile
 	// MusicCover makes the run a music track's cover video: the picture is
-	// the file MusicCoverImageName in OutputDir, or a plain frame without
-	// one, held still beside the track's audio (buildMusicCoverHLSArgs).
+	// the cover WriteMusicCoverImage wrote into OutputDir, or a plain frame
+	// without one, held still beside the track's audio (buildMusicCoverHLSArgs).
 	// InputPath is the track. Its recipe card is a transcode's with
 	// AudioOnly set.
 	MusicCover bool
