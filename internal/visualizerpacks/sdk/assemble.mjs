@@ -12,6 +12,9 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 /** The policy the server sends with a pack's document: FrameContentSecurityPolicy in document.go. */
+/** The largest document a pack may build to, as the server's MaxDocumentBytes (document.go). */
+export const MAX_DOCUMENT_BYTES = 24 << 20;
+
 export const FRAME_CSP =
   "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; " +
   "style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; " +
@@ -111,5 +114,11 @@ export function assemble(files) {
   const head = HEAD.exec(html);
   if (!head) throw new Error(`${entry}: has no <head> element`);
   const at = head.index + head[0].length;
-  return { manifest, document: `${html.slice(0, at)}\n<script type="application/json" id="silo-vis-files">${data}</script>${html.slice(at)}` };
+  const document = `${html.slice(0, at)}\n<script type="application/json" id="silo-vis-files">${data}</script>${html.slice(at)}`;
+  // Refused as the server refuses it at upload, with its words.
+  const bytes = Buffer.byteLength(document);
+  if (bytes > MAX_DOCUMENT_BYTES) {
+    throw new Error(`archive: builds to a document of ${bytes} bytes, more than ${MAX_DOCUMENT_BYTES}: a file's text is carried with each <, > and & as six bytes`);
+  }
+  return { manifest, document };
 }

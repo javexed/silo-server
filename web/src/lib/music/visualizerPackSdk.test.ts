@@ -11,6 +11,7 @@ const SDK = path.resolve(__dirname, "../../../../internal/visualizerpacks/sdk");
 
 interface Assembler {
   FRAME_CSP: string;
+  MAX_DOCUMENT_BYTES: number;
   readPackFolder(folder: string): Record<string, Buffer>;
   assemble(files: Record<string, Buffer>): { manifest: { id: string }; document: string };
 }
@@ -39,6 +40,21 @@ describe("the pack preview's document", () => {
       source.indexOf("// HelperName"),
     );
     expect(FRAME_CSP).toBe([...block.matchAll(/"([^"]*)"/g)].map((part) => part[1]).join(""));
+  });
+
+  it("is refused past the server's largest document, with the server's words", async () => {
+    const { assemble, readPackFolder, MAX_DOCUMENT_BYTES } = await load();
+    const source = readFileSync(path.join(SDK, "..", "document.go"), "utf8");
+    const [, base, shift] = /const MaxDocumentBytes = (\d+) << (\d+)/.exec(source) ?? [];
+    expect(MAX_DOCUMENT_BYTES).toBe(Number(base) * 2 ** Number(shift));
+    const files = readPackFolder(path.join(SDK, "template"));
+    // Within the unpacked limit, but each < is carried as six bytes.
+    files["notes.txt"] = Buffer.alloc(5 * 1024 * 1024, "<");
+    expect(() => assemble(files)).toThrow(
+      /^archive: builds to a document of \d+ bytes, more than 25165824: a file's text is carried with each <, > and & as six bytes$/,
+    );
+    delete files["notes.txt"];
+    expect(() => assemble(files)).not.toThrow();
   });
 
   it("is refused, as the server refuses it, for a script the pack does not have", async () => {
