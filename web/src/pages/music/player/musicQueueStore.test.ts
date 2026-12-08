@@ -72,6 +72,20 @@ describe("the kept music queue", () => {
     expect(loadMusicQueue("p2")?.queue.tracks).toHaveLength(1);
   });
 
+  it("drops a kept source that is no page of the app, and keeps the queue", () => {
+    for (const href of [
+      "https://elsewhere.example/",
+      "//elsewhere.example/",
+      "javascript:alert(1)",
+    ]) {
+      const queue = { ...queueOf(["a"]), source: { kind: "album" as const, title: "A", href } };
+      saveMusicQueue("p1", queue);
+      const kept = loadMusicQueue("p1");
+      expect(kept?.queue.tracks).toHaveLength(1);
+      expect(kept?.queue.source).toBeNull();
+    }
+  });
+
   it("ignores what it cannot read", () => {
     localStorage.setItem("silo-music-queue", "{not json");
     expect(loadMusicQueue("p1")).toBeNull();

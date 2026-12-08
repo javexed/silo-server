@@ -595,6 +595,16 @@ Commands: `play` (`track_ids`, `start_index`, `shuffle`, `source`, and
 `value`), `pack_settings_reset` (`pack`). A screen
 carries a command out with the same controls its own buttons use.
 
+A screen reads every command with suspicion (`readScreenCommand`,
+`lib/music/screenCommand.ts`) before it does anything with it: a command of
+another shape is dropped, a list of tracks has at most 500 ids, an index is a
+whole number in its list, a seek or a volume a finite number brought into its
+range, a source's `kind` one of the five, and an address (`href` of a source
+or a radio) a path of this app, from `/` but not `//`. A source that fails is
+dropped and the queue played without it. A remote reads the source and the
+radio of a reported queue the same way, and so does the app when it brings
+back a queue kept in the browser, since the source is shown as a link.
+
 `start_index` of `play` is a place in `track_ids`; the screen leaves out the
 tracks it cannot play and starts at the track named, or the next one that
 stays, so a track that is in the queue twice starts at the copy named.

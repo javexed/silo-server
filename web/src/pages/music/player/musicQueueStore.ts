@@ -1,3 +1,4 @@
+import { readQueueSource, readRadioSeed } from "@/lib/music/screenCommand";
 import type { MusicTrack } from "@/lib/music/tracks";
 import { storage } from "@/utils/storage";
 import type { MusicQueueSnapshot, MusicQueueState } from "./musicQueue";
@@ -127,7 +128,10 @@ export function loadMusicQueue(
 ): { queue: MusicQueueSnapshot; seconds: number } | null {
   const kept = readQueues().profiles[profileId ?? ""];
   if (!isSnapshot(kept)) return null;
-  const { savedAt: _savedAt, ...queue } = kept;
+  const { savedAt: _savedAt, ...rest } = kept;
+  // What is kept is read as anything else in the browser's storage is: a
+  // source is shown as a link, so it must be a page of this app.
+  const queue = { ...rest, source: readQueueSource(rest.source), radio: readRadioSeed(rest.radio) };
   let seconds = 0;
   try {
     const position = JSON.parse(

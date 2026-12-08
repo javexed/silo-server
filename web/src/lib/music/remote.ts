@@ -2,6 +2,12 @@ import { useSyncExternalStore } from "react";
 
 import { v2 } from "@/api/v2/request";
 import type { MusicTrack } from "@/lib/music/tracks";
+import {
+  readQueueSource,
+  readRadioSeed,
+  readScreenCommand,
+  REMOTE_QUEUE_LIMIT,
+} from "@/lib/music/screenCommand";
 import type {
   MusicQueueSource,
   MusicRadioSeed,
@@ -22,8 +28,7 @@ export const MUSIC_REMOTE_PROTOCOL = 1;
 /** A screen reports at least this often, and is forgotten after three misses. */
 export const SCREEN_REPORT_MS = 10_000;
 const SCREEN_GONE_MS = 3 * SCREEN_REPORT_MS + 2000;
-/** The most tracks a command or a report names; a longer queue is cut around the one playing. */
-export const REMOTE_QUEUE_LIMIT = 500;
+export { REMOTE_QUEUE_LIMIT };
 
 export type MusicRemoteKind = "discover" | "hello" | "state" | "command" | "bye";
 
@@ -232,7 +237,9 @@ function readNumber(value: unknown, fallback: number): number {
 
 function readQueue(value: unknown): MusicScreenQueue | null {
   if (!isRecord(value) || !Array.isArray(value.ids)) return null;
-  const ids = value.ids.filter((id): id is string => typeof id === "string");
+  const ids = value.ids
+    .slice(0, REMOTE_QUEUE_LIMIT)
+    .filter((id): id is string => typeof id === "string");
   const repeat = value.repeat === "all" || value.repeat === "one" ? value.repeat : "off";
   return {
     ids,
@@ -240,8 +247,8 @@ function readQueue(value: unknown): MusicScreenQueue | null {
     position: Math.min(Math.max(0, readNumber(value.position, 0)), Math.max(0, ids.length - 1)),
     shuffle: value.shuffle === true,
     repeat,
-    source: isRecord(value.source) ? (value.source as unknown as MusicQueueSource) : null,
-    radio: isRecord(value.radio) ? (value.radio as unknown as MusicRadioSeed) : null,
+    source: readQueueSource(value.source),
+    radio: readRadioSeed(value.radio),
     autoplayIds: Array.isArray(value.autoplay_ids)
       ? value.autoplay_ids.filter((id): id is string => typeof id === "string")
       : [],
@@ -306,11 +313,11 @@ export function receiveMusicRemoteMessage(raw: unknown): void {
     case "discover":
       screenHandler?.onDiscover();
       return;
-    case "command":
-      if (typeof data.name === "string") {
-        screenHandler?.onCommand(data as unknown as MusicScreenCommand, raw.from);
-      }
+    case "command": {
+      const command = readScreenCommand(data);
+      if (command) screenHandler?.onCommand(command, raw.from);
       return;
+    }
     case "hello":
     case "state": {
       const before = store.screens.get(raw.from);
