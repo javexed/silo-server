@@ -32,7 +32,7 @@ const float TW = ${TW}.0, TH = ${TH}.0, W = 9.0, L = 84.0, HMAX = 3.4;
 ${NOISE}
 vec3 sunDir = normalize(vec3(0.2, 0.11, 1.0));
 
-float fan(float z){ return 1.0 + 0.05 * max(z, 0.0); } // the range widens as it recedes, to fill the view to the horizon
+float fan(float z){ return 1.0 + 0.012 * max(z, 0.0); } // the range widens a little as it recedes, less than distance narrows it
 float level(vec2 p){
   float u = p.x / (2.0 * W * fan(p.y)) + 0.5, a = p.y / L;
   if (a <= 0.0 || a >= 1.0 || u <= 0.0 || u >= 1.0) return 0.0;
@@ -77,13 +77,14 @@ vec3 bandCol(float cx){ // bass (centre) to treble (flank) through the cover's c
   cx = clamp(cx, 0.0, 1.0) * 3.0;
   return cx < 1.0 ? mix(uC[0], uC[1], cx) : cx < 2.0 ? mix(uC[1], uC[2], cx - 1.0) : mix(uC[2], uC[3], cx - 2.0);
 }
-vec3 sunCol(){ return mix(uC[0], vec3(1.0, 0.85, 0.7), 0.55) * (1.6 + 2.2 * uLoud + 1.6 * uDrop) * (1.0 - 0.6 * uTension); }
+vec3 sunCol(){ return mix(uC[0], vec3(1.0, 0.85, 0.7), 0.55) * (1.6 + 0.8 * uLoud + 0.8 * uDrop) * (1.0 - 0.6 * uTension); }
 vec3 sky(vec3 rd){
   float e = max(rd.y, 0.0);
   vec3 hor = mix(uC[1] * 0.035 + uC[0] * 0.02, vec3(0.01), 0.3 + 0.5 * uTension) * (1.0 + 0.8 * uDrop);
   vec3 col = mix(hor, vec3(0.002, 0.004, 0.012), pow(e, 0.38));
   float sd = max(dot(rd, sunDir), 0.0);
-  col += sunCol() * (smoothstep(0.9990, 0.9994, sd) * 9.0 + pow(sd, 260.0) * (0.12 + 0.3 * uLoud) + pow(sd, 12.0) * 0.035);
+  // A low sun, kept soft: a small disc and a faint halo that loud passages barely brighten, so it does not wash out the view.
+  col += sunCol() * (smoothstep(0.9990, 0.9994, sd) * 1.6 + pow(sd, 900.0) * 0.25 + pow(sd, 40.0) * 0.012);
   if (rd.y > 0.0) {
     vec2 sp = rd.xz / (rd.y + 0.4) * 48.0, id = floor(sp), h = hash22(id);
     float d = length(fract(sp) - 0.2 - 0.6 * h);
@@ -255,7 +256,7 @@ SiloVis.onFrame((music) => {
   gl.uniform3f(u.uTarget, 0.5 * Math.sin(time * 0.031), 0.6, 10);
   gl.uniform3fv(u.uC, pal.slice(0, 4).flat());
   draw(gl);
-  post.end({ exposure: 1.0, bloom: 0.9, threshold: 0.9, time });
+  post.end({ exposure: 1.0, bloom: 0.6, threshold: 1.3, time });
   // For whoever looks from the pack's own page: what the music is taken for.
   window.__analysis = a;
 }, { finish: () => gl.finish() });
