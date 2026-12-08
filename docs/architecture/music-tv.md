@@ -610,6 +610,13 @@ dropped and the queue played without it. A remote reads the source and the
 radio of a reported queue the same way, and so does the app when it brings
 back a queue kept in the browser, since the source is shown as a link.
 
+A `play` or an `add` names at most 500 tracks (`REMOTE_QUEUE_LIMIT`), and a
+screen drops one that names more. A remote that plays a longer list on a
+screen, or hands over a longer queue, sends the 500 around the track that
+starts, 50 before it (`cutMusicRemoteQueue`). A screen's queue grows past
+500 only on the screen: by `add`, by autoplay and by a radio. Its reports
+then carry 500 of it around the track playing, with their `offset`.
+
 `start_index` of `play` is a place in `track_ids`; the screen leaves out the
 tracks it cannot play and starts at the track named, or the next one that
 stays, so a track that is in the queue twice starts at the copy named.
