@@ -145,14 +145,16 @@ export default function TvPack({
   useEffect(() => {
     tell.current.lyrics();
   }, [lyrics]);
+  // Settings set by hand on this screen, or from a remote: the pack is told at once.
+  const { hiddenScenes, packSettings } = useMusicTvSettings();
+  const keptSettings = packSettings[pack.id];
   useEffect(() => {
     tell.current.settings();
-  }, [styleName]);
+  }, [styleName, keptSettings]);
   useEffect(() => {
     tell.current.view();
   }, [wordsOver]);
   // Scenes hidden or shown again, here or from a remote.
-  const { hiddenScenes } = useMusicTvSettings();
   useEffect(() => {
     tell.current.hidden();
   }, [hiddenScenes]);
@@ -213,6 +215,21 @@ export default function TvPack({
       giveUpPack(id);
     };
     const hiddenKeys = () => hiddenScenesOfPack(id, musicTvSettings().hiddenScenes);
+    // The values the pack draws with, and the ones it was told last: it is
+    // told again only when they differ.
+    const values = () =>
+      packSettingsOfStyle(
+        packRef.current,
+        told.current.styleName,
+        musicTvSettings().packSettings[id],
+      );
+    let toldValues = "";
+    /** The values, as the pack is told them now. */
+    const tellValues = () => {
+      const now = values();
+      toldValues = JSON.stringify(now);
+      return now;
+    };
     const view = () => ({ lyrics: told.current.wordsOver });
 
     const sendTrack = () => {
@@ -255,11 +272,10 @@ export default function TvPack({
       track: sendTrack,
       lyrics: sendLyrics,
       settings: () => {
-        if (greeted) {
-          post("settings", {
-            values: packSettingsOfStyle(packRef.current, told.current.styleName),
-          });
-        }
+        if (!greeted) return;
+        const before = toldValues;
+        const now = tellValues();
+        if (toldValues !== before) post("settings", { values: now });
       },
       hidden: () => {
         if (greeted) post("hidden", { keys: hiddenKeys() });
@@ -320,7 +336,7 @@ export default function TvPack({
             quality: level,
             size: size(),
             reducedMotion: told.current.reducedMotion,
-            settings: packSettingsOfStyle(packRef.current, told.current.styleName),
+            settings: tellValues(),
             measuredFrameMs: measuredFrameMs(),
             hiddenScenes: hiddenKeys(),
             view: view(),

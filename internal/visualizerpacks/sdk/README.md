@@ -62,7 +62,7 @@ cd my-pack && zip -r ../my-pack.zip .
 | `frame_rate` | 60 or 30: how often frames are sent. |
 | `quality_levels` | 1 to 4. With more than one, a pack whose frames come late is told to draw at the next level before it is given up. |
 | `audio.stereo` | Each channel's fine spectrum in every frame. |
-| `settings` | Values with defaults, handed to the pack: `{ "key", "type": "number" \| "boolean" \| "select", "label", "default", ... }`. |
+| `settings` | Values with defaults, handed to the pack and set on each screen by the viewer: `{ "key", "type": "number" \| "boolean" \| "select", "label", "default", ... }`. |
 
 Unknown fields are refused, so that a pack written for a later format is not
 half understood.

@@ -2,7 +2,17 @@ import { useSyncExternalStore } from "react";
 
 import type { MessageKey } from "@/i18n";
 import { storage } from "@/utils/storage";
-import { isVisualizerPackStyle, packOfStyle, type VisualizerPackStyle } from "./visualizerPacks";
+import {
+  adjustablePackSettings,
+  isVisualizerPackStyle,
+  keptPackSettings,
+  packSettingValue,
+  packOfStyle,
+  type VisualizerPack,
+  type VisualizerPackStyle,
+  type VisualizerPackValue,
+  type VisualizerPackValues,
+} from "./visualizerPacks";
 
 // How this browser's television page behaves: kept here, since a television
 // is a place, not a profile.
@@ -130,10 +140,52 @@ export interface MusicTvSettings {
   ambientWhenIdle: boolean;
   /** What the profile's other devices call this screen; "" for the name guessed from the browser. */
   name: string;
+  /**
+   * Visualizer packs' settings changed by hand here, by pack id and setting
+   * key. Checked against the pack's manifest where they are used
+   * (keptPackSettings): a value the pack no longer takes is passed over, and
+   * the defaults stand for the rest. Settings kept before there was this have none.
+   */
+  packSettings: Readonly<Record<string, VisualizerPackValues>>;
 }
 
 /** More hidden scenes than there could be presets are not kept. */
 const MAX_HIDDEN_SCENES = 200;
+/** Settings of more packs than a server has (64 uploaded, and the ones that ship) are not kept. */
+const MAX_PACKS_SET = 96;
+/** A manifest has 16 settings at most. */
+const MAX_SETTINGS_SET = 16;
+const PACK_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const SETTING_KEY = /^[a-z][a-z0-9_]{0,31}$/;
+
+function isKeptValue(value: unknown): value is VisualizerPackValue {
+  return (
+    typeof value === "boolean" ||
+    (typeof value === "number" && Number.isFinite(value)) ||
+    (typeof value === "string" && value.length <= 32)
+  );
+}
+
+/** The kept pack settings that have their shape; what is not is dropped. */
+function readPackSettings(raw: unknown): Record<string, VisualizerPackValues> {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return {};
+  const out: Record<string, VisualizerPackValues> = {};
+  for (const [id, values] of Object.entries(raw as Record<string, unknown>).slice(
+    0,
+    MAX_PACKS_SET,
+  )) {
+    if (id.length > 40 || !PACK_ID.test(id)) continue;
+    if (typeof values !== "object" || values === null || Array.isArray(values)) continue;
+    const kept = Object.entries(values as Record<string, unknown>)
+      .filter(
+        (entry): entry is [string, VisualizerPackValue] =>
+          SETTING_KEY.test(entry[0]) && isKeptValue(entry[1]),
+      )
+      .slice(0, MAX_SETTINGS_SET);
+    if (kept.length > 0) out[id] = Object.fromEntries(kept);
+  }
+  return out;
+}
 
 const DEFAULTS: MusicTvSettings = {
   visualizer: true,
@@ -143,6 +195,7 @@ const DEFAULTS: MusicTvSettings = {
   graphics: "auto",
   ambientWhenIdle: true,
   name: "",
+  packSettings: {},
 };
 const listeners = new Set<() => void>();
 let cached: { raw: string | null; value: MusicTvSettings } | null = null;
@@ -170,6 +223,7 @@ function read(): MusicTvSettings {
           : DEFAULTS.graphics,
         ambientWhenIdle: parsed.ambientWhenIdle !== false,
         name: typeof parsed.name === "string" ? parsed.name.slice(0, 40) : "",
+        packSettings: readPackSettings(parsed.packSettings),
       };
     }
   } catch {
@@ -186,6 +240,27 @@ export function musicTvSettings(): MusicTvSettings {
 export function setMusicTvSettings(change: Partial<MusicTvSettings>): void {
   storage.set(storage.KEYS.MUSIC_TV_SETTINGS, JSON.stringify({ ...read(), ...change }));
   for (const listener of listeners) listener();
+}
+
+/**
+ * Sets one of a pack's settings on this screen, as its manifest allows the
+ * value (a number is brought within its bounds and onto its steps). Values
+ * kept for settings the pack no longer takes are let go. False for a
+ * setting the pack does not have, or a value of another type.
+ */
+export function setMusicTvPackSetting(pack: VisualizerPack, key: string, value: unknown): boolean {
+  // A setting the pack does not have, or one a style sets, or a value it does not take.
+  const setting = adjustablePackSettings(pack).find((candidate) => candidate.key === key);
+  if (!setting || packSettingValue(setting, value) === null) return false;
+  const kept = keptPackSettings(pack, { ...read().packSettings[pack.id], [key]: value });
+  setMusicTvSettings({ packSettings: { ...read().packSettings, [pack.id]: kept } });
+  return true;
+}
+
+/** Forgets the settings set by hand for a pack on this screen: it draws with its defaults again. */
+export function resetMusicTvPackSettings(packId: string): void {
+  const { [packId]: _forgotten, ...rest } = read().packSettings;
+  setMusicTvSettings({ packSettings: rest });
 }
 
 export function useMusicTvSettings(): MusicTvSettings {

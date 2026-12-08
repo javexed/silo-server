@@ -2,12 +2,16 @@
   "format": "silo-vis/1",
   "id": "bars",
   "name": "Bars",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Silo",
   "license": "AGPL-3.0-only",
   "description": "The spectrum as white bars along the bottom of the screen.",
   "entry": "index.html",
   "needs": ["2d"],
   "tier": "light",
-  "frame_rate": 30
+  "frame_rate": 30,
+  "settings": [
+    { "key": "bars", "type": "number", "label": "Bars", "default": 48, "min": 16, "max": 96, "step": 8 },
+    { "key": "cover_colors", "type": "boolean", "label": "Cover colours", "default": false }
+  ]
 }

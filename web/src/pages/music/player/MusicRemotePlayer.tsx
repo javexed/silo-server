@@ -4,6 +4,7 @@ import MusicLyrics from "@/components/music/MusicLyrics";
 import { MusicHrefContext } from "@/components/music/musicHref";
 import { useMusicTrackLyrics } from "@/hooks/queries/musicLyrics";
 import { fetchMusicTracksById } from "@/hooks/queries/musicTracks";
+import { useListedVisualizerPack } from "@/hooks/queries/musicVisualizerPacks";
 import { toMusicAppHref } from "@/lib/music/app";
 import {
   expectMusicScreenState,
@@ -16,6 +17,7 @@ import {
   type MusicScreenCommand,
 } from "@/lib/music/remote";
 import { musicQueueOfScreen } from "@/lib/music/remoteQueue";
+import { adjustablePackSettings, packSettingsOfStyle } from "@/lib/music/visualizerPacks";
 import { MusicMiniBar } from "./MusicMiniBar";
 import { currentTrack, hasNextTrack, type MusicQueueControls } from "./musicQueue";
 import { NowPlaying } from "./NowPlaying";
@@ -124,6 +126,13 @@ export default function MusicRemotePlayer({ screen }: { screen: MusicScreen }) {
     onCollapse: () => setMode("mini"),
   });
 
+  // What the drawn pack's settings are, from the list of packs, while the view that shows them is open.
+  const packSettings = state?.packSettings ?? null;
+  const settingsPack = useListedVisualizerPack(
+    mode === "now-playing" ? (packSettings?.pack ?? null) : null,
+    packSettings?.revision ?? null,
+  );
+
   if (!state || !queue || !track) return null;
 
   const queueControls: MusicQueueControls = {
@@ -178,6 +187,33 @@ export default function MusicRemotePlayer({ screen }: { screen: MusicScreen }) {
                 }
               : undefined
           }
+          packSettings={
+            state.visualizer && packSettings && settingsPack
+              ? {
+                  settings: adjustablePackSettings(settingsPack),
+                  values: packSettingsOfStyle(
+                    settingsPack,
+                    state.visualizerStyle ?? "",
+                    packSettings.values,
+                  ),
+                  onChange: (key, value) => {
+                    expectMusicScreenState({
+                      packSettings: {
+                        ...packSettings,
+                        values: { ...packSettings.values, [key]: value },
+                      },
+                    });
+                    send({ name: "pack_setting", pack: packSettings.pack, key, value });
+                  },
+                  onReset: () => {
+                    expectMusicScreenState({
+                      packSettings: { ...packSettings, values: {} },
+                    });
+                    send({ name: "pack_settings_reset", pack: packSettings.pack });
+                  },
+                }
+              : undefined
+          }
           scenes={
             // Milkdrop's two styles, and any it gets later.
             state.visualizer && state.visualizerStyle?.startsWith("milkdrop")
@@ -189,15 +225,16 @@ export default function MusicRemotePlayer({ screen }: { screen: MusicScreen }) {
                   onHide: () => send({ name: "milkdrop_hide" }),
                   onShowHidden: () => send({ name: "milkdrop_unhide_all" }),
                 }
-              : state.visualizer && state.packScene !== null
+              : state.visualizer && (state.packScene !== null || state.packScenesHidden > 0)
                 ? {
-                    // A visualizer pack's scenes: the next one, and no hiding.
-                    showing: true,
-                    canHide: false,
-                    hidden: 0,
+                    // Another visualizer pack's scenes, hidden on the screen by the keys it gives them.
+                    showing: state.packScene !== null,
+                    canNext: state.packSceneCanNext,
+                    canHide: state.packSceneCanHide,
+                    hidden: state.packScenesHidden,
                     onNext: () => send({ name: "pack_scene_next" }),
-                    onHide: () => {},
-                    onShowHidden: () => {},
+                    onHide: () => send({ name: "pack_scene_hide" }),
+                    onShowHidden: () => send({ name: "pack_scene_unhide_all" }),
                   }
                 : undefined
           }

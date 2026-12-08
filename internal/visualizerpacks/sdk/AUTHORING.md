@@ -182,9 +182,17 @@ upload fail**, and so does a value outside its rule.
 The texts (`name`, `author`, `license`, `description`, labels) must have no
 leading or trailing space and no control characters (no newlines).
 
-A setting is a value with a default that the pack is handed. In this version
-there is no place for a viewer to change it, so **a pack always gets the
-defaults**; settings are still the place for tunable values.
+A setting is a value with a default that the pack is handed, and that a
+viewer may change: on the television (a button in the ambient view's
+corner) or on a phone that controls it. Values are kept for each screen, by
+setting key. Silo checks every value against the manifest before the pack
+sees it: a `number` within `min` and `max` and on its `step`s counted from
+`min`, a `boolean` true or false, a `select` one of the options' values. A
+pack always gets **every** key of its settings, the default where nothing
+else was set. When a new version of the pack is uploaded, a value kept for
+a key that is still there, of the same type, is kept (a number brought into
+the new bounds); the others fall back to the default. So keep a key's
+meaning across versions, and give a changed meaning a new key.
 
 | Setting field | Rule |
 |---|---|
@@ -231,7 +239,8 @@ hello to the television. Everything goes through it; do not use
 
 ### What the pack is told
 
-`SiloVis.on(name, listener)`. For `init`, `track`, `lyrics` and `size`, a
+`SiloVis.on(name, listener)`. For `init`, `track`, `lyrics`, `size` and
+(once `init` has come) `settings`, a
 listener added after the message came is called at once with the newest,
 so the order of a pack's code does not matter. `SiloVis.state` always holds
 the newest of each: `init`, `track`, `lyrics`, `size`, `quality`,
@@ -249,7 +258,7 @@ browser's default size; there is nothing to draw yet.
 | `size` | the view changed size | `{ width, height, dpr }`: CSS pixels and device pixels per CSS pixel |
 | `quality` | frames came late (section 5) | the level to draw at from now on |
 | `tier` | the screen's graphics tier changed | `"light"`/`"full"`; quality is back at 0 |
-| `settings` | (not for uploaded packs in this version) | values by key |
+| `settings` | the viewer changed a setting | every value by key, as in `init` (a listener added after `init` is called at once) |
 | `scene` | the viewer pressed Next scene or Hide scene | `"next"` or `"hide"` |
 | `hidden` | the hidden scene keys changed | list of keys |
 | `view` | the lyric line was put over the view or taken off | `{ lyrics: boolean }` |
@@ -363,8 +372,9 @@ simple and works; fewer particles, fewer passes). Read
 Past the last level, Silo gives the screen its light styles: a `full` pack is
 then not drawn; a `light` pack goes on and is told `tier: "light"`. This
 holds with `quality_levels` 1 too (the one level is the last). On a screen of
-the light tier nothing is watched. Settings arrive exactly as the manifest's
-defaults; `min`, `max` and `step` describe them for a future editor.
+the light tier nothing is watched. Settings can change at any
+moment: read `SiloVis.state.settings` in each frame, or rebuild what depends
+on them in the `settings` event, and never assume the defaults.
 
 **Lost WebGL context or WebGPU device.** Make it again once, on a new
 canvas (a lost context does not come back to its canvas), and rebuild
@@ -691,7 +701,9 @@ node path/to/sdk/preview.mjs my-pack --music ~/Music [--port 8770] [--tier light
 
 Open the address it prints, choose a track (a `cover.jpg` beside the track
 is sent as its cover), edit, reload. `q` steps the quality level, `n` sends
-"next scene". The line at the bottom shows frames a second, or why the pack
+"next scene", `h` hides the scene shown (as Hide scene does). The manifest's
+settings have controls at the bottom, which send `settings` as they change,
+with values checked as Silo checks them. The line at the bottom shows frames a second, or why the pack
 failed; the browser's console (in the frame's context) shows errors. It
 refuses a page the server would refuse for its scripts, stylesheets, file
 kinds and `<head>`; it does **not** check the manifest's fields or the limits:
@@ -733,6 +745,9 @@ is readable by anyone who can reach the server: put no secrets in it.
       then `SiloVis.fail`. With `quality_levels` > 1, each level is cheaper
       and `SiloVis.state.quality` is read every frame.
 - [ ] `init.reducedMotion` gives a still or slow picture.
+- [ ] Every setting takes effect while the pack runs (read from
+      `SiloVis.state.settings` each frame, or on the `settings` event), and
+      each value between `min` and `max` looks right.
 - [ ] No flashes: no brightness change of a tenth or more of the whole
       picture or a quarter of it that goes and comes back faster than three
       times a second; beats move things rather than flash them.

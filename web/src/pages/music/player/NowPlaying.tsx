@@ -8,6 +8,7 @@ import {
   EyeOff,
   ListMusic,
   Mic2,
+  SlidersHorizontal,
   X,
 } from "lucide-react";
 import { useMusicHref } from "@/components/music/musicHref";
@@ -27,6 +28,7 @@ import { VolumeControl } from "@/player/components/VolumeControl";
 import { formatTime } from "@/player/utils/formatTime";
 import { trackAfterFinish, type MusicQueueControls, type MusicQueueSource } from "./musicQueue";
 import { MusicTransport } from "./MusicTransport";
+import { RemotePackSettings, type RemotePackSettingsProps } from "./RemotePackSettings";
 import { MUSIC_SEEK_SECONDS } from "./useMusicKeyboardShortcuts";
 import type { MusicPlayback } from "./useMusicPlayback";
 
@@ -72,18 +74,23 @@ interface NowPlayingProps {
   /** Whether the controlled screen sets the line being sung over its ambient view, and what changes that. */
   lyricsOverlay?: { on: boolean; onToggle: () => void };
   /**
-   * The controlled screen's Milkdrop scenes, while Milkdrop is its style:
-   * whether one is on the screen now, whether that one can be hidden, and
-   * how many are hidden there.
+   * The controlled screen's visualizer pack's scenes: Milkdrop's while it is
+   * the style, another pack's while it has some: whether one is on the
+   * screen now, whether there is a next one, whether that one can be hidden,
+   * and how many are hidden there.
    */
   scenes?: {
     showing: boolean;
+    /** True when not said. */
+    canNext?: boolean;
     canHide: boolean;
     hidden: number;
     onNext: () => void;
     onHide: () => void;
     onShowHidden: () => void;
   };
+  /** The settings of the visualizer pack the controlled screen draws, when it has any to change. */
+  packSettings?: RemotePackSettingsProps;
 }
 
 /** A button of the view that changes what the controlled screen shows. */
@@ -107,6 +114,7 @@ export function NowPlaying({
   visualizer,
   lyricsOverlay,
   scenes,
+  packSettings,
 }: NowPlayingProps) {
   const t = useT();
   // A pack's style is named by the screen that draws it.
@@ -114,6 +122,8 @@ export function NowPlaying({
     ? musicTvVisualizerStyleName(visualizer.style, t, visualizer.name)
     : null;
   const [panel, setPanel] = useState<"queue" | "lyrics">("queue");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const hasSettings = packSettings !== undefined && packSettings.settings.length > 0;
   const showLyrics = lyrics != null && panel === "lyrics";
   const resolve = useMusicHref();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -265,7 +275,7 @@ export function NowPlaying({
 
           <MusicTransport playback={playback} queue={queue} size="full" />
 
-          {(visualizer || lyricsOverlay || scenes) && (
+          {(visualizer || lyricsOverlay || scenes || hasSettings) && (
             <div className="flex flex-wrap items-center justify-center gap-2">
               {visualizer && (
                 <button
@@ -293,7 +303,7 @@ export function NowPlaying({
                   {t("web.music.tv.lyricsOverlay")}
                 </button>
               )}
-              {scenes?.showing && (
+              {scenes?.showing && scenes.canNext !== false && (
                 <button type="button" onClick={scenes.onNext} className={SCREEN_BUTTON}>
                   <ChevronsRight aria-hidden="true" className="size-5 shrink-0" />
                   {t("web.music.tv.nextScene")}
@@ -310,6 +320,20 @@ export function NowPlaying({
                   <Eye aria-hidden="true" className="size-5 shrink-0" />
                   {t("web.music.tv.showHiddenScenes", { count: scenes.hidden })}
                 </button>
+              )}
+              {hasSettings && (
+                <button
+                  type="button"
+                  aria-expanded={settingsOpen}
+                  onClick={() => setSettingsOpen(!settingsOpen)}
+                  className={SCREEN_BUTTON}
+                >
+                  <SlidersHorizontal aria-hidden="true" className="size-5 shrink-0" />
+                  {t("web.music.tv.packSettings")}
+                </button>
+              )}
+              {hasSettings && settingsOpen && packSettings && (
+                <RemotePackSettings {...packSettings} />
               )}
             </div>
           )}

@@ -70,7 +70,9 @@ graphics card is good for them in three more, only while the ambient view is
 open. A
 toggle turns it off, and a Style button beside it goes through the styles in
 the order of the table, and then through the visualizer packs the server
-has ([music-visualizer-packs.md](music-visualizer-packs.md)); both choices are kept in the browser (`silo-music-tv-settings`; settings kept before there were styles
+has ([music-visualizer-packs.md](music-visualizer-packs.md)), and a pack's
+settings are under the Visualizer settings button in the corner; all of
+these are kept in the browser (`silo-music-tv-settings`; settings kept before there were styles
 draw bars, and `milkdrop`, kept when there was one Milkdrop, is Milkdrop
 Wild).
 
@@ -565,7 +567,7 @@ protocol 1):
 |---|---|---|
 | `discover` | a remote | none. Screens answer `hello` |
 | `hello` | a screen | `protocol`, `name`, `ready`, and everything `state` has, with `queue` |
-| `state` | a screen | `playing`, `position`, `duration`, `volume`, `muted`, `autoplay`, `track_id`, `queue_rev`, `lyrics_overlay`, `visualizer_style`, `visualizer_style_name` for a pack's style, `pack_scene` while a pack shows a scene it can go on from, `visualizer` and `milkdrop_hidden` where the screen has styles to choose from, `milkdrop_scene` and `milkdrop_can_hide` while its ambient view shows Milkdrop, and `queue` when it changed |
+| `state` | a screen | `playing`, `position`, `duration`, `volume`, `muted`, `autoplay`, `track_id`, `queue_rev`, `lyrics_overlay`, `visualizer_style`, `visualizer_style_name` for a pack's style, `pack_scene` while a pack shows a scene it can go on from, `visualizer` and `milkdrop_hidden` where the screen has styles to choose from, `milkdrop_scene` and `milkdrop_can_hide` while its ambient view shows Milkdrop, `pack_scene_can_next`, `pack_scene_can_hide`, `pack_scenes_hidden` and `pack_settings` for another pack, and `queue` when it changed |
 | `command` | a remote | `name` and its arguments |
 | `bye` | a screen | none |
 
@@ -587,7 +589,9 @@ Commands: `play` (`track_ids`, `start_index`, `shuffle`, `source`, and
 `href`, `track_id`, `library_id`), `toggle`, `resume`, `pause`, `next`,
 `previous`, `seek`, `volume`, `jump`, `remove`, `shuffle`, `repeat`,
 `autoplay`, `stop`, `visualizer_style`, `lyrics_overlay` (`on`),
-`milkdrop_next`, `milkdrop_hide`, `milkdrop_unhide_all`, `pack_scene_next`. A screen
+`milkdrop_next`, `milkdrop_hide`, `milkdrop_unhide_all`, `pack_scene_next`,
+`pack_scene_hide`, `pack_scene_unhide_all`, `pack_setting` (`pack`, `key`,
+`value`), `pack_settings_reset` (`pack`). A screen
 carries a command out with the same controls its own buttons use.
 
 `visualizer_style` in a report is the style the screen's ambient view draws
@@ -609,9 +613,20 @@ that scene can be hidden, and `milkdrop_hidden` how many are. The commands
 `milkdrop_next` and `milkdrop_hide` do what the screen's Next scene and Hide
 scene do, and nothing without a scene on the screen; `milkdrop_unhide_all`
 shows the hidden ones again. `pack_scene` is the scene of a visualizer pack
-that has scenes, and `pack_scene_next` asks the pack for its next. A remote has Next scene while a scene is
-reported, Hide scene while it can be hidden, and Show hidden scenes (N)
-while the screen's style is a Milkdrop one and N is not zero. All of these are
+that has scenes, and `pack_scene_next` asks the pack for its next.
+`pack_scene` is reported for a scene that has a next one or can be hidden,
+with `pack_scene_can_next` and `pack_scene_can_hide`; `pack_scenes_hidden`
+is how many of the drawn uploaded pack's scenes are hidden (Milkdrop's stay
+`milkdrop_hidden`; a pack that ships keeps its keys bare beside them). `pack_scene_hide` and `pack_scene_unhide_all` do what
+the screen's Hide scene and Show hidden scenes do for that pack, under the
+keys the screen keeps (`pack:<id>:<key>` for an uploaded pack). A remote has
+Next scene while a scene with a next one is reported, Hide scene while it
+can be hidden, and Show hidden scenes (N) while N of the drawn uploaded pack's
+(or Milkdrop's, for its styles) are hidden. `pack_settings` is the drawn pack's
+settings a viewer may change, as `pack`, `revision` and `values`; a remote
+shows Visualizer settings for them and sends `pack_setting` and
+`pack_settings_reset`, which the screen checks against the pack's manifest
+([music-visualizer-packs.md](music-visualizer-packs.md#settings)). All of these are
 additions to protocol 1: a screen that does not know a command ignores it,
 and a remote that does not know a field does too.
 

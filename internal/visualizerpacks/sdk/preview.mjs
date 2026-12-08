@@ -9,7 +9,10 @@
 // silo-vis/1 to it. The pack is built anew on every load of the frame: edit,
 // then reload. What it does not do is what the television does besides:
 // lyrics (none are sent), the frame-rate watch (press q to step the quality
-// by hand) and the app's own beat detector (a plain one stands in).
+// by hand) and the app's own beat detector (a plain one stands in). The
+// manifest's settings have controls at the bottom, checked as the
+// television checks them, and sent live; n asks for the next scene, h hides
+// the one shown.
 import http from "node:http";
 import { createReadStream, existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
@@ -55,6 +58,40 @@ const HOST = () => {
   const post = (type, data, transfer) => frame.contentWindow.postMessage({ silo: PROTOCOL, type, ...data }, "*", transfer ?? []);
   const size = () => ({ width: frame.clientWidth, height: frame.clientHeight, dpr: devicePixelRatio });
   const settings = Object.fromEntries((manifest.settings ?? []).map((setting) => [setting.key, setting.default]));
+  // A value as the television takes it: within min and max, on the steps from min; the option's value.
+  const checked = (setting, value) => {
+    if (setting.type === "boolean") return value === true;
+    if (setting.type === "select") return setting.options.some((option) => option.value === value) ? value : setting.default;
+    let number = Math.min(setting.max, Math.max(setting.min, Number(value)));
+    if (!Number.isFinite(number)) return setting.default;
+    if (setting.step > 0) { number = setting.min + Math.round((number - setting.min) / setting.step) * setting.step; if (number > setting.max) number -= setting.step; number = Number.parseFloat(number.toPrecision(12)); }
+    return number;
+  };
+  const controls = document.querySelector("#settings");
+  for (const setting of manifest.settings ?? []) {
+    const label = document.createElement("label");
+    label.append(setting.label, " ");
+    let input;
+    if (setting.type === "select") {
+      input = document.createElement("select");
+      for (const option of setting.options) input.add(new Option(option.label, option.value));
+      input.value = setting.default;
+    } else {
+      input = document.createElement("input");
+      input.type = setting.type === "boolean" ? "checkbox" : "range";
+      if (setting.type === "boolean") input.checked = setting.default;
+      else Object.assign(input, { min: setting.min, max: setting.max, step: setting.step ?? "any", value: setting.default });
+    }
+    input.addEventListener("input", () => {
+      settings[setting.key] = checked(setting, setting.type === "boolean" ? input.checked : setting.type === "number" ? Number(input.value) : input.value);
+      label.title = String(settings[setting.key]);
+      if (greeted) post("settings", { values: { ...settings } });
+    });
+    label.append(input);
+    controls.append(label);
+  }
+  let scene = null;
+  const hidden = [];
   function wire() {
     if (context) return;
     context = new AudioContext();
@@ -69,7 +106,8 @@ const HOST = () => {
     source.connect(context.destination);
   }
   async function sendTrack() {
-    if (!greeted) return;
+    // No track chosen yet (no music folder): the pack waits for one.
+    if (!greeted || !audio.src) return;
     const name = decodeURIComponent(audio.src.split("/").pop() ?? "").replace(/\.\w+$/, "") || "Track";
     const parts = decodeURIComponent(new URL(audio.src).pathname).split("/");
     let cover = null;
@@ -96,12 +134,12 @@ const HOST = () => {
     if (message.type === "hello") {
       greeted = true;
       ready = false;
-      post("init", { protocol: PROTOCOL, pack: { id: manifest.id, revision: "preview" }, tier, quality: level, size: size(), reducedMotion: false, settings, measuredFrameMs: null, hiddenScenes: [], view: { lyrics: false }, audio: { sampleRate: context?.sampleRate ?? 48000, spectrumBins: 512, waveformSamples: 1024, stereoBins: manifest.audio?.stereo ? 2048 : 0 } });
+      post("init", { protocol: PROTOCOL, pack: { id: manifest.id, revision: "preview" }, tier, quality: level, size: size(), reducedMotion: false, settings: { ...settings }, measuredFrameMs: null, hiddenScenes: [...hidden], view: { lyrics: false }, audio: { sampleRate: context?.sampleRate ?? 48000, spectrumBins: 512, waveformSamples: 1024, stereoBins: manifest.audio?.stereo ? 2048 : 0 } });
       void sendTrack();
     } else if (message.type === "ready") ready = true;
     else if (message.type === "drawn") drawn++;
     else if (message.type === "error") status.value = `the pack failed: ${message.message}`;
-    else if (message.type === "scene") status.value = message.name ? `scene: ${message.name}` : "";
+    else if (message.type === "scene") { scene = message; status.value = message.name ? `scene: ${message.name}` : ""; }
   });
   new ResizeObserver(() => greeted && post("size", size())).observe(frame);
   audio.addEventListener("play", () => { wire(); void context.resume(); });
@@ -111,6 +149,8 @@ const HOST = () => {
   addEventListener("keydown", (event) => {
     if (event.key === "q") { level = (level + 1) % (manifest.quality_levels ?? 1); post("quality", { level }); }
     if (event.key === "n") post("scene", { action: "next" });
+    // Hide: the key is kept, the pack is told the hidden keys, then to go on.
+    if (event.key === "h" && scene?.key && scene.canHide) { hidden.push(scene.key); post("hidden", { keys: [...hidden] }); post("scene", { action: "hide" }); }
   });
   let counted = 0, since = performance.now();
   const every = manifest.frame_rate === 30 ? 2 : 1;
@@ -150,9 +190,9 @@ function page() {
   const { manifest } = assemble(readPackFolder(PACK));
   return `<!doctype html><html><head><meta charset="utf-8"><title>${String(manifest.name).replace(/[<&]/g, "")}: preview</title>
 <style>html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px system-ui}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#000}
-form{position:fixed;left:12px;bottom:12px;display:flex;gap:10px;align-items:center;background:#000a;padding:8px 12px;border-radius:10px;opacity:.25;transition:opacity .2s}form:hover,form:focus-within{opacity:1}select{max-width:22em}</style></head>
+form{position:fixed;left:12px;bottom:12px;display:flex;gap:10px;align-items:center;background:#000a;padding:8px 12px;border-radius:10px;opacity:.25;transition:opacity .2s}form:hover,form:focus-within{opacity:1}select{max-width:22em}#settings{display:flex;gap:10px}#settings label{display:flex;gap:4px;align-items:center}</style></head>
 <body><iframe sandbox="allow-scripts" src="/frame"></iframe>
-<form onsubmit="return false"><audio controls></audio><select></select><input type="file" accept="audio/*"><output></output></form>
+<form onsubmit="return false"><audio controls></audio><select></select><input type="file" accept="audio/*"><span id="settings"></span><output></output></form>
 <script>window.PREVIEW = ${JSON.stringify({ manifest, tier: TIER, list: tracks() }).replace(/</g, "\\u003c")};(${HOST})();</script></body></html>`;
 }
 

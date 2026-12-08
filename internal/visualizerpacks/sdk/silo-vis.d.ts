@@ -16,7 +16,12 @@ export interface SiloVisInit {
   quality: number;
   size: SiloVisSize;
   reducedMotion: boolean;
-  /** The pack's settings by key: the manifest's defaults, or the values of the style it is drawn as. */
+  /**
+   * The pack's settings by key, one for each of the manifest's: the value
+   * set on this screen, or the default. A number is within its min and max
+   * and on its steps, a select one of its options' values. The values of a
+   * style of Silo's own drawn by a pack that ships may be set by the style.
+   */
   settings: Record<string, string | number | boolean>;
   /**
    * What a frame of the television's own measure of the graphics card took
@@ -121,6 +126,11 @@ export interface SiloVis {
   on(name: "size", listener: (size: SiloVisSize) => void): void;
   /** The television found the pack's frames late: draw at this level from here on. */
   on(name: "quality", listener: (level: number) => void): void;
+  /**
+   * The viewer changed a setting (on the television or a phone), or the
+   * style changed to another of the same pack: every value, as in `init`.
+   * Called at once when added after `init`.
+   */
   on(name: "settings", listener: (values: Record<string, string | number | boolean>) => void): void;
   /** The viewer asked for the pack's next scene, or to hide this one (and so the next). */
   on(name: "scene", listener: (action: "next" | "hide") => void): void;

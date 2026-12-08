@@ -575,19 +575,67 @@
     display: flex;
     gap: 0.8em;
   }
-  /* The graphics, in the corner over the rows: the choices open beside the
-     button, towards the middle. */
-  .tv-ambient-graphics {
+  /* The corner over the rows: the pack's settings and the graphics. */
+  .tv-ambient-corner {
     position: absolute;
     inset-inline-end: 3.2em;
     top: 2.6em;
     display: flex;
+    align-items: flex-start;
+    gap: 0.8em;
+    color: #fff;
+  }
+  /* The graphics: the choices open beside the button, towards the middle. */
+  .tv-ambient-graphics {
+    display: flex;
     gap: 0.8em;
     opacity: 0.55;
-    color: #fff;
   }
   .tv-ambient-graphics:focus-within {
     opacity: 1;
+  }
+  /* The pack's settings: they open under the button, one to a row. */
+  .tv-ambient-pack-settings {
+    position: relative;
+    opacity: 0.55;
+  }
+  .tv-ambient-pack-settings:focus-within {
+    opacity: 1;
+  }
+  .tv-pack-settings {
+    position: absolute;
+    inset-inline-end: 0;
+    top: calc(100% + 0.8em);
+    display: flex;
+    flex-direction: column;
+    gap: 0.6em;
+    width: 20em;
+    padding: 0.8em;
+    border-radius: 1em;
+    background: rgb(0 0 0 / 0.6);
+    --foreground: #fff;
+    --background: #000;
+  }
+  .tv-pack-setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1em;
+    min-width: 0;
+  }
+  .tv-pack-setting-value {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
+  }
+  .tv-pack-slider {
+    display: grid;
+    gap: 0.5em;
+    padding: 0.6em 1em;
+    border-radius: 0.8em;
+    cursor: pointer;
+  }
+  .tv-pack-slider .tv-seek-rail {
+    display: block;
   }
   /* The name of a scene that was asked for: there for four seconds, and gone. */
   .tv-scene-name {

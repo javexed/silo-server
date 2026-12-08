@@ -64,8 +64,20 @@ export interface MusicScreenState {
   visualizerStyle: string | null;
   /** What the screen calls that style when it is a visualizer pack's: the pack's own name. */
   visualizerStyleName: string | null;
-  /** The scene of the visualizer pack on the screen, when the pack has scenes to go through. */
+  /** The scene of the visualizer pack on the screen, when the pack has scenes to go through or hide. */
   packScene: string | null;
+  /** Whether the pack has a next scene; true from a screen that does not say, which reports only such scenes. */
+  packSceneCanNext: boolean;
+  /** Whether the pack's scene can be hidden now. */
+  packSceneCanHide: boolean;
+  /** How many of the drawn pack's scenes are hidden on the screen (Milkdrop's are `milkdropHidden`). */
+  packScenesHidden: number;
+  /**
+   * The drawn pack's settings that a viewer may change, by key, with the
+   * pack's id and revision: what the settings are is in the list of packs.
+   * Null from a screen whose pack has none, or that does not say.
+   */
+  packSettings: { pack: string; revision: string; values: Record<string, unknown> } | null;
   visualizer: boolean;
   /** Whether the screen's ambient view sets the line being sung over its picture; null from a screen that does not say. */
   lyricsOverlay: boolean | null;
@@ -124,8 +136,16 @@ export type MusicScreenCommand =
    * for good, and the next one; the hidden ones shown again.
    */
   | { name: "milkdrop_next" | "milkdrop_hide" | "milkdrop_unhide_all" }
-  /** The next scene of the visualizer pack on the screen. */
-  | { name: "pack_scene_next" }
+  /**
+   * The next scene of the visualizer pack on the screen; this scene hidden
+   * for good on the screen, and the next; the drawn pack's hidden scenes
+   * shown again.
+   */
+  | { name: "pack_scene_next" | "pack_scene_hide" | "pack_scene_unhide_all" }
+  /** One of a pack's settings set on the screen, which checks it against the pack's manifest. */
+  | { name: "pack_setting"; pack: string; key: string; value: unknown }
+  /** A pack's settings back to its defaults on the screen. */
+  | { name: "pack_settings_reset"; pack: string }
   | { name: "seek"; position: number }
   | { name: "volume"; volume: number; muted?: boolean }
   | { name: "jump" | "remove"; position: number }
@@ -220,6 +240,15 @@ function readQueue(value: unknown): MusicScreenQueue | null {
   };
 }
 
+function readPackSettings(value: unknown): MusicScreenState["packSettings"] {
+  if (!isRecord(value) || typeof value.pack !== "string" || !isRecord(value.values)) return null;
+  return {
+    pack: value.pack.slice(0, 40),
+    revision: typeof value.revision === "string" ? value.revision.slice(0, 80) : "",
+    values: value.values,
+  };
+}
+
 function readState(data: Record<string, unknown>, before: MusicScreenState | null) {
   if (typeof data.queue_rev !== "number") return before;
   const queue = readQueue(data.queue);
@@ -241,6 +270,10 @@ function readState(data: Record<string, unknown>, before: MusicScreenState | nul
         : null,
     packScene:
       typeof data.pack_scene === "string" && data.pack_scene ? data.pack_scene.slice(0, 80) : null,
+    packSceneCanNext: data.pack_scene_can_next !== false,
+    packSceneCanHide: data.pack_scene_can_hide === true,
+    packScenesHidden: Math.max(0, Math.floor(readNumber(data.pack_scenes_hidden, 0))),
+    packSettings: readPackSettings(data.pack_settings),
     visualizer: data.visualizer === true,
     lyricsOverlay: typeof data.lyrics_overlay === "boolean" ? data.lyrics_overlay : null,
     milkdropScene:

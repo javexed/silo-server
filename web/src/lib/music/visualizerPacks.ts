@@ -11,6 +11,10 @@ export const VISUALIZER_PACK_PROTOCOL = "silo-vis/1";
 
 export type VisualizerPackNeed = "2d" | "webgl2" | "webgpu";
 
+/** A value of a pack's setting: a boolean, a number or the value of an option, by its type. */
+export type VisualizerPackValue = boolean | number | string;
+export type VisualizerPackValues = Record<string, VisualizerPackValue>;
+
 export interface VisualizerPackSetting {
   key: string;
   type: "boolean" | "number" | "select";
@@ -84,7 +88,12 @@ function shipped(
  * come, and the style a television opens with is drawn at once.
  */
 const SHIPPED: Record<string, VisualizerPack> = {
-  bars: shipped("bars", "Bars", {}),
+  bars: shipped("bars", "Bars", {
+    settings: [
+      { key: "bars", type: "number", label: "Bars", default: 48, min: 16, max: 96, step: 8 },
+      { key: "cover_colors", type: "boolean", label: "Cover colours", default: false },
+    ],
+  }),
   ring: shipped("ring", "Ring", {}),
   waveform: shipped("waveform", "Waveform", {}),
   pulse: shipped("pulse", "Pulse and glow", {}),
@@ -222,8 +231,7 @@ export function useListedVisualizerPacks(): readonly VisualizerPack[] | null {
 /** The pack that draws a style: the server's word on it, or what the app knows of a pack that ships. */
 export function packOfStyle(style: string): VisualizerPack | null {
   const id = packIdOfStyle(style);
-  if (id === null) return null;
-  return listed?.find((pack) => pack.id === id) ?? (isShippedPack(id) ? SHIPPED[id]! : null);
+  return id === null ? null : visualizerPackById(id);
 }
 
 /** The styles of the listed packs that are not the app's own, in the server's order. */
@@ -233,17 +241,98 @@ export function listedPackStyles(): VisualizerPackStyle[] {
     .map((pack) => `pack:${pack.id}` as VisualizerPackStyle);
 }
 
+/** A pack by its id: the server's word on it, or what the app knows of one that ships. */
+export function visualizerPackById(id: string): VisualizerPack | null {
+  return listed?.find((pack) => pack.id === id) ?? (isShippedPack(id) ? SHIPPED[id]! : null);
+}
+
 /**
- * The values a pack draws a style with: its settings' defaults, and for a
+ * A value for a setting as the pack's manifest allows it: a number within
+ * its bounds and on its steps (counted from `min`), a boolean, or the value
+ * of one of the options; null for anything else, as a value kept for a
+ * setting whose type the pack has changed since.
+ */
+export function packSettingValue(
+  setting: VisualizerPackSetting,
+  value: unknown,
+): VisualizerPackValue | null {
+  if (value === setting.default) return setting.default;
+  switch (setting.type) {
+    case "boolean":
+      return typeof value === "boolean" ? value : null;
+    case "select":
+      return typeof value === "string" && (setting.options ?? []).some((o) => o.value === value)
+        ? value
+        : null;
+    case "number": {
+      if (typeof value !== "number" || !Number.isFinite(value)) return null;
+      const min = setting.min ?? Number.NEGATIVE_INFINITY;
+      const max = setting.max ?? Number.POSITIVE_INFINITY;
+      let number = Math.min(max, Math.max(min, value));
+      const step = setting.step;
+      if (step !== undefined && step > 0 && Number.isFinite(min)) {
+        number = min + Math.round((number - min) / step) * step;
+        if (number > max) number -= step;
+        // Steps of a tenth add up to 0.30000000000000004.
+        number = Number.parseFloat(number.toPrecision(12));
+      }
+      return number;
+    }
+  }
+  return null;
+}
+
+/** The keys of a pack's settings that an app's style sets: the style is chosen, not they. */
+function styleKeys(packId: string): Set<string> {
+  const keys = new Set<string>();
+  for (const own of Object.values(STYLE_PACKS)) {
+    if (own.id === packId) for (const key of Object.keys(own.settings ?? {})) keys.add(key);
+  }
+  return keys;
+}
+
+/**
+ * The settings of a pack that a viewer may change: all of them, but for a
+ * pack that ships the ones the app's styles set (Milkdrop's set of presets
+ * is its two styles, Aurora held back the lyric video).
+ */
+export function adjustablePackSettings(pack: VisualizerPack): VisualizerPackSetting[] {
+  const fixed = styleKeys(pack.id);
+  return pack.settings.filter((setting) => !fixed.has(setting.key));
+}
+
+/**
+ * The values set by hand among `kept` that the pack takes as it is now: for
+ * a setting it still has, of the same type, within its bounds. Keys it no
+ * longer has are left out, so a pack replaced by another version keeps the
+ * values of the settings the two have alike.
+ */
+export function keptPackSettings(pack: VisualizerPack, kept: unknown): VisualizerPackValues {
+  const values: VisualizerPackValues = {};
+  if (typeof kept !== "object" || kept === null) return values;
+  const record = kept as Record<string, unknown>;
+  for (const setting of adjustablePackSettings(pack)) {
+    if (!Object.hasOwn(record, setting.key)) continue;
+    const value = packSettingValue(setting, record[setting.key]);
+    if (value !== null) values[setting.key] = value;
+  }
+  return values;
+}
+
+/**
+ * The values a pack draws a style with: its settings' defaults, those set
+ * by hand on this screen (`kept`, checked against the manifest), and for a
  * style of the app's own the values that make it that style.
  */
 export function packSettingsOfStyle(
   pack: VisualizerPack,
   style: string,
-): Record<string, boolean | number | string> {
-  const values: Record<string, boolean | number | string> = Object.fromEntries(
+  kept?: unknown,
+): VisualizerPackValues {
+  const values: VisualizerPackValues = Object.fromEntries(
     pack.settings.map((setting) => [setting.key, setting.default]),
   );
+  Object.assign(values, keptPackSettings(pack, kept));
   const own = Object.hasOwn(STYLE_PACKS, style) ? STYLE_PACKS[style]! : null;
   if (own?.id === pack.id) {
     for (const [key, value] of Object.entries(own.settings ?? {})) {

@@ -159,6 +159,10 @@ describe("a screen's place in its track", () => {
     visualizerStyle: null,
     visualizerStyleName: null,
     packScene: null,
+    packSceneCanNext: true,
+    packSceneCanHide: false,
+    packScenesHidden: 0,
+    packSettings: null,
     visualizer: false,
     lyricsOverlay: null,
     milkdropScene: null,
@@ -283,6 +287,52 @@ describe("the visualizer over the remote", () => {
       milkdropCanHide: false,
       milkdropHidden: 0,
     });
+  });
+
+  it("reads an uploaded pack's scene, its hidden ones and its settings, and none from a screen that does not say", () => {
+    setMusicRemoteListening(true);
+    receiveMusicRemoteMessage(hello("tv-1"));
+    setMusicRemoteTarget("tv-1");
+    // A screen of before reported a pack's scene only when it had a next one.
+    receiveMusicRemoteMessage({
+      from: "tv-1",
+      kind: "state",
+      data: { queue_rev: 1, visualizer_style: "pack:orbs", visualizer: true, pack_scene: "Blue" },
+    });
+    expect(musicRemoteTarget()?.state).toMatchObject({
+      packScene: "Blue",
+      packSceneCanNext: true,
+      packSceneCanHide: false,
+      packScenesHidden: 0,
+      packSettings: null,
+    });
+    receiveMusicRemoteMessage({
+      from: "tv-1",
+      kind: "state",
+      data: {
+        queue_rev: 1,
+        visualizer_style: "pack:orbs",
+        visualizer: true,
+        pack_scene: "Blue",
+        pack_scene_can_next: false,
+        pack_scene_can_hide: true,
+        pack_scenes_hidden: 2,
+        pack_settings: { pack: "orbs", revision: "r1", values: { count: 32 } },
+      },
+    });
+    expect(musicRemoteTarget()?.state).toMatchObject({
+      packScene: "Blue",
+      packSceneCanNext: false,
+      packSceneCanHide: true,
+      packScenesHidden: 2,
+      packSettings: { pack: "orbs", revision: "r1", values: { count: 32 } },
+    });
+    receiveMusicRemoteMessage({
+      from: "tv-1",
+      kind: "state",
+      data: { queue_rev: 1, pack_scenes_hidden: "3", pack_settings: { pack: 7, values: {} } },
+    });
+    expect(musicRemoteTarget()?.state).toMatchObject({ packScenesHidden: 0, packSettings: null });
   });
 
   it("sends the scene commands to the screen, and a screen's handler gets them as they are", async () => {

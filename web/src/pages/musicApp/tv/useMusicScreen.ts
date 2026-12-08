@@ -17,12 +17,18 @@ import {
   isMusicTvNamedStyle,
   musicTvSettings,
   nextMusicTvVisualizerStyle,
+  resetMusicTvPackSettings,
+  setMusicTvPackSetting,
   setMusicTvSettings,
   useMusicTvSettings,
 } from "@/lib/music/tvSettings";
 import {
+  adjustablePackSettings,
   hiddenScenesOfPack,
+  isShippedPack,
   packOfStyle,
+  packSettingsOfStyle,
+  visualizerPackById,
   useVisualizerPackScene,
   visualizerPackScene,
   visualizerPackSceneCommand,
@@ -76,12 +82,19 @@ function useKeyWasPressed(): boolean {
  * sound, and under reduced motion, where every style is the same still one.
  * The Milkdrop scene while one is on the screen, and how many are hidden,
  * as remotes have known them since before Milkdrop was a pack; another
- * pack's scene where it has a next one.
+ * pack's scene where it has a next one or can be hidden, and how many of
+ * that pack's are hidden. The drawn pack's settings that a viewer may
+ * change, with their values; a remote reads what they are from the list of
+ * packs, by the pack's revision.
  */
 function visualizerReport(): {
   visualizer_style?: string;
   visualizer_style_name?: string;
   pack_scene?: string;
+  pack_scene_can_next?: boolean;
+  pack_scene_can_hide?: boolean;
+  pack_scenes_hidden?: number;
+  pack_settings?: { pack: string; revision: string; values: Record<string, unknown> };
   visualizer?: boolean;
   lyrics_overlay: boolean;
   milkdrop_scene?: string;
@@ -94,15 +107,43 @@ function visualizerReport(): {
   }
   const style = drawnVisualizerStyle(settings.visualizerStyle, visualizerStyles());
   // A pack's style is named by the pack: another client need not know it.
-  const packName = isMusicTvNamedStyle(style) ? undefined : packOfStyle(style)?.name;
+  const pack = packOfStyle(style);
+  const packName = isMusicTvNamedStyle(style) ? undefined : pack?.name;
   const shown = settings.visualizer ? visualizerPackScene() : null;
   const milkdrop = shown?.pack === MILKDROP ? shown : null;
   const packScene = milkdrop ? null : shown;
+  const drawnPack = settings.visualizer ? pack : null;
+  const adjustable = drawnPack ? adjustablePackSettings(drawnPack) : [];
+  const values = drawnPack
+    ? packSettingsOfStyle(drawnPack, style, settings.packSettings[drawnPack.id])
+    : {};
   return {
     lyrics_overlay: settings.lyricsOverlay,
     visualizer_style: style,
     ...(packName ? { visualizer_style_name: packName } : {}),
-    ...(packScene?.canNext ? { pack_scene: packScene.name } : {}),
+    ...(packScene && (packScene.canNext || packScene.canHide !== null)
+      ? {
+          pack_scene: packScene.name,
+          pack_scene_can_next: packScene.canNext,
+          pack_scene_can_hide: packScene.canHide === true,
+        }
+      : {}),
+    // A pack that ships keeps its keys bare, beside Milkdrop's: only an
+    // uploaded pack's are its own to count.
+    ...(drawnPack && !isShippedPack(drawnPack.id)
+      ? { pack_scenes_hidden: hiddenScenesOfPack(drawnPack.id, settings.hiddenScenes).length }
+      : {}),
+    ...(drawnPack && adjustable.length > 0
+      ? {
+          pack_settings: {
+            pack: drawnPack.id,
+            revision: drawnPack.revision,
+            values: Object.fromEntries(
+              adjustable.map((setting) => [setting.key, values[setting.key]]),
+            ),
+          },
+        }
+      : {}),
     visualizer: settings.visualizer,
     ...(milkdrop
       ? { milkdrop_scene: milkdrop.name, milkdrop_can_hide: milkdrop.canHide === true }
@@ -113,6 +154,18 @@ function visualizerReport(): {
 
 /** The pack of Milkdrop's two styles, whose scenes remotes have commands of their own for. */
 const MILKDROP = "milkdrop";
+
+/**
+ * The uploaded pack the ambient view draws with, by the style chosen; null
+ * with the visualizer off, and for a pack that ships, whose hidden scenes
+ * are kept bare (Milkdrop's have commands of their own).
+ */
+function drawnUploadedPackId(): string | null {
+  const settings = musicTvSettings();
+  if (!settings.visualizer || !canVisualizeAudio()) return null;
+  const id = packOfStyle(drawnVisualizerStyle(settings.visualizerStyle, visualizerStyles()))?.id;
+  return id && !isShippedPack(id) ? id : null;
+}
 
 /** The remote's "next visualizer style": the visualizer on, and when it was on, its next style. */
 function nextVisualizerStyle(): void {
@@ -142,7 +195,8 @@ export function useMusicScreen(name: string): { ready: boolean } {
   const profileId = profile?.id ?? null;
   const autoplay = useMusicAutoplay(profileId);
   const ready = useKeyWasPressed();
-  const { visualizer, visualizerStyle, lyricsOverlay, hiddenScenes } = useMusicTvSettings();
+  const { visualizer, visualizerStyle, lyricsOverlay, hiddenScenes, packSettings } =
+    useMusicTvSettings();
   const packScene = useVisualizerPackScene();
   const styles = useVisualizerStyles();
   const reducedMotion = usePrefersReducedMotion();
@@ -228,6 +282,7 @@ export function useMusicScreen(name: string): { ready: boolean } {
     lyricsOverlay,
     name,
     packScene,
+    packSettings,
     playing,
     queue,
     ready,
@@ -362,6 +417,32 @@ export function useMusicScreen(name: string): { ready: boolean } {
           return;
         case "pack_scene_next":
           visualizerPackSceneCommand("next");
+          return;
+        case "pack_scene_hide":
+          // The pack's own rule holds: a scene it does not let be hidden stays.
+          visualizerPackSceneCommand("hide");
+          return;
+        case "pack_scene_unhide_all": {
+          const drawn = drawnUploadedPackId();
+          if (drawn !== null) {
+            setMusicTvSettings({
+              hiddenScenes: withoutPackScenes(drawn, musicTvSettings().hiddenScenes),
+            });
+          }
+          return;
+        }
+        case "pack_setting": {
+          // Checked against the pack's manifest here, as the screen's own controls are.
+          const pack = typeof command.pack === "string" ? visualizerPackById(command.pack) : null;
+          if (pack && typeof command.key === "string") {
+            setMusicTvPackSetting(pack, command.key, command.value);
+          }
+          return;
+        }
+        case "pack_settings_reset":
+          if (typeof command.pack === "string" && visualizerPackById(command.pack)) {
+            resetMusicTvPackSettings(command.pack);
+          }
           return;
         case "milkdrop_unhide_all":
           setMusicTvSettings({

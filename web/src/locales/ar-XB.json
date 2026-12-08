@@ -141501,6 +141501,18 @@
       "value": "\u200F\u202ETV mode\u202C"
     }
   ],
+  "web.music.tv.packSettings": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EVisualizer settings\u202C"
+    }
+  ],
+  "web.music.tv.packSettingsReset": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EDefaults\u202C"
+    }
+  ],
   "web.music.tv.pressAKey": [
     {
       "type": 0,

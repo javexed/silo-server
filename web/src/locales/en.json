@@ -134757,6 +134757,18 @@
       "value": "TV mode"
     }
   ],
+  "web.music.tv.packSettings": [
+    {
+      "type": 0,
+      "value": "Visualizer settings"
+    }
+  ],
+  "web.music.tv.packSettingsReset": [
+    {
+      "type": 0,
+      "value": "Defaults"
+    }
+  ],
   "web.music.tv.pressAKey": [
     {
       "type": 0,

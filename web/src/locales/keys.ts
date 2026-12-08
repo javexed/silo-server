@@ -13963,6 +13963,8 @@ export type MessageKey =
   | "web.music.tv.lyricsOverlay"
   | "web.music.tv.nextScene"
   | "web.music.tv.open"
+  | "web.music.tv.packSettings"
+  | "web.music.tv.packSettingsReset"
   | "web.music.tv.pressAKey"
   | "web.music.tv.seek"
   | "web.music.tv.showHiddenScenes"

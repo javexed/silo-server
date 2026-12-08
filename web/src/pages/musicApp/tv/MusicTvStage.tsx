@@ -43,6 +43,7 @@ import { formatTime } from "@/player/utils/formatTime";
 import { canChooseGraphics, forgetGraphicsRecord, measureGraphicsTier } from "./graphicsTier";
 import TvLyricLines from "./TvLyricLines";
 import { TvPackSceneButtons, TvPackSceneName } from "./TvPackScenes";
+import { TvPackSettings } from "./TvPackSettings";
 import { TvArt, TvTrackRow } from "./TvParts";
 import { useTvSlot } from "./tvSlots";
 import TvVisualizer from "./TvVisualizer";
@@ -572,7 +573,13 @@ function TvAmbient({ track, playback, queue, lyrics, audioRef }: MusicPlayerView
         </span>
       </div>
       {drawn && <TvPackSceneName />}
-      {measured && canChooseGraphics() && <TvGraphicsChoice />}
+      {/* The corner over the rows: the drawn pack's settings, and the graphics. */}
+      {measured && (
+        <div className="tv-ambient-corner">
+          <TvPackSettings style={style} />
+          {canChooseGraphics() && <TvGraphicsChoice />}
+        </div>
+      )}
       <div className="tv-ambient-controls">
         {drawn && <TvPackSceneButtons />}
         {/* First of the row, which is held at its end: a longer or shorter

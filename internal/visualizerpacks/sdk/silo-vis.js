@@ -182,8 +182,9 @@
      * Calls `listener` on "init", "track", "lyrics", "size", "quality",
      * "settings", "scene", "tier", "hidden" and "view". One added after its
      * message came is called with what there is at once (for "init",
-     * "track", "lyrics" and "size"), so the order of a pack's code does not
-     * matter.
+     * "track", "lyrics", "size", and "settings" once init has come), so the
+     * order of a pack's code does not matter. "settings" comes whenever the
+     * viewer changes a setting, with all of the values.
      */
     on: function (name, listener) {
       (listeners[name] = listeners[name] || []).push(listener);
@@ -192,6 +193,7 @@
         : name === "track" ? state.track
         : name === "lyrics" ? state.lyrics
         : name === "size" ? state.size
+        : name === "settings" && state.init ? state.settings
         : null;
       if (had) listener(had);
     },

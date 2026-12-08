@@ -59,7 +59,7 @@ A zip with `manifest.json` at its top and the files of a web page:
 | `frame_rate` | 60 or 30. |
 | `quality_levels` | 1 to 4: how many levels of quality the pack can draw at, best first. |
 | `audio.stereo` | Asks for each channel's fine spectrum in every frame. |
-| `settings` | Up to 16 values with defaults (`number`, `boolean`, `select`). A pack is handed the defaults, or the values of the television's style it draws; there is no place to change them yet. |
+| `settings` | Up to 16 values with defaults (`number`, `boolean`, `select`), which a viewer sets on each screen ([Settings](#settings)). |
 
 Unknown fields are refused.
 
@@ -246,7 +246,7 @@ Television to pack:
 | `frame` | every frame while music plays and the page shows, 60 or 30 a second | `frame`, `time`, `dt`, `position`, `playing`, `spectrum` (`Uint8Array`, 512), `db` (`Float32Array`, 512, unsmoothed), `waveform` (`Float32Array`, 1024), `left`, `right` (`Float32Array`, 2048 each, or null), `leftWave`, `rightWave` (`Float32Array`, 1024 each, or null), `bass`, `mid`, `high` (0 to 1), `beat` |
 | `size` | the view changed size | as in `init` |
 | `quality` | the watch stepped the pack down | `level` |
-| `settings` | the style changed to another of the same pack | `values` |
+| `settings` | a setting was changed on the screen or from a remote, or the style changed to another of the same pack | `values` (every key, as in `init`) |
 | `tier` | the screen's graphics tier changed | `tier` |
 | `hidden` | the pack's hidden scenes changed | `keys` |
 | `view` | the sung line was set over the view or taken off | `lyrics` |
@@ -274,6 +274,7 @@ one an older pack ignores:
 | `scene.key`, `scene.canHide`, `scene.announce` | A scene that can be hidden on the screen, and whether its name is shown when it changes. |
 | `scene {action: "hide"}` | The viewer hid the scene; the television has kept its key and sent `hidden` first. |
 | helper: `onFrame` returning `false`, option `cost` | A frame in which nothing was drawn posts nothing; a WebGPU pack that cannot wait for its card in the frame reports its own recent cost. |
+| message `settings` when a viewer changes one; helper: an `on("settings")` added after `init` is called at once | Settings set by hand ([Settings](#settings)). |
 
 Additions that an older side can ignore (a new field, a new message type)
 stay within `silo-vis/1`. Anything else is `silo-vis/2`, and a manifest
@@ -323,8 +324,12 @@ hands it the style chosen, or under reduced motion Pulse and glow with
   the scenes asked for). Remotes keep their Milkdrop commands
   (`milkdrop_next`, `milkdrop_hide`, `milkdrop_unhide_all`) and report
   fields (`milkdrop_scene`, `milkdrop_can_hide`, `milkdrop_hidden`) for the
-  Milkdrop pack; another pack's scene is `pack_scene`, with the command
-  `pack_scene_next`.
+  Milkdrop pack; another pack's scene is `pack_scene` (with
+  `pack_scene_can_next`, `pack_scene_can_hide`, and the drawn uploaded
+  pack's `pack_scenes_hidden`), with the commands `pack_scene_next`,
+  `pack_scene_hide` and `pack_scene_unhide_all`, so a phone hides any
+  pack's scenes as the television's buttons do, under the same keys.
+- **Settings.** See [Settings](#settings) below.
 - **Lyrics.** The words of the lyric video and of the overlay are the app's
   (`TvLyricLines`), over whatever pack draws: they are set in the app's
   fonts, Noto for scripts beyond Latin among them, which are far over a
@@ -332,6 +337,56 @@ hands it the style chosen, or under reduced motion Pulse and glow with
   are timed by the player's clock, not a pack's frames. The pack is told
   only that they are there (`view.lyrics`).
 - **The collage** of covers is drawn under a pack unless it `covers_view`.
+
+### Settings
+
+A pack's settings are set **on each screen**, kept in the browser with the
+television's other settings (`packSettings` of `silo-music-tv-settings`,
+`tvSettings.ts`: by pack id, then by setting key). That is where everything
+else about how a television draws is kept (its style, hidden scenes,
+graphics): a television is a place, not a profile, and two screens of one
+profile may well want Bars drawn differently. Nothing is stored on the
+server, so there is no table, route or migration; settings kept before
+there were these read as none.
+
+- **Checked against the manifest where they are used**
+  (`keptPackSettings`, `packSettingValue`, `visualizerPacks.ts`): a number
+  is brought within `min` and `max` and onto its `step`s counted from `min`,
+  a boolean must be one, a select one of its options' values; anything else
+  is passed over and the default stands. What is kept is not rewritten when
+  a pack changes, so a new version of a pack takes the values of the keys
+  it still has, of the same type (a number within its new bounds), and its
+  defaults for the rest. Setting a value (`setMusicTvPackSetting`) refuses
+  one the manifest does not allow and lets go of values of keys the pack no
+  longer has. A kept record with no shape (not an object, an id or key of
+  another shape, a value that is no boolean, number or short text) is
+  dropped when read; 96 packs and 16 keys a pack at most.
+- **Not the viewer's** where a style of the app's own sets them: Milkdrop's
+  `set` is its two styles and Aurora's `held` the lyric video, so neither
+  is offered (`adjustablePackSettings`), and a style's values stand over
+  kept ones.
+- **Delivered** in `init`, and live in `settings` whenever the values the
+  pack draws with change (a setting here or from a remote, another style of
+  the same pack), with every key; the same values are not sent twice. A
+  pack replaced while it shows is loaded anew and gets its values in `init`.
+- **On the television**, the ambient view has a round Visualizer settings
+  button in the corner over its rows, beside Graphics, while the drawn pack
+  has settings a viewer may change. It opens a column under it: a boolean
+  is a button pressed or not, a select a button that goes through its
+  options, a number a slider that Left and Right step (by `step`, or a
+  twentieth of the range). Labels are the pack's, as written. Defaults
+  takes them all back, shown while any is set.
+- **On a phone** that controls the screen, the screen reports
+  `pack_settings` (`pack`, `revision`, and the values of the settings a
+  viewer may change); the phone reads what the settings are from the list
+  of packs (`useListedVisualizerPack`), asked again when the screen names a
+  revision it does not have, and shows Visualizer settings with a switch, a
+  list or a slider each. It sends `pack_setting` (`pack`, `key`, `value`;
+  a slider at most every 150 ms while it moves) and `pack_settings_reset`;
+  the screen checks them as its own controls are checked.
+
+Bars declares two settings since: `bars` (16 to 96 in eights, 48) and
+`cover_colors` (false), whose defaults draw it as before.
 
 ### When a pack does not keep up, or fails
 
@@ -461,9 +516,7 @@ bytes (`sdk/testdata/*.frame.html`).
 
 ## Not in version 1
 
-- Changing a pack's settings by hand (the manifest declares them; defaults,
-  or a style's values, are sent).
 - Packs for anything but the television's ambient view.
 - A pack catalogue, signatures, or automatic updates.
-- A remote command to hide an uploaded pack's scene (the television's
-  button does).
+- Settings kept for a profile or set by an administrator for every screen:
+  they are a screen's, as its style is.
