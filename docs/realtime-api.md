@@ -209,7 +209,7 @@ is `null`: a client that connects sends `discover`, and screens answer
 mode `sendMusicRemoteMessage` refuses a caller that is not an administrator
 (403 `permission_denied`) and the capability is false for it: demo visitors
 share one account and profile. Sends spend the `music_remote` rate limit, per
-client IP (240 a minute, bursts of 60); beyond it the answer is `429
+client IP (1200 a minute, bursts of 200); beyond it the answer is `429
 rate_limited` with `Retry-After`.
 
 ### Playback stop events

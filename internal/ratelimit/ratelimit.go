@@ -152,7 +152,8 @@ func DefaultConfig() Config {
 			// Music remote messages: a screen reports what it plays every ten
 			// seconds and on each change, and a phone sends a command a tap;
 			// every message is fanned out to all of the profile's clients.
-			MusicRemoteBucket: {RequestsPerMinute: 240, Burst: 60},
+			// Sized for a household of screens and phones behind one address.
+			MusicRemoteBucket: {RequestsPerMinute: 1200, Burst: 200},
 			// Music radio: a player asks for more as its queue runs low, and
 			// a listener starts a radio a tap; each is a ranked read of the
 			// libraries.

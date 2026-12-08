@@ -52,6 +52,18 @@ func TestLoadConfigFallsBackFromRatesOutsideLimiterBounds(t *testing.T) {
 	}
 }
 
+// The music remote's budget is shared by every screen and phone of a
+// household behind one address.
+func TestDefaultConfigMusicRemoteBucket(t *testing.T) {
+	ep, ok := DefaultConfig().AuthEndpoints[MusicRemoteBucket]
+	if !ok {
+		t.Fatal("music_remote is missing from AuthEndpoints")
+	}
+	if ep.RequestsPerMinute != 1200 || ep.Burst != 200 {
+		t.Fatalf("music_remote = %g/min burst %d, want 1200/min burst 200", ep.RequestsPerMinute, ep.Burst)
+	}
+}
+
 // The middleware skips an auth bucket it does not find, so a missing entry
 // would silently remove the limit on direct-connection signaling.
 func TestDefaultConfigHasDirectSignalingBucket(t *testing.T) {
