@@ -10,7 +10,9 @@ plays on when a queue ends. Commands assume the repository root is the cwd.
 keeps no radio and no session: each call names its seeds, what the client has
 queued (`exclude_track_ids`), the last tracks of the queue (`after_track_ids`)
 and the tracks the listener skipped early (`skipped_track_ids`), and gets the
-next tracks back in the shape `listMusicTracks` answers. A client that wants a
+next tracks back in the shape `listMusicTracks` answers. Calls spend the
+`music_radio` rate limit, per client IP (60 a minute, bursts of 20), and get
+`429` with `Retry-After` beyond it. A client that wants a
 radio that never ends calls again as its queue runs low. Repeating a call
 answers another selection: every score has a random part.
 

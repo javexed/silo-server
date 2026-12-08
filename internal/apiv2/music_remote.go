@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/Silo-Server/silo-server/internal/api/handlers"
+	"github.com/Silo-Server/silo-server/internal/ratelimit"
 )
 
 // The music remote: a profile's music clients telling each other what plays.
@@ -46,7 +47,9 @@ func registerMusicRemote(reg *Registry) {
 	Register(reg, Operation{Operation: send, Class: ClassProfileScoped, ServiceBacked: true, RetrySafety: RetrySafetyNonRetryable, MaxBodyBytes: musicRemoteMaxBody,
 		// Demo visitors share one account: a relay between them would let one
 		// see what another plays and play on another's screen.
-		DemoRestricted: true},
+		DemoRestricted: true,
+		// Each message is fanned out to every client of the profile.
+		RateLimitBucket: ratelimit.MusicRemoteBucket},
 		reg.sendMusicRemoteMessage)
 }
 

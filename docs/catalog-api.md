@@ -820,8 +820,10 @@ a cursor. The body names one seed in `seed` (`track_ids`, `album_id`,
 queued), `after_track_ids` (the queue's last tracks, oldest first),
 `skipped_track_ids` (tracks skipped within their first half minute in this
 session) and `limit` (default 25, at most 100). No seed or more than one kind
-is a `422`. The call stores nothing; a client extends a radio by calling again
-with its queue excluded. A seed the viewer may not see answers an empty list.
+is a `422`. Calls spend the `music_radio` rate limit, per client IP (60 a
+minute, bursts of 20); beyond it the answer is `429 rate_limited`. The call
+stores nothing; a client extends a radio by calling again with its queue
+excluded. A seed the viewer may not see answers an empty list.
 Seed tracks and the tracks of a seed album are never answered; an artist's
 radio and a genre's play their own tracks among the rest. The acting
 profile's plays and likes weigh in; an API key with scopes reads them only

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/Silo-Server/silo-server/internal/imagesize"
+	"github.com/Silo-Server/silo-server/internal/ratelimit"
 
 	catalogpkg "github.com/Silo-Server/silo-server/internal/catalog"
 )
@@ -72,6 +73,8 @@ func registerMusicRadio(reg *Registry) {
 	radio.DefaultStatus = http.StatusOK
 	operation := viewerOperation(radio)
 	operation.RetrySafety = RetrySafetyNaturalIdempotent
+	// Each answer is a ranked read of the libraries.
+	operation.RateLimitBucket = ratelimit.MusicRadioBucket
 	Register(reg, operation, reg.queryMusicRadio)
 	Register(reg, viewerOperation(humaOp(http.MethodGet, Prefix+"/catalog/music-genres", opListMusicGenres, "catalog",
 		"List the genres of the tracks of music libraries, the one with the most tracks first: what a genre radio can start from.")),

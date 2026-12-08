@@ -10,6 +10,10 @@ const (
 	ItemPosterBucket = "item_poster"
 	// MusicVisualizerPackFrameBucket budgets the public visualizer pack documents.
 	MusicVisualizerPackFrameBucket = "music_visualizer_pack_frame"
+	// MusicRemoteBucket budgets the messages relayed between a profile's music clients.
+	MusicRemoteBucket = "music_remote"
+	// MusicRadioBucket budgets music radio selections, each a ranked read of the libraries.
+	MusicRadioBucket = "music_radio"
 
 	MaxBurst = 1<<31 - 1
 
@@ -145,6 +149,14 @@ func DefaultConfig() Config {
 			// client's files are, and up to 24 MB each. A screen asks for one
 			// as its style changes, and again only when the pack changed.
 			MusicVisualizerPackFrameBucket: {RequestsPerMinute: 120, Burst: 60},
+			// Music remote messages: a screen reports what it plays every ten
+			// seconds and on each change, and a phone sends a command a tap;
+			// every message is fanned out to all of the profile's clients.
+			MusicRemoteBucket: {RequestsPerMinute: 240, Burst: 60},
+			// Music radio: a player asks for more as its queue runs low, and
+			// a listener starts a radio a tap; each is a ranked read of the
+			// libraries.
+			MusicRadioBucket: {RequestsPerMinute: 60, Burst: 20},
 		},
 		// Sized from production traffic: the busiest first-party sessions
 		// stayed under 20,000 in an hour and rarely above 10,000, while a

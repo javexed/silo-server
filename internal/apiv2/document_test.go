@@ -113,6 +113,35 @@ func TestRateLimitBucketsHaveBudgets(t *testing.T) {
 	}
 }
 
+// TestMusicOperationsSpendTheirOwnBudgets: the music remote relay, the radio
+// and the visualizer pack documents each spend a per-address budget of
+// their own rather than the generic one.
+func TestMusicOperationsSpendTheirOwnBudgets(t *testing.T) {
+	api := huma.NewAPI(humaConfig(), noopAdapter{})
+	registerAll(&Registry{api: api})
+	want := map[string]string{
+		opSendMusicRemoteMessage:      ratelimit.MusicRemoteBucket,
+		opQueryMusicRadio:             ratelimit.MusicRadioBucket,
+		"getMusicVisualizerPackFrame": ratelimit.MusicVisualizerPackFrameBucket,
+	}
+	found := map[string]string{}
+	for _, item := range api.OpenAPI().Paths {
+		for _, op := range []*huma.Operation{item.Get, item.Post} {
+			if op == nil {
+				continue
+			}
+			if _, ok := want[op.OperationID]; ok {
+				found[op.OperationID], _ = op.Metadata[metaRateLimitBucket].(string)
+			}
+		}
+	}
+	for id, bucket := range want {
+		if found[id] != bucket {
+			t.Errorf("%s spends the bucket %q, want %q", id, found[id], bucket)
+		}
+	}
+}
+
 // The generator has no runtime dependencies. Cache immutable JSON while each
 // consumer receives its own bytes and decoded schema objects.
 var generatedOpenAPI = sync.OnceValues(func() (string, error) {
