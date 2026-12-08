@@ -160,7 +160,7 @@ func registerMusicTracks(reg *Registry, cursors *Cursors) {
 		return Operation{Operation: op, Class: ClassProfileScoped, ServiceBacked: true, DemoRestricted: true, RetrySafety: safety}
 	}
 	Register(reg, write(http.MethodPost, "/collections/{id}/tracks", "addCollectionTracks",
-		"Append tracks, or an album's tracks, to the creator's playlist. A track already on it keeps its place, so repeating the call adds nothing.", RetrySafetyNaturalIdempotent),
+		"Append tracks, or an album's tracks, to the creator's playlist. A track already on it keeps its place, so repeating the call adds nothing. A playlist holds at most 10,000 tracks; an add past that adds none.", RetrySafetyNaturalIdempotent),
 		reg.addCollectionTracks)
 	remove := write(http.MethodDelete, "/collections/{id}/tracks/{track_id}", "removeCollectionTrack",
 		"Take a track off the creator's playlist. An absent track succeeds and changes nothing.", RetrySafetyNaturalIdempotent)

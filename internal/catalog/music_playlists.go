@@ -27,6 +27,14 @@ import (
 // by native = false; this file reads and writes native rows only.
 const PlaylistCollectionType = "playlist"
 
+// MaxPlaylistTracks is the most tracks a playlist holds. A playlist is read
+// whole into a queue and kept in a browser, and an add appends without a
+// bound of its own: albums can be added one after another.
+const MaxPlaylistTracks = 10_000
+
+// ErrPlaylistFull is an add that would take a playlist past MaxPlaylistTracks.
+var ErrPlaylistFull = errors.New("the playlist is full")
+
 // PlaylistTrackRef names a track to add to a playlist and the album it is on.
 type PlaylistTrackRef struct {
 	TrackID string
@@ -60,7 +68,9 @@ func touchPlaylist(ctx context.Context, tx pgx.Tx, userID int, collectionID stri
 
 // AddPlaylistTracks appends tracks to the end of a playlist in the order
 // given and answers how many it added. A track already on the playlist keeps
-// its place and is not added again, so repeating a call adds nothing.
+// its place and is not added again, so repeating a call adds nothing. An add
+// that would take the playlist past MaxPlaylistTracks adds nothing and is
+// ErrPlaylistFull.
 func AddPlaylistTracks(ctx context.Context, pool *pgxpool.Pool, userID int, collectionID string, tracks []PlaylistTrackRef) (int, error) {
 	if len(tracks) == 0 {
 		return 0, nil
@@ -103,6 +113,17 @@ func AddPlaylistTracks(ctx context.Context, pool *pgxpool.Pool, userID int, coll
 		return 0, fmt.Errorf("adding playlist tracks: %w", err)
 	}
 	if tag.RowsAffected() > 0 {
+		// Counted under the playlist's lock, after the add, which is rolled
+		// back past the limit.
+		var held int
+		if err := tx.QueryRow(ctx, `
+			SELECT count(*) FROM user_personal_collection_items
+			WHERE user_id = $1 AND collection_id = $2 AND sub_item_id <> ''`, userID, collectionID).Scan(&held); err != nil {
+			return 0, fmt.Errorf("counting playlist tracks: %w", err)
+		}
+		if held > MaxPlaylistTracks {
+			return 0, ErrPlaylistFull
+		}
 		if err := touchPlaylist(ctx, tx, userID, collectionID); err != nil {
 			return 0, err
 		}

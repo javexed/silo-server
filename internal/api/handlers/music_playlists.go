@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"maps"
 	"net/http"
@@ -194,6 +195,9 @@ func playlistReadError(ctx context.Context, id string, err error) error {
 func playlistWriteError(ctx context.Context, id string, err error) error {
 	if errors.Is(err, userstore.ErrCollectionNotFound) {
 		return apiError(http.StatusNotFound, "not_found", "Collection not found")
+	}
+	if errors.Is(err, catalog.ErrPlaylistFull) {
+		return fieldError("track_ids", fmt.Sprintf("A playlist holds at most %d tracks", catalog.MaxPlaylistTracks))
 	}
 	if errors.Is(err, context.Canceled) {
 		return err

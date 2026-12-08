@@ -9657,7 +9657,7 @@ export interface paths {
     /** Page a playlist's tracks in playlist order; tracks the viewer may not see are omitted. */
     get: operations["listCollectionTracks"];
     put?: never;
-    /** Append tracks, or an album's tracks, to the creator's playlist. A track already on it keeps its place, so repeating the call adds nothing. */
+    /** Append tracks, or an album's tracks, to the creator's playlist. A track already on it keeps its place, so repeating the call adds nothing. A playlist holds at most 10,000 tracks; an add past that adds none. */
     post: operations["addCollectionTracks"];
     delete?: never;
     options?: never;

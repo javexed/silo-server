@@ -247,6 +247,29 @@ func TestPlaylistTracksDB(t *testing.T) {
 			t.Fatalf("add to %s: got %v, want ErrCollectionNotFound", other, err)
 		}
 	}
+
+	// A full playlist takes no more tracks, and the add that would take it
+	// past the limit leaves nothing behind; a track already on it still adds
+	// nothing without an error.
+	count := func() int {
+		t.Helper()
+		var held int
+		if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM user_personal_collection_items WHERE user_id = $1 AND collection_id = $2 AND sub_item_id <> ''`, userID, prefix+playlist).Scan(&held); err != nil {
+			t.Fatal(err)
+		}
+		return held
+	}
+	batchEquivExec(t, pool, `
+		INSERT INTO user_personal_collection_items (user_id, collection_id, media_item_id, sub_item_id, position, added_at)
+		SELECT $1, $2, $3, $4 || n, 1000 + n, now() FROM generate_series(1, $5::int) AS n`,
+		userID, prefix+playlist, id("rain"), prefix+"filler-", MaxPlaylistTracks-count())
+	if _, err := AddPlaylistTracks(ctx, pool, userID, prefix+playlist, []PlaylistTrackRef{ref("rain", "time"), ref("lilith", "rainy")}); !errors.Is(err, ErrPlaylistFull) {
+		t.Fatalf("add to a full playlist: got %v, want ErrPlaylistFull", err)
+	}
+	if held := count(); held != MaxPlaylistTracks {
+		t.Fatalf("tracks after a refused add: %d, want %d", held, MaxPlaylistTracks)
+	}
+	add(0, ref("lilith", "rainy"))
 }
 
 // TestMusicMissingTracksDB checks that a track whose files are all missing,

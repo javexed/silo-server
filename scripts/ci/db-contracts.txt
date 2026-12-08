@@ -179,7 +179,8 @@
 ./internal/catalog TestMusicTracksDB
 
 # A playlist's track appends, reorders and removals, which leave whole-title
-# members, manual collections and Audiobookshelf playlists alone.
+# members, manual collections and Audiobookshelf playlists alone, and an add
+# past the most tracks a playlist holds, which adds none.
 ./internal/catalog TestPlaylistTracksDB
 
 # A music track without a present file is in no album count, album track

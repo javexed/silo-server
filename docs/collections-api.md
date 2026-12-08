@@ -154,7 +154,8 @@ playlist has no collage; it shows a poster only when one is uploaded.
 - `addCollectionTracks` (`POST /collections/{id}/tracks`) appends `track_ids` in the order given,
   then the tracks of `album_id` in disc and track order, and answers how many it `added`. A
   track already on the playlist keeps its place and is not added twice, so a repeated call adds
-  nothing. A track or album the profile may not see is a `422 validation_failed`.
+  nothing. A track or album the profile may not see is a `422 validation_failed`, and so is an
+  add that would take the playlist past 10,000 tracks (at `body.track_ids`), which adds none.
 - `removeCollectionTrack` (`DELETE /collections/{id}/tracks/{track_id}`) takes a track off; an
   absent track succeeds.
 - `reorderCollectionTracks` (`PUT /collections/{id}/tracks/order`) puts the tracks named in
