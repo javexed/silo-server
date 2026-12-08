@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -594,7 +595,7 @@ func TestMusicScanDropsRemovedTracksFromTheirAlbum(t *testing.T) {
 	var paths []string
 	for i, title := range []string{"One", "Two", "Three", "Four"} {
 		paths = append(paths, addMusicTrack(t, f, fmt.Sprintf("%s/%02d %s.mp3", folder, i+1, title), map[string]string{
-			"album": "Live", "artist": "Artist", "title": title, "track": fmt.Sprint(i + 1)}))
+			"album": "Live", "artist": "Artist", "title": title, "track": strconv.Itoa(i + 1)}))
 	}
 	requireCounts(t, "first scan", f.scanFolder(t), 4, 0, 0, 0)
 	album := f.fileRow(t, paths[0]).contentID
@@ -661,7 +662,7 @@ func TestMusicScanDropsAlbumOfRemovedFolder(t *testing.T) {
 	var gone []string
 	for i, title := range []string{"One", "Two"} {
 		gone = append(gone, addMusicTrack(t, f, fmt.Sprintf("Artist/Gone/%02d %s.mp3", i+1, title), map[string]string{
-			"album": "Gone", "artist": "Artist", "title": title, "track": fmt.Sprint(i + 1)}))
+			"album": "Gone", "artist": "Artist", "title": title, "track": strconv.Itoa(i + 1)}))
 	}
 	requireCounts(t, "first scan", f.scanFolder(t), 3, 0, 0, 0)
 	keptAlbum, goneAlbum := f.fileRow(t, kept).contentID, f.fileRow(t, gone[0]).contentID
@@ -735,7 +736,9 @@ func TestMusicScanKeepsFilelessTrackAnotherScanIsWriting(t *testing.T) {
 		if waiting {
 			break
 		}
-		time.Sleep(20 * time.Millisecond)
+		// Nothing tells a test that another session began to wait on a lock:
+		// pg_stat_activity is polled until it shows.
+		time.Sleep(20 * time.Millisecond) //nolint:forbidigo // polls pg_stat_activity for the reader's lock wait
 	}
 	if err := writer.Commit(ctx); err != nil {
 		t.Fatalf("commit writer: %v", err)

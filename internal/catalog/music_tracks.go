@@ -227,6 +227,29 @@ func musicTrackSourceSQL(q MusicTracksQuery, filter AccessFilter, bind func(any)
 	return source, true
 }
 
+// musicTrackFilterConditions are the conditions of a query's library,
+// artist, loose and track id filters.
+func musicTrackFilterConditions(q MusicTracksQuery, bind func(any) int) []string {
+	var conditions []string
+	if q.LibraryID > 0 {
+		conditions = append(conditions, fmt.Sprintf(
+			"EXISTS (SELECT 1 FROM media_item_libraries mil_in WHERE mil_in.content_id = mi.content_id AND mil_in.media_folder_id = $%d)",
+			bind(q.LibraryID)))
+	}
+	if q.ArtistID > 0 {
+		conditions = append(conditions, fmt.Sprintf(
+			"EXISTS (SELECT 1 FROM item_people ip_by WHERE ip_by.content_id = mi.content_id AND ip_by.kind = $2 AND ip_by.person_id = $%d)",
+			bind(q.ArtistID)))
+	}
+	if q.Loose {
+		conditions = append(conditions, "NOT "+notLooseTracksSQL("mi"))
+	}
+	if q.TrackIDs != nil {
+		conditions = append(conditions, fmt.Sprintf("e.content_id = ANY($%d::text[])", bind(q.TrackIDs)))
+	}
+	return conditions
+}
+
 // buildMusicTracksSQL returns the page query, its arguments and the page
 // size. ok is false when nothing can match: the viewer may see no library, or
 // a search has no words.
@@ -246,22 +269,7 @@ func buildMusicTracksSQL(q MusicTracksQuery, filter AccessFilter) (query string,
 	if !appendLibraryAudiobookAccessConditions("mi", 0, filter, &conditions, &args, &argIdx) {
 		return "", nil, limit, false
 	}
-	if q.LibraryID > 0 {
-		conditions = append(conditions, fmt.Sprintf(
-			"EXISTS (SELECT 1 FROM media_item_libraries mil_in WHERE mil_in.content_id = mi.content_id AND mil_in.media_folder_id = $%d)",
-			bind(q.LibraryID)))
-	}
-	if q.ArtistID > 0 {
-		conditions = append(conditions, fmt.Sprintf(
-			"EXISTS (SELECT 1 FROM item_people ip_by WHERE ip_by.content_id = mi.content_id AND ip_by.kind = $2 AND ip_by.person_id = $%d)",
-			bind(q.ArtistID)))
-	}
-	if q.Loose {
-		conditions = append(conditions, "NOT "+notLooseTracksSQL("mi"))
-	}
-	if q.TrackIDs != nil {
-		conditions = append(conditions, fmt.Sprintf("e.content_id = ANY($%d::text[])", bind(q.TrackIDs)))
-	}
+	conditions = append(conditions, musicTrackFilterConditions(q, bind)...)
 
 	source, ok := musicTrackSourceSQL(q, filter, bind)
 	if !ok {

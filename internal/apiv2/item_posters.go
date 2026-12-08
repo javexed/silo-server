@@ -268,11 +268,7 @@ func registerItemPosters(reg *Registry) {
 		"304": {Description: "Cached poster not modified"},
 		"404": {Description: "Link invalid or expired, item gone, no poster, or the provider or store has no servable image"},
 		"416": {Description: "Requested range is outside the cached poster"},
-		"429": {
-			Description: "Poster request rate limit exceeded",
-			Headers:     map[string]*huma.Header{"Retry-After": {Description: "Seconds to wait before retrying.", Schema: &huma.Schema{Type: huma.TypeInteger}}},
-			Content:     map[string]*huma.MediaType{problemContentType: {Schema: reg.api.OpenAPI().Components.Schemas.Schema(reflect.TypeFor[Problem](), true, "")}},
-		},
+		"429": rateLimitedResponse(reg, "Poster request rate limit exceeded"),
 		"503": {Description: "Poster fetches are busy or not configured; retry after Retry-After"},
 	}
 	RegisterRaw(reg, RawOperation{Operation: op, Protocol: artworkImageProtocol, Reason: "Poster bytes and redirects bypass JSON encoding."}, h)
@@ -487,4 +483,14 @@ func (h *itemPosterHandler) queueCache(ctx context.Context, contentID string) {
 func isHTTPURL(raw string) bool {
 	lower := strings.ToLower(raw)
 	return strings.HasPrefix(lower, "https://") || strings.HasPrefix(lower, "http://")
+}
+
+// rateLimitedResponse is the documented 429 of a raw operation that spends a
+// rate-limit bucket: the problem, and the Retry-After the limiter sets.
+func rateLimitedResponse(reg *Registry, description string) *huma.Response {
+	return &huma.Response{
+		Description: description,
+		Headers:     map[string]*huma.Header{"Retry-After": {Description: "Seconds to wait before retrying.", Schema: &huma.Schema{Type: huma.TypeInteger}}},
+		Content:     map[string]*huma.MediaType{problemContentType: {Schema: reg.api.OpenAPI().Components.Schemas.Schema(reflect.TypeFor[Problem](), true, "")}},
+	}
 }

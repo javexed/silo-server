@@ -5,7 +5,6 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"reflect"
 	"strconv"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -302,11 +301,7 @@ func registerMusicVisualizerPackFrame(reg *Registry) {
 			"200": {Description: "The pack's document (no body for HEAD)", Headers: headers, Content: content},
 			"304": {Description: "Document unchanged", Headers: headers},
 			"404": {Description: "Unknown, removed or disabled pack"},
-			"429": {
-				Description: "Visualizer pack request rate limit exceeded",
-				Headers:     map[string]*huma.Header{"Retry-After": {Description: "Seconds to wait before retrying.", Schema: &huma.Schema{Type: huma.TypeInteger}}},
-				Content:     map[string]*huma.MediaType{problemContentType: {Schema: reg.api.OpenAPI().Components.Schemas.Schema(reflect.TypeFor[Problem](), true, "")}},
-			},
+			"429": rateLimitedResponse(reg, "Visualizer pack request rate limit exceeded"),
 			"500": {Description: "The pack could not be read"},
 			"503": {Description: "Visualizer packs are not available on this server"},
 		}
