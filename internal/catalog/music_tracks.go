@@ -268,6 +268,11 @@ func buildMusicTracksSQL(q MusicTracksQuery, filter AccessFilter) (query string,
 		return "", nil, limit, false
 	}
 	conditions = append(conditions, source.conditions...)
+	// A favorite or a playlist keeps its tracks in place, a missing one
+	// without a file to play; the catalog's own listings leave it out.
+	if q.Source != MusicTracksFavorites && q.Source != MusicTracksPlaylist {
+		conditions = append(conditions, musicTrackListedSQL("e"))
+	}
 	playCount := "0"
 	if source.playCount != "" {
 		playCount = source.playCount

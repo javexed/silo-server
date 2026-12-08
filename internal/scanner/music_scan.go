@@ -136,11 +136,17 @@ func (s *Scanner) scanMusicPaths(ctx context.Context, folder *models.MediaFolder
 	}
 	// present counts each album folder's cataloged tracks that are not missing.
 	present := make(map[string]int)
+	var albumIDs []string
 	for _, row := range before {
 		if row.MissingSince == nil {
 			present[musicAlbumFolderOf(row.FilePath, folder.Paths)]++
 		}
+		if row.BaseType == musicBaseType && row.ContentID != "" {
+			albumIDs = append(albumIDs, row.ContentID)
+		}
 	}
+	slices.Sort(albumIDs)
+	albumIDs = slices.Compact(albumIDs)
 
 	walk, reconcileScopes, attempted, err := walkMusicScopes(ctx, folder, scopes)
 	if err != nil {
@@ -208,12 +214,18 @@ func (s *Scanner) scanMusicPaths(ctx context.Context, folder *models.MediaFolder
 		return fmt.Errorf("music scan failed for every attempted folder_id=%d: %w", folder.ID, walk.failures.join())
 	}
 
-	return s.finishMusicScan(ctx, folder, scopes, reconcileScopes, cataloged, seenPaths, failed, fullScan, result)
+	return s.finishMusicScan(ctx, folder, scopes, reconcileScopes, cataloged, albumIDs, seenPaths, failed, fullScan, result)
 }
 
 // finishMusicScan adds the scan's file counts to result and marks the
 // cataloged files under reconcileScopes that the scan did not list as missing.
-func (s *Scanner) finishMusicScan(ctx context.Context, folder *models.MediaFolder, scopes, reconcileScopes []string, cataloged map[string][]catalogedPodcastFile, seenPaths map[string]bool, failed []string, fullScan bool, result *ScanResult) error {
+// A missing track leaves its album's listing at once, with its library
+// membership, and keeps its rows for the grace period, so a file that comes
+// back takes up its track again. Once the trash is emptied of a track's last
+// file, the track row goes too, for the albums cataloged under scopes
+// (albumIDs): the folder of an album that kept other tracks is unchanged from
+// then on, so no later scan would write the album and drop the row.
+func (s *Scanner) finishMusicScan(ctx context.Context, folder *models.MediaFolder, scopes, reconcileScopes []string, cataloged map[string][]catalogedPodcastFile, albumIDs []string, seenPaths map[string]bool, failed []string, fullScan bool, result *ScanResult) error {
 	beforeFiles := make(map[string]catalogedPodcastFile)
 	for _, files := range cataloged {
 		for _, mf := range files {
@@ -230,8 +242,29 @@ func (s *Scanner) finishMusicScan(ctx context.Context, folder *models.MediaFolde
 	}
 	if err := s.reconcileTrackFilesMissing(ctx, folder, musicMediaKind, reconcileScopes, cataloged, seenPaths, fullScan, result, failed); err != nil {
 		slog.WarnContext(ctx, "music scan: missing-file reconcile failed", "component", "scanner", "folder_id", folder.ID, "error", err)
+		return nil
+	}
+	if err := s.deleteFilelessMusicTracks(ctx, albumIDs); err != nil {
+		slog.WarnContext(ctx, "music scan: removing tracks without a file failed", "component", "scanner", "folder_id", folder.ID, "error", err)
 	}
 	return nil
+}
+
+// deleteFilelessMusicTracks removes the track rows of albumIDs that no file
+// row points at any more; see deleteFilelessMusicTracksTx.
+func (s *Scanner) deleteFilelessMusicTracks(ctx context.Context, albumIDs []string) error {
+	if len(albumIDs) == 0 {
+		return nil
+	}
+	tx, err := s.fileRepo.Pool().Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin removing tracks without a file: %w", err)
+	}
+	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
+	if err := deleteFilelessMusicTracksTx(ctx, tx, albumIDs); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 // walkMusicScopes lists the album folders at and below scopes. It returns
@@ -727,12 +760,14 @@ func moveRetaggedMusicTracksTx(ctx context.Context, tx pgx.Tx, albumContentID st
 // row points at any more. A track is its files: a row is left without one
 // when a retagged track was written to another row because its own could not
 // move, when its file was retagged into another album, or by a scan from
-// before rows moved. A track whose file is missing keeps its file row, and so
-// its track row.
+// before rows moved, or when the trash is emptied of a missing track's file.
+// A track whose file is missing keeps its file row, and so its track row,
+// until then.
 //
-// It runs once every album of a folder is written. Run per album, it would
-// miss the row of a file that an album written later takes over, and the
-// next scan skips the unchanged folder.
+// It runs once every album of a folder is written, and at the end of a scan
+// for the albums it covers. Run per album, it would miss the row of a file
+// that an album written later takes over, and the next scan skips the
+// unchanged folder.
 func deleteFilelessMusicTracksTx(ctx context.Context, tx pgx.Tx, albumContentIDs []string) error {
 	rows, err := tx.Query(ctx, `
 		DELETE FROM episodes e

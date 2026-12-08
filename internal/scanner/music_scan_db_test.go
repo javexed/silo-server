@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/Silo-Server/silo-server/internal/catalog"
 )
 
 // addMusicTrack writes a track file whose content is the ffprobe output for
@@ -553,5 +555,128 @@ func TestMusicScanMarksTracksWithoutAnAlbumLoose(t *testing.T) {
 	}
 	if got := releaseType(tagged); got == "loose" {
 		t.Fatal("the track with an album tag is marked loose")
+	}
+}
+
+// musicAlbumListing returns how many tracks the albums listing counts for
+// albumID, how many of its tracks the album's track list holds, and how many
+// track rows it has. ok is false when the listing leaves the album out.
+func musicAlbumListing(t *testing.T, f *podcastSubtreeFixture, albumID string) (counted, listed, rows int, ok bool) {
+	t.Helper()
+	ctx := context.Background()
+	albums, err := catalog.ListMusicAlbums(ctx, f.pool, catalog.MusicAlbumsQuery{LibraryID: f.folder.ID}, catalog.AccessFilter{})
+	if err != nil {
+		t.Fatalf("list albums: %v", err)
+	}
+	for _, album := range albums.Albums {
+		if album.ID == albumID {
+			counted, ok = album.TrackCount, true
+		}
+	}
+	tracks, err := catalog.ListMusicTracks(ctx, f.pool, catalog.MusicTracksQuery{Source: catalog.MusicTracksAlbum, AlbumID: albumID}, catalog.AccessFilter{})
+	if err != nil {
+		t.Fatalf("list album tracks: %v", err)
+	}
+	if err := f.pool.QueryRow(ctx, `SELECT count(*) FROM episodes WHERE series_id = $1`, albumID).Scan(&rows); err != nil {
+		t.Fatalf("count track rows: %v", err)
+	}
+	return counted, len(tracks.Tracks), rows, ok
+}
+
+// Tracks removed from an album folder that keeps others leave the album's
+// count and track list on the next scan, as an episode whose file is missing
+// leaves its series, and every scan after it, although the folder is then
+// unchanged. Their rows stay through the grace period: a file that comes back
+// takes up its track again. Once the trash is emptied, the rows go too.
+func TestMusicScanDropsRemovedTracksFromTheirAlbum(t *testing.T) {
+	f := newTrackLibraryFixture(t, "music")
+	folder := "Artist/Live"
+	var paths []string
+	for i, title := range []string{"One", "Two", "Three", "Four"} {
+		paths = append(paths, addMusicTrack(t, f, fmt.Sprintf("%s/%02d %s.mp3", folder, i+1, title), map[string]string{
+			"album": "Live", "artist": "Artist", "title": title, "track": fmt.Sprint(i + 1)}))
+	}
+	requireCounts(t, "first scan", f.scanFolder(t), 4, 0, 0, 0)
+	album := f.fileRow(t, paths[0]).contentID
+	returning := f.fileRow(t, paths[2])
+	requireListing := func(step string, wantTracks, wantRows int) {
+		t.Helper()
+		counted, listed, rows, ok := musicAlbumListing(t, f, album)
+		if !ok || counted != wantTracks || listed != wantTracks || rows != wantRows {
+			t.Fatalf("%s: album listed=%v with track_count %d, %d tracks in its list and %d track rows; want %d, %d and %d",
+				step, ok, counted, listed, rows, wantTracks, wantTracks, wantRows)
+		}
+	}
+	requireListing("first scan", 4, 4)
+
+	removed := map[string][]byte{}
+	for _, path := range paths[2:] {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("read %s: %v", path, err)
+		}
+		removed[path] = data
+		if err := os.Remove(path); err != nil {
+			t.Fatalf("remove %s: %v", path, err)
+		}
+	}
+	requireCounts(t, "two tracks removed", f.scanFolder(t), 0, 0, 2, 2)
+	for _, path := range paths[2:] {
+		if !f.fileRow(t, path).missing {
+			t.Fatalf("removed track %s is not marked missing", path)
+		}
+	}
+	requireListing("two tracks removed", 2, 4)
+	requireCounts(t, "rescan of the unchanged folder", f.scanFolder(t), 0, 0, 2, 0)
+	requireListing("rescan of the unchanged folder", 2, 4)
+
+	// A removed track comes back: the same track, with its ID.
+	if err := os.WriteFile(paths[2], removed[paths[2]], 0o644); err != nil {
+		t.Fatalf("restore %s: %v", paths[2], err)
+	}
+	f.scanFolder(t)
+	if got := f.fileRow(t, paths[2]); got.missing || got.episodeID != returning.episodeID {
+		t.Fatalf("returned track: missing=%v track %q, want present as %q", got.missing, got.episodeID, returning.episodeID)
+	}
+	requireListing("a track came back", 3, 4)
+
+	// The trash is emptied of the file still missing, and its track goes
+	// with it; the album keeps the rest.
+	f.scanner.emptyTrashAfterScan = true
+	f.scanner.fileRemovalGrace = 0
+	f.scanFolder(t)
+	requireListing("trash emptied", 3, 3)
+	for _, path := range paths[:3] {
+		if got := f.fileRow(t, path); got.missing || got.contentID != album {
+			t.Fatalf("trash emptied: track %s is album %q missing=%v, want present in %q", path, got.contentID, got.missing, album)
+		}
+	}
+}
+
+// An album folder emptied of every track leaves the listing with its album,
+// while another album of the library stays as it was.
+func TestMusicScanDropsAlbumOfRemovedFolder(t *testing.T) {
+	f := newTrackLibraryFixture(t, "music")
+	kept := addMusicTrack(t, f, "Artist/Kept/01 One.mp3", map[string]string{"album": "Kept", "artist": "Artist", "title": "One", "track": "1"})
+	var gone []string
+	for i, title := range []string{"One", "Two"} {
+		gone = append(gone, addMusicTrack(t, f, fmt.Sprintf("Artist/Gone/%02d %s.mp3", i+1, title), map[string]string{
+			"album": "Gone", "artist": "Artist", "title": title, "track": fmt.Sprint(i + 1)}))
+	}
+	requireCounts(t, "first scan", f.scanFolder(t), 3, 0, 0, 0)
+	keptAlbum, goneAlbum := f.fileRow(t, kept).contentID, f.fileRow(t, gone[0]).contentID
+
+	if err := os.RemoveAll(filepath.Join(f.root, "Artist", "Gone")); err != nil {
+		t.Fatalf("remove album folder: %v", err)
+	}
+	requireCounts(t, "album folder removed", f.scanFolder(t), 0, 0, 1, 2)
+	if _, _, _, ok := musicAlbumListing(t, f, goneAlbum); ok {
+		t.Fatal("the album of a removed folder is still listed")
+	}
+	if counted, listed, _, ok := musicAlbumListing(t, f, keptAlbum); !ok || counted != 1 || listed != 1 {
+		t.Fatalf("the other album: listed=%v with track_count %d and %d tracks, want 1 and 1", ok, counted, listed)
+	}
+	if got := musicAlbumCount(t, f); got != 1 {
+		t.Fatalf("library holds %d albums, want 1", got)
 	}
 }

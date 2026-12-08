@@ -33,6 +33,7 @@ func seedMusicPlays(t *testing.T, f musicTracksFixture) (waits int64) {
 		t.Helper()
 		batchEquivExec(t, pool, `INSERT INTO episodes (content_id, series_id, season_number, episode_number, title, artist) VALUES ($1, $2, 1, $3, $4, $5)`,
 			f.id(name), f.id(album), number, title, artist)
+		batchEquivExec(t, pool, `INSERT INTO episode_libraries (episode_id, media_folder_id) VALUES ($1, $2)`, f.id(name), f.library)
 	}
 	addAlbum("soundtrack", "One From the Heart", 1982, "compilation", various)
 	addTrack("soundtrack", "broken", "Broken Bicycles", " tom waits ", 1)

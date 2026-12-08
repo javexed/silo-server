@@ -132,7 +132,7 @@ func ListMusicGenres(ctx context.Context, pool *pgxpool.Pool, libraryID, limit i
 	}
 	args := []any{MusicAlbumItemType}
 	argIdx := len(args) + 1
-	conditions := []string{musicAlbumTypeCondition}
+	conditions := []string{musicAlbumTypeCondition, musicTrackListedSQL("e")}
 	if !appendLibraryAudiobookAccessConditions("mi", 0, filter, &conditions, &args, &argIdx) {
 		return genres, nil
 	}

@@ -248,3 +248,69 @@ func TestPlaylistTracksDB(t *testing.T) {
 		}
 	}
 }
+
+// TestMusicMissingTracksDB checks that a track whose files are all missing,
+// and so has no library membership, leaves its album's track count, the
+// album's track list, a search, a genre count and an artist's appears-on
+// albums, while a profile's favorites keep it in place without a file.
+func TestMusicMissingTracksDB(t *testing.T) {
+	f := newMusicTracksFixture(t)
+	pool, userID, viewer, id := f.pool, f.userID, f.viewer, f.id
+	ctx := t.Context()
+	const profile = "p1"
+	// "Rain Dogs Encore" was on Rain Dogs; its file is missing, so the scan
+	// took it out of the library.
+	batchEquivExec(t, pool, `INSERT INTO episodes (content_id, series_id, season_number, episode_number, title, artist, genres) VALUES ($1, $2, 1, 12, 'Rain Dogs Encore', 'Paula Cole', '{Gone}')`,
+		id("encore"), id("rain"))
+	batchEquivExec(t, pool, `INSERT INTO media_files (content_id, episode_id, media_folder_id, file_path, duration, missing_since) VALUES ($1, $2, $3, $4, 200, now())`,
+		id("rain"), id("encore"), f.library, "/"+id("encore")+".flac")
+	batchEquivExec(t, pool, `INSERT INTO user_favorites (user_id, profile_id, media_item_id) VALUES ($1, $2, $3)`, userID, profile, id("encore"))
+
+	albums, err := ListMusicAlbums(ctx, pool, MusicAlbumsQuery{LibraryID: f.library}, viewer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	counts := map[string]int{}
+	for _, album := range albums.Albums {
+		counts[album.Title] = album.TrackCount
+	}
+	if counts["Rain Dogs"] != 3 {
+		t.Fatalf("album track counts: got %v, want Rain Dogs with its 3 listed tracks", counts)
+	}
+
+	got, _ := f.titles(t, MusicTracksQuery{Source: MusicTracksAlbum, AlbumID: id("rain")}, viewer)
+	expectTitles(t, "album tracks", got, []string{"Clap Hands", "Rain Dogs", "Time"})
+	got, _ = f.titles(t, MusicTracksQuery{Search: "encore"}, viewer)
+	expectTitles(t, "search for the missing track", got, nil)
+	got, _ = f.titles(t, MusicTracksQuery{TrackIDs: []string{id("encore")}}, viewer)
+	expectTitles(t, "the missing track by ID", got, nil)
+	got, result := f.titles(t, MusicTracksQuery{Source: MusicTracksFavorites}, viewer)
+	expectTitles(t, "favorites", got, []string{"Rain Dogs Encore"})
+	if result.Tracks[0].FileID != 0 {
+		t.Fatalf("a favorite track without a present file has file %d, want 0", result.Tracks[0].FileID)
+	}
+
+	genres, err := ListMusicGenres(ctx, pool, f.library, 0, viewer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, genre := range genres {
+		if genre.Genre == "Gone" {
+			t.Fatalf("genres count the missing track's genre: %v", genres)
+		}
+	}
+
+	// Paula Cole's track on Rain Dogs is missing, so only Lilith Fair has her.
+	cole := time.Now().UnixNano()
+	batchEquivExec(t, pool, `INSERT INTO people (id, name) VALUES ($1, 'Paula Cole')`, cole)
+	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `DELETE FROM people WHERE id = $1`, cole) })
+	albums, err = ListMusicAlbums(ctx, pool, MusicAlbumsQuery{ArtistID: cole}, viewer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var appears []string
+	for _, album := range albums.Albums {
+		appears = append(appears, album.Title)
+	}
+	expectTitles(t, "albums Paula Cole appears on", appears, []string{"Lilith Fair"})
+}

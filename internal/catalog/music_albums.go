@@ -167,6 +167,15 @@ const musicAlbumTypeCondition = "mi.type = $1"
 // not read.
 const sqlFalse = "false"
 
+// musicTrackListedSQL holds for a track e that a library lists: a file of it
+// is present there, as its library membership records. A track whose files
+// are all missing is not counted or listed, as an episode without one is not
+// browsed (EpisodeRepository.BrowseEpisodes), while the scanner keeps its
+// rows through the grace period in case the file comes back.
+func musicTrackListedSQL(e string) string {
+	return "EXISTS (SELECT 1 FROM episode_libraries el_listed WHERE el_listed.episode_id = " + e + ".content_id)"
+}
+
 // musicAlbumTitleKeySQL is the folded title albums sort by.
 const musicAlbumTitleKeySQL = `LOWER(COALESCE(NULLIF(BTRIM(mi.sort_title), ''), NULLIF(BTRIM(mi.title), ''), ''))`
 
@@ -186,8 +195,9 @@ func musicAppearsOnSQL(artistArg int) string {
 	return fmt.Sprintf(`(NOT %[2]s AND EXISTS (
 		SELECT 1 FROM episodes ae
 		JOIN people ap ON ap.id = $%[1]d
-		WHERE ae.series_id = mi.content_id AND LOWER(BTRIM(ae.artist)) = LOWER(BTRIM(ap.name))))`,
-		artistArg, musicCreditedToSQL(artistArg))
+		WHERE ae.series_id = mi.content_id AND LOWER(BTRIM(ae.artist)) = LOWER(BTRIM(ap.name))
+		  AND %[3]s))`,
+		artistArg, musicCreditedToSQL(artistArg), musicTrackListedSQL("ae"))
 }
 
 // musicAlbumSortSQL is the rank and key a listing sorts by ahead of the album
@@ -244,7 +254,9 @@ const musicAlbumsSQL = `
 				LIMIT 1
 			) album_artist ON true
 			CROSS JOIN LATERAL (
-				SELECT COUNT(*)::int AS track_count FROM episodes te WHERE te.series_id = mi.content_id
+				SELECT COUNT(*)::int AS track_count FROM episodes te
+				WHERE te.series_id = mi.content_id
+				  AND EXISTS (SELECT 1 FROM episode_libraries el_listed WHERE el_listed.episode_id = te.content_id)
 			) tracks
 			%s
 			WHERE %s

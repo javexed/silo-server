@@ -406,8 +406,8 @@ type musicRadioReader struct {
 	q      MusicRadioQuery
 	filter AccessFilter
 
-	// access are the conditions over media_items mi that every read shares,
-	// and accessArgs their arguments, bound from $1.
+	// access are the conditions over media_items mi and episodes e that
+	// every read shares, and accessArgs their arguments, bound from $1.
 	access     []string
 	accessArgs []any
 }
@@ -433,7 +433,8 @@ const radioTrackFrom = `FROM episodes e
 func (r *musicRadioReader) prepare() bool {
 	r.accessArgs = []any{MusicAlbumItemType, int(models.PersonKindAlbumArtist)}
 	argIdx := len(r.accessArgs) + 1
-	r.access = []string{musicAlbumTypeCondition}
+	// A radio plays the tracks a library lists.
+	r.access = []string{musicAlbumTypeCondition, musicTrackListedSQL("e")}
 	if !appendLibraryAudiobookAccessConditions("mi", 0, r.filter, &r.access, &r.accessArgs, &argIdx) {
 		return false
 	}
