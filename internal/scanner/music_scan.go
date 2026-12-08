@@ -768,12 +768,36 @@ func moveRetaggedMusicTracksTx(ctx context.Context, tx pgx.Tx, albumContentID st
 // for the albums it covers. Run per album, it would miss the row of a file
 // that an album written later takes over, and the next scan skips the
 // unchanged folder.
+//
+// Another scan may be giving a file to a track row meanwhile: the episode
+// upsert locks the row before the file is written, and a delete that read the
+// row as fileless before that file committed would unlink it (the file's
+// episode_id is set null). So the rows found fileless are locked first,
+// skipping any another transaction holds, and the delete checks each again
+// on a snapshot taken after the lock, as deleteStaleEpisodeMemberships
+// rechecks a membership. A skipped row is left for a later scan.
 func deleteFilelessMusicTracksTx(ctx context.Context, tx pgx.Tx, albumContentIDs []string) error {
 	rows, err := tx.Query(ctx, `
-		DELETE FROM episodes e
+		SELECT e.content_id FROM episodes e
 		WHERE e.series_id = ANY($1)
 		  AND NOT EXISTS (SELECT 1 FROM media_files f WHERE f.episode_id = e.content_id)
-		RETURNING e.series_id`, albumContentIDs)
+		ORDER BY e.content_id
+		FOR UPDATE OF e SKIP LOCKED`, albumContentIDs)
+	if err != nil {
+		return fmt.Errorf("lock tracks without a file: %w", err)
+	}
+	locked, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return fmt.Errorf("lock tracks without a file: %w", err)
+	}
+	if len(locked) == 0 {
+		return nil
+	}
+	rows, err = tx.Query(ctx, `
+		DELETE FROM episodes e
+		WHERE e.content_id = ANY($1)
+		  AND NOT EXISTS (SELECT 1 FROM media_files f WHERE f.episode_id = e.content_id)
+		RETURNING e.series_id`, locked)
 	if err != nil {
 		return fmt.Errorf("delete tracks without a file: %w", err)
 	}

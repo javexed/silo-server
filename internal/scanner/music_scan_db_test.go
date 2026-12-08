@@ -680,3 +680,73 @@ func TestMusicScanDropsAlbumOfRemovedFolder(t *testing.T) {
 		t.Fatalf("library holds %d albums, want 1", got)
 	}
 }
+
+// A track row that another scan is giving a file again is not removed as one
+// without a file: that scan holds the row from its upsert until it commits,
+// and the removal leaves the row to it rather than unlinking the file it
+// writes.
+func TestMusicScanKeepsFilelessTrackAnotherScanIsWriting(t *testing.T) {
+	f := newTrackLibraryFixture(t, "music")
+	ctx := context.Background()
+	addMusicTrack(t, f, "Artist/Album/01 One.mp3", map[string]string{"album": "Album", "artist": "Artist", "title": "One", "track": "1"})
+	two := addMusicTrack(t, f, "Artist/Album/02 Two.mp3", map[string]string{"album": "Album", "artist": "Artist", "title": "Two", "track": "2"})
+	f.scanFolder(t)
+	row := f.fileRow(t, two)
+	// The trash was emptied of the track's file.
+	if _, err := f.pool.Exec(ctx, `DELETE FROM media_files WHERE media_folder_id = $1 AND file_path = $2`, f.folder.ID, two); err != nil {
+		t.Fatalf("delete file row: %v", err)
+	}
+
+	// Another scan finds the file again: it locks the track row, as the
+	// episode upsert does, and links a file row to it.
+	writer, err := f.pool.Begin(ctx)
+	if err != nil {
+		t.Fatalf("begin writer: %v", err)
+	}
+	defer func() { _ = writer.Rollback(ctx) }()
+	if _, err := writer.Exec(ctx, `SELECT 1 FROM episodes WHERE content_id = $1 FOR NO KEY UPDATE`, row.episodeID); err != nil {
+		t.Fatalf("lock track row: %v", err)
+	}
+	if _, err := writer.Exec(ctx, `
+		INSERT INTO media_files (content_id, episode_id, media_folder_id, file_path, base_type)
+		VALUES ($1, $2, $3, $4, 'music')`, row.contentID, row.episodeID, f.folder.ID, two); err != nil {
+		t.Fatalf("link file row: %v", err)
+	}
+
+	done := make(chan error, 1)
+	go func() { done <- f.scanner.deleteFilelessMusicTracks(ctx, []string{row.contentID}) }()
+	// Let the removal run until it returns or waits on the writer's lock.
+	deadline := time.Now().Add(5 * time.Second)
+	var finished bool
+	var removeErr error
+	for !finished && time.Now().Before(deadline) {
+		select {
+		case removeErr = <-done:
+			finished = true
+			continue
+		default:
+		}
+		var waiting bool
+		if err := f.pool.QueryRow(ctx, `
+			SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+			WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%FROM episodes e%')`).Scan(&waiting); err != nil {
+			t.Fatalf("read waiting queries: %v", err)
+		}
+		if waiting {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if err := writer.Commit(ctx); err != nil {
+		t.Fatalf("commit writer: %v", err)
+	}
+	if !finished {
+		removeErr = <-done
+	}
+	if removeErr != nil {
+		t.Fatalf("remove tracks without a file: %v", removeErr)
+	}
+	if got := f.fileRow(t, two); got.episodeID != row.episodeID {
+		t.Fatalf("the file another scan wrote is linked to track %q, want %q", got.episodeID, row.episodeID)
+	}
+}

@@ -181,6 +181,10 @@
 # members, manual collections and Audiobookshelf playlists alone.
 ./internal/catalog TestPlaylistTracksDB
 
+# A music track without a present file is in no album count, album track
+# list, search, genre count or appears-on listing, and stays a favorite.
+./internal/catalog TestMusicMissingTracksDB
+
 # A delegated curator's provider-ID edit can't name a title in another library,
 # which a later refresh would merge the item onto, and the curator's refresh job
 # re-anchors only inside their libraries.
@@ -439,6 +443,14 @@
 # library's type cannot be changed to or from music.
 ./internal/scanner TestMusicScanLeavesItemsOfOtherTypesAlone
 ./internal/api/handlers TestLibraryTypeChangeToOrFromMusicIsRefusedDB
+
+# Tracks removed from an album folder that keeps others leave the album's
+# count and track list, keep their rows through the grace period, come back
+# with their IDs, and go once the trash is emptied; an emptied folder's album
+# leaves the listing; a track row another scan is giving a file is kept.
+./internal/scanner TestMusicScanDropsRemovedTracksFromTheirAlbum
+./internal/scanner TestMusicScanDropsAlbumOfRemovedFolder
+./internal/scanner TestMusicScanKeepsFilelessTrackAnotherScanIsWriting
 
 # A complete metadata refresh of a podcast show or episode keeps the show and
 # episode content IDs.
