@@ -102,6 +102,7 @@ that breaks one is refused or does not run.
 |---|---|
 | Zip | 8 MiB at most |
 | Unpacked | 16 MiB at most, all files together |
+| Document | 24 MiB at most, as served: other files than scripts and stylesheets are carried as base64, or as JSON text with each `<`, `>` and `&` as six bytes |
 | Files | 200 at most |
 | Path | 120 bytes at most; relative, forward slashes, no `..`, no `:`, no `\`, no leading `/` |
 | Hidden files | refused: no segment may start with `.` (so no `.DS_Store`, no `.git`) |

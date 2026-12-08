@@ -5,11 +5,13 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"reflect"
 	"strconv"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
 
+	"github.com/Silo-Server/silo-server/internal/ratelimit"
 	"github.com/Silo-Server/silo-server/internal/visualizerpacks"
 )
 
@@ -300,12 +302,19 @@ func registerMusicVisualizerPackFrame(reg *Registry) {
 			"200": {Description: "The pack's document (no body for HEAD)", Headers: headers, Content: content},
 			"304": {Description: "Document unchanged", Headers: headers},
 			"404": {Description: "Unknown, removed or disabled pack"},
+			"429": {
+				Description: "Visualizer pack request rate limit exceeded",
+				Headers:     map[string]*huma.Header{"Retry-After": {Description: "Seconds to wait before retrying.", Schema: &huma.Schema{Type: huma.TypeInteger}}},
+				Content:     map[string]*huma.MediaType{problemContentType: {Schema: reg.api.OpenAPI().Components.Schemas.Schema(reflect.TypeFor[Problem](), true, "")}},
+			},
 			"500": {Description: "The pack could not be read"},
 			"503": {Description: "Visualizer packs are not available on this server"},
 		}
 		// Public: a frame's request carries no bearer token. A pack is code
-		// for a browser to run, as the web client's own files are.
-		RegisterRaw(reg, RawOperation{Operation: Operation{Operation: raw, Class: ClassPublic, ServiceBacked: true}, Protocol: "visualizer-pack-frame", Reason: "An HTML document with its own security headers and HEAD/conditional HTTP semantics bypasses JSON encoding."}, http.HandlerFunc(reg.serveMusicVisualizerPackFrame))
+		// for a browser to run, as the web client's own files are. Its own
+		// per-address budget bounds what an unsigned caller can make the
+		// server build and send.
+		RegisterRaw(reg, RawOperation{Operation: Operation{Operation: raw, Class: ClassPublic, ServiceBacked: true, RateLimitBucket: ratelimit.MusicVisualizerPackFrameBucket}, Protocol: "visualizer-pack-frame", Reason: "An HTML document with its own security headers and HEAD/conditional HTTP semantics bypasses JSON encoding."}, http.HandlerFunc(reg.serveMusicVisualizerPackFrame))
 	}
 }
 

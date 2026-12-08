@@ -86,6 +86,13 @@ type documentFile struct {
 // FilesElementID is the id of the element that carries a pack's files.
 const FilesElementID = "silo-vis-files"
 
+// MaxDocumentBytes is the largest document a pack may build to. A pack's
+// files unpack to at most MaxUnpackedBytes, and carried in the data element
+// they grow: base64 by a third, and text by up to six times, since every <,
+// > and & is written as six bytes. A pack whose document would be larger is
+// refused when it is uploaded, and never built again past it.
+const MaxDocumentBytes = 24 << 20
+
 func quoted(match []string) string {
 	if match[1] != "" {
 		return match[1]
@@ -183,6 +190,7 @@ func (p *Pack) Document() ([]byte, error) {
 	if head == nil {
 		return nil, invalid(p.Manifest.Entry, "has no <head> element")
 	}
+
 	var out bytes.Buffer
 	out.Grow(len(html) + len(data) + 80)
 	out.WriteString(html[:head[1]])
@@ -190,5 +198,8 @@ func (p *Pack) Document() ([]byte, error) {
 	out.Write(data)
 	out.WriteString("</script>")
 	out.WriteString(html[head[1]:])
+	if out.Len() > MaxDocumentBytes {
+		return nil, invalid("archive", "builds to a document of %d bytes, more than %d: a file's text is carried with each <, > and & as six bytes", out.Len(), MaxDocumentBytes)
+	}
 	return out.Bytes(), nil
 }

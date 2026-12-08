@@ -186,6 +186,10 @@
 # list, search, genre count or appears-on listing, and stays a favorite.
 ./internal/catalog TestMusicMissingTracksDB
 
+# Uploaded visualizer packs: uploads of one pack that race leave only the zip
+# its row names, and requests for a document not built yet share one build.
+./internal/visualizerpacks TestLibraryConcurrentUploadsAndFramesDB
+
 # A delegated curator's provider-ID edit can't name a title in another library,
 # which a later refresh would merge the item onto, and the curator's refresh job
 # re-anchors only inside their libraries.

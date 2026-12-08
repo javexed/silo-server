@@ -254,6 +254,49 @@ func TestDocumentKeepsFilesInTheirElements(t *testing.T) {
 	}
 }
 
+// A file's text is carried with each <, > and & as six bytes, so a pack of
+// a few megabytes can build to a document far larger than its files: it is
+// refused when it is read, which is when it is uploaded.
+func TestReadArchiveRefusesADocumentTooLarge(t *testing.T) {
+	angles := strings.Repeat("<", MaxDocumentBytes/6+1)
+	_, err := ReadArchive(zipOf(t, append(validFiles(), [2]string{"notes.txt", angles})...))
+	if invalid, ok := AsInvalid(err); !ok || invalid.Field != "archive" || !strings.Contains(invalid.Detail, "document") {
+		t.Fatalf("err = %v, want the pack refused for the size of its document", err)
+	}
+	if _, err := ReadArchive(zipOf(t, append(validFiles(), [2]string{"notes.txt", angles[:len(angles)/2]})...)); err != nil {
+		t.Fatalf("a pack whose document fits: %v", err)
+	}
+}
+
+// Built documents are kept up to a budget of bytes, and the one used longest
+// ago goes first.
+func TestDocumentCacheKeepsTheRecentlyUsedWithinItsBudget(t *testing.T) {
+	doc := func(n int) Built { return Built{Document: make([]byte, n)} }
+	cache := documentCache{budget: 100}
+	cache.put("a", doc(40))
+	cache.put("b", doc(40))
+	if _, ok := cache.get("a"); !ok {
+		t.Fatal("a was not kept")
+	}
+	cache.put("c", doc(40)) // b was used longest ago
+	if _, ok := cache.get("b"); ok {
+		t.Fatal("b was kept past the budget")
+	}
+	for _, sum := range []string{"a", "c"} {
+		if _, ok := cache.get(sum); !ok {
+			t.Fatalf("%s was dropped", sum)
+		}
+	}
+	cache.put("huge", doc(101))
+	if _, ok := cache.get("huge"); ok || cache.bytes != 80 {
+		t.Fatalf("a document over the budget was kept, or cost the others: %d bytes kept", cache.bytes)
+	}
+	cache.forget("a")
+	if _, ok := cache.get("a"); ok || cache.bytes != 40 {
+		t.Fatalf("forget left %d bytes", cache.bytes)
+	}
+}
+
 func TestDocumentNeedsAHead(t *testing.T) {
 	_, err := ReadArchive(zipOf(t, [2]string{"manifest.json", testManifest}, [2]string{"index.html", `<body><script src="main.js"></script></body>`}, [2]string{"main.js", ""}))
 	if invalid, ok := AsInvalid(err); !ok || invalid.Field != "index.html" {

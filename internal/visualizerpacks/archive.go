@@ -84,6 +84,10 @@ type File struct {
 type Pack struct {
 	Manifest Manifest
 	Files    []File
+
+	// document is the document newPack built to check the pack, kept for
+	// build so that it is not built twice.
+	document []byte
 }
 
 // file returns the pack's file at name.
@@ -217,8 +221,10 @@ func newPack(manifest Manifest, files map[string][]byte) (*Pack, error) {
 	if _, ok := pack.file(manifest.Entry); !ok {
 		return nil, invalid("manifest.entry", "names %s, which is not in the pack", manifest.Entry)
 	}
-	if _, err := pack.Document(); err != nil {
+	document, err := pack.Document()
+	if err != nil {
 		return nil, err
 	}
+	pack.document = document
 	return pack, nil
 }

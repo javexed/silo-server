@@ -11,6 +11,8 @@ import (
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/Silo-Server/silo-server/internal/ratelimit"
 )
 
 // TestProfileHeaderRequiredMatchesGateChain: the documented X-Profile-Id
@@ -87,6 +89,27 @@ func TestBucketLimitedPublicOperationsDocument429(t *testing.T) {
 	}
 	if limited == 0 {
 		t.Fatal("no public operation runs a bucket limiter")
+	}
+}
+
+// TestRateLimitBucketsHaveBudgets: the limiter lets through every request of
+// a bucket it has no budget for, so a bucket an operation names without one
+// in the default configuration would leave the operation unlimited.
+func TestRateLimitBucketsHaveBudgets(t *testing.T) {
+	api := huma.NewAPI(humaConfig(), noopAdapter{})
+	registerAll(&Registry{api: api})
+	budgets := ratelimit.DefaultConfig().AuthEndpoints
+	for path, item := range api.OpenAPI().Paths {
+		for _, op := range []*huma.Operation{item.Get, item.Head, item.Post, item.Put, item.Patch, item.Delete} {
+			if op == nil {
+				continue
+			}
+			if bucket, _ := op.Metadata[metaRateLimitBucket].(string); bucket != "" {
+				if _, ok := budgets[bucket]; !ok {
+					t.Errorf("%s %s names the rate-limit bucket %q, which has no default budget", op.Method, path, bucket)
+				}
+			}
+		}
 	}
 }
 

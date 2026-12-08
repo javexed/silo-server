@@ -8,6 +8,8 @@ import (
 const (
 	// ItemPosterBucket budgets signed poster reads separately from ordinary API traffic.
 	ItemPosterBucket = "item_poster"
+	// MusicVisualizerPackFrameBucket budgets the public visualizer pack documents.
+	MusicVisualizerPackFrameBucket = "music_visualizer_pack_frame"
 
 	MaxBurst = 1<<31 - 1
 
@@ -139,6 +141,10 @@ func DefaultConfig() Config {
 			// is per client IP, so it fits a household of devices behind one
 			// NAT: each device registers every 30 s and holds a netmap poll.
 			"direct_signaling": {RequestsPerMinute: 240, Burst: 60},
+			// A television's visualizer pack documents: public, as the web
+			// client's files are, and up to 24 MB each. A screen asks for one
+			// as its style changes, and again only when the pack changed.
+			MusicVisualizerPackFrameBucket: {RequestsPerMinute: 120, Burst: 60},
 		},
 		// Sized from production traffic: the busiest first-party sessions
 		// stayed under 20,000 in an hour and rarely above 10,000, while a

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"strconv"
 	"sync"
 	"testing"
 
@@ -18,6 +19,7 @@ import (
 type memoryStore struct {
 	mu      sync.Mutex
 	objects map[string][]byte
+	gets    int
 }
 
 func (s *memoryStore) Put(_ context.Context, key string, data []byte) error {
@@ -33,6 +35,7 @@ func (s *memoryStore) Put(_ context.Context, key string, data []byte) error {
 func (s *memoryStore) Get(_ context.Context, key string) (io.ReadCloser, blobstore.ObjectInfo, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.gets++
 	data, ok := s.objects[key]
 	if !ok {
 		return nil, blobstore.ObjectInfo{}, blobstore.ErrNotFound
@@ -177,6 +180,59 @@ func TestLibraryReplaceAndDeleteDB(t *testing.T) {
 	}
 	if err := lib.Delete(ctx, "rays"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("second delete: %v, want ErrNotFound", err)
+	}
+}
+
+// Uploads of one pack that race each delete the zip they replaced, so the
+// store ends with the one zip the pack's row names; and the requests for a
+// document that is not built yet share one build.
+func TestLibraryConcurrentUploadsAndFramesDB(t *testing.T) {
+	store, lib := emptyLibrary(t)
+	ctx := t.Context()
+	if _, err := lib.Install(ctx, packZip(t, "rays", "1.0.0", "SiloVis.ready(); // first")); err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	errs := make(chan error, 8)
+	for i := range 8 {
+		wg.Go(func() {
+			_, err := lib.Install(ctx, packZip(t, "rays", "1.0."+strconv.Itoa(i+1), "SiloVis.ready(); // "+strconv.Itoa(i)))
+			errs <- err
+		})
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	var sum string
+	if err := lib.db.QueryRow(ctx, `SELECT sha256 FROM music_visualizer_packs WHERE id = 'rays'`).Scan(&sum); err != nil {
+		t.Fatal(err)
+	}
+	if len(store.objects) != 1 || store.objects[archiveKey(sum)] == nil {
+		t.Fatalf("stored keys after racing uploads = %d, want only the row's zip", len(store.objects))
+	}
+
+	fresh := NewLibrary(lib.db, store)
+	store.gets = 0
+	frames := make(chan error, 8)
+	for range 8 {
+		wg.Go(func() {
+			_, err := fresh.Frame(ctx, "rays")
+			frames <- err
+		})
+	}
+	wg.Wait()
+	close(frames)
+	for err := range frames {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if store.gets != 1 {
+		t.Fatalf("eight requests for one document read its zip %d times, want once", store.gets)
 	}
 }
 

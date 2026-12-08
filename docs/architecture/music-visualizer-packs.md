@@ -63,7 +63,10 @@ A zip with `manifest.json` at its top and the files of a web page:
 
 Unknown fields are refused.
 
-Limits: 8 MiB zipped, 16 MiB unpacked, 200 files, paths of 120 characters.
+Limits: 8 MiB zipped, 16 MiB unpacked, 200 files, paths of 120 characters,
+and a document of 24 MiB (`MaxDocumentBytes`). The document carries a file's
+text in a JSON string, where each `<`, `>` and `&` takes six bytes, so a pack
+within the other limits can still build to more; it is refused at upload.
 Files: `.html .js .css .json .txt .md .glsl .vert .frag .wgsl .milk .png .jpg
 .jpeg .webp .gif .woff2`, and `LICENSE`, `NOTICE`, `README`. Text files must
 be UTF-8. Refused: a path that leaves the pack (`..`, absolute, a backslash,
@@ -467,7 +470,7 @@ too; the pack then fails, and the next visit tries again.
 | Route | Who | |
 |---|---|---|
 | `GET /api/v2/catalog/music-visualizer-packs` | a profile | The packs a television may draw. |
-| `GET`, `HEAD …/music-visualizer-packs/{pack_id}/frame` | public | The pack's document; `ETag`, `no-cache`. |
+| `GET`, `HEAD …/music-visualizer-packs/{pack_id}/frame` | public | The pack's document; `ETag`, `no-cache`. Its own per-address budget (`music_visualizer_pack_frame`, 120 a minute, bursts of 60), `429` past it. |
 | `GET /api/v2/admin/music-visualizer-packs` | admin | Every pack, with `uploads_available` and `max_upload_bytes`. |
 | `POST /api/v2/admin/music-visualizer-packs` | admin | Upload (multipart, field `file`). `201`. Replaces the pack of the same id, which stays enabled or disabled as it was. |
 | `PATCH …/admin/music-visualizer-packs/{pack_id}` | admin | `{ "enabled": bool }`. |
@@ -483,8 +486,13 @@ store at `visualizer-packs/<sha256>.zip`
 ([blob-storage.md](blob-storage.md)); backups carry both
 ([backups.md](backups.md)). A restore keeps a pack turned off since the
 backup off, and brings one removed since back off (`stricterFlags`), as it
-does for plugins. Documents are built on first use and kept in
-memory. The packs that ship are embedded in the binary (`builtin/`) and have
+does for plugins. A document is built when the pack is uploaded, which
+checks it, and again on first use after a restart; the requests that miss
+while it is built wait for that one build. Built documents are kept in
+memory up to 128 MiB, the one used longest ago going first. An upload that
+replaces a pack locks its row and reads the zip it replaces in the same
+statement, so two uploads of one pack that race each delete the zip they
+replaced and leave only the one the row names. The packs that ship are embedded in the binary (`builtin/`) and have
 no row; they cannot be disabled or removed, and they are served by the same
 route, in the same sandbox, as any other.
 

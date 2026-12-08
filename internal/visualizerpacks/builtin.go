@@ -27,9 +27,12 @@ type Built struct {
 }
 
 func build(pack *Pack) (Built, error) {
-	document, err := pack.Document()
-	if err != nil {
-		return Built{}, err
+	document := pack.document
+	if document == nil {
+		var err error
+		if document, err = pack.Document(); err != nil {
+			return Built{}, err
+		}
 	}
 	sum := sha256.Sum256(document)
 	return Built{Manifest: pack.Manifest, Document: document, Digest: hex.EncodeToString(sum[:])}, nil

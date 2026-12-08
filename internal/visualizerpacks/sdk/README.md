@@ -87,6 +87,9 @@ storage, and that shapes what it can be made of:
 
 - At most 8 MiB zipped, 16 MiB unpacked, 200 files: `.html .js .css .json
   .txt .md .glsl .vert .frag .wgsl .milk .png .jpg .jpeg .webp .gif .woff2`.
+  The document the pack is served as may be 24 MiB at most; a file that is
+  neither a script nor a stylesheet is carried in it as base64, or as JSON
+  text in which each `<`, `>` and `&` takes six bytes.
 - Scripts are classic scripts named by the entry page with
   `<script src="file.js"></script>`; they are set into the document in that
   order. There are no ES module imports between a pack's files: bundle, or
