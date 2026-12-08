@@ -98,6 +98,19 @@ func TestWatchReadScopeGatesMusicPlays(t *testing.T) {
 	if code := get("sa_both", "/catalog/music-albums"); code != http.StatusOK || !catalog.lastAlbums.Plays {
 		t.Fatalf("with watch:read, albums by year: got %d with plays read = %v, want 200 with plays", code, catalog.lastAlbums.Plays)
 	}
+
+	// A radio is a catalog read that the profile's plays and likes weigh in;
+	// without watch:read it plays on without them.
+	radio := func(key string) int {
+		t.Helper()
+		return do(t, h, "POST", Prefix+"/catalog/music-radio", `{"seed":{"genre":"folk"}}`, with(bearer(key), "X-Profile-Id", "p-owner")).Code
+	}
+	if code := radio("sa_catalog"); code != http.StatusOK || !catalog.lastRadio.WithoutHistory {
+		t.Fatalf("catalog:read alone, a radio: got %d with history left out = %v, want 200 without history", code, catalog.lastRadio.WithoutHistory)
+	}
+	if code := radio("sa_both"); code != http.StatusOK || catalog.lastRadio.WithoutHistory {
+		t.Fatalf("with watch:read, a radio: got %d with history left out = %v, want 200 with history", code, catalog.lastRadio.WithoutHistory)
+	}
 }
 
 func (f *fakeCatalog) MusicRadio(_ context.Context, _ handlers.ItemViewer, q catalogpkg.MusicRadioQuery) (handlers.MusicTracksView, error) {

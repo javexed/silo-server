@@ -124,6 +124,12 @@ func TestMusicRadioDB(t *testing.T) {
 	if got := radio(seed); slices.Contains(got, "First We Take Manhattan") || !slices.Contains(got, "Everybody Knows") {
 		t.Fatalf("radio after plays: %v; want the track played a minute ago left out and yesterday's kept", got)
 	}
+	// A radio that may not read the profile's history knows no play of it.
+	unread := seed
+	unread.WithoutHistory = true
+	if got := radio(unread); !slices.Contains(got, "First We Take Manhattan") {
+		t.Fatalf("radio without history: %v; want the track played a minute ago, which it cannot know of", got)
+	}
 
 	// An early skip of the similar artist outweighs the likeness.
 	skippedRadio := seed

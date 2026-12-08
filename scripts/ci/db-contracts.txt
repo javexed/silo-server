@@ -156,7 +156,8 @@
 
 # A music radio leaves out the seed, the queue, tracks without a file, tracks
 # just played and a hidden library; similar artists lead when their data is
-# kept and genres when it is not; an early skip moves an artist down.
+# kept and genres when it is not; an early skip moves an artist down; a radio
+# without the profile's history knows none of its plays.
 ./internal/catalog TestMusicRadioDB
 
 # What a music radio is offered from: the artists like an artist, by the kept

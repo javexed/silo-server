@@ -823,7 +823,9 @@ session) and `limit` (default 25, at most 100). No seed or more than one kind
 is a `422`. The call stores nothing; a client extends a radio by calling again
 with its queue excluded. A seed the viewer may not see answers an empty list.
 Seed tracks and the tracks of a seed album are never answered; an artist's
-radio and a genre's play their own tracks among the rest.
+radio and a genre's play their own tracks among the rest. The acting
+profile's plays and likes weigh in; an API key with scopes reads them only
+with `watch:read`, and without it gets a radio that does not know them.
 How tracks are chosen is in the
 [music radio document](architecture/music-radio.md). `music_radio` on
 `getCatalogSearchCapabilities` reports the operation.

@@ -68,7 +68,7 @@ const (
 
 func registerMusicRadio(reg *Registry) {
 	radio := humaOp(http.MethodPost, Prefix+"/catalog/music-radio", opQueryMusicRadio, "catalog",
-		"Answer tracks of the music libraries to play after a seed track, album, artist or genre, best follow-up first. A read: nothing is stored, and repeating it answers another selection.")
+		"Answer tracks of the music libraries to play after a seed track, album, artist or genre, best follow-up first. A read: nothing is stored, and repeating it answers another selection. The acting profile's plays and likes weigh in, except for an API key whose scopes lack watch:read, which gets a radio that does not read them.")
 	radio.DefaultStatus = http.StatusOK
 	operation := viewerOperation(radio)
 	operation.RetrySafety = RetrySafetyNaturalIdempotent
@@ -116,6 +116,10 @@ func (reg *Registry) queryMusicRadio(ctx context.Context, in *MusicRadioInput) (
 		SkippedTrackIDs: stringsOfIDs(body.SkippedTrackIDs),
 		AfterTrackIDs:   stringsOfIDs(body.AfterTrackIDs),
 		Limit:           body.Limit,
+		// A profile's plays and likes are watch state: a key that may read
+		// the catalog but not them gets a radio that does not know them, as
+		// listMusicAlbums answers it albums without plays.
+		WithoutHistory: !favoriteTracksAllowed(ctx),
 	}
 	if query.Limit == 0 {
 		query.Limit = musicRadioDefaultLimit

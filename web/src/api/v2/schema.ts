@@ -9242,7 +9242,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Answer tracks of the music libraries to play after a seed track, album, artist or genre, best follow-up first. A read: nothing is stored, and repeating it answers another selection. */
+    /** Answer tracks of the music libraries to play after a seed track, album, artist or genre, best follow-up first. A read: nothing is stored, and repeating it answers another selection. The acting profile's plays and likes weigh in, except for an API key whose scopes lack watch:read, which gets a radio that does not read them. */
     post: operations["queryMusicRadio"];
     delete?: never;
     options?: never;

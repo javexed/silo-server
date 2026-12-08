@@ -103,6 +103,10 @@ type MusicRadioQuery struct {
 	// that the answer does not run on with their artist.
 	AfterTrackIDs []string
 	Limit         int
+	// WithoutHistory leaves the profile's plays and likes out: no track is
+	// scored by them or held back as just played. For a caller that may not
+	// read the profile's watch state (an API key without watch:read).
+	WithoutHistory bool
 }
 
 // radioTrack is what a radio knows of one track when it scores it.
@@ -446,6 +450,11 @@ func (r *musicRadioReader) prepare() bool {
 	return true
 }
 
+// readsHistory reports whether the radio reads the profile's plays and likes.
+func (r *musicRadioReader) readsHistory() bool {
+	return r.filter.UserID > 0 && r.filter.ProfileID != "" && !r.q.WithoutHistory
+}
+
 // binder returns the shared arguments and a function that binds one more.
 func (r *musicRadioReader) binder() (args *[]any, bind func(any) int) {
 	bound := slices.Clone(r.accessArgs)
@@ -544,7 +553,7 @@ func (r *musicRadioReader) similarArtists(ctx context.Context, seeds []radioTrac
 // likedArtists reads the artists of the profile's liked tracks.
 func (r *musicRadioReader) likedArtists(ctx context.Context) (map[string]bool, error) {
 	liked := map[string]bool{}
-	if r.filter.UserID <= 0 || r.filter.ProfileID == "" {
+	if !r.readsHistory() {
 		return liked, nil
 	}
 	args, bind := r.binder()
@@ -573,7 +582,7 @@ func (r *musicRadioReader) likedArtists(ctx context.Context) (map[string]bool, e
 // similar artists and co-plays first; without it they are any tracks.
 func (r *musicRadioReader) candidates(ctx context.Context, p radioProfile, seedIDs []string, alike bool) ([]radioTrack, error) {
 	args, bind := r.binder()
-	hasProfile := r.filter.UserID > 0 && r.filter.ProfileID != ""
+	hasProfile := r.readsHistory()
 	seedArg := bind(seedIDs)
 
 	fileConditions := append([]string{"mf.episode_id = e.content_id", playableFileExists}, mediaFileAccessConditions("mf", r.filter, bind)...)

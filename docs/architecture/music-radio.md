@@ -46,6 +46,11 @@ limits, so the artist a radio is named after is heard in it without filling
 it. Access is the viewer's: libraries, maturity limits and playback
 quality apply as in `listMusicTracks`. Loose tracks take part like any other.
 
+A profile's plays and likes are watch state. An API key whose scopes lack
+`watch:read` gets a radio without them (`WithoutHistory`): the parts from
+plays and likes score nothing, and no track is held back as just played, as
+`listMusicAlbums` answers such a key albums without play counts.
+
 When fewer tracks resemble the seeds than were asked for (untagged files in a
 library nobody has played yet), or they are by so few artists that one would
 get more than its share of the answer, the radio fills up from the whole
