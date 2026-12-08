@@ -1,6 +1,80 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { bandLevel, beatDetector, lowPower } from "./visualizerTap";
+import { bandLevel, beatDetector, lowPower, visualizerTapOf } from "./visualizerTap";
+import type { CapturingAudio } from "./visualizerSupport";
+
+describe("visualizerTapOf", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  // A captured stream as Chromium keeps it: a track skipped to is added
+  // beside the one before, which stays live and is silent from then on.
+  const fakeBrowser = () => {
+    const sources: { tracks: string[]; disconnected: boolean }[] = [];
+    class FakeMediaStream {
+      constructor(readonly tracks: { id: string; readyState: string }[]) {}
+      getAudioTracks() {
+        return this.tracks;
+      }
+    }
+    const node = () => ({ connect: vi.fn(), smoothingTimeConstant: 0, fftSize: 0 });
+    class FakeAudioContext {
+      createGain = node;
+      createAnalyser = node;
+      createMediaStreamSource(stream: FakeMediaStream) {
+        const source = {
+          tracks: stream.getAudioTracks().map((track) => track.id),
+          disconnected: false,
+        };
+        sources.push(source);
+        return { connect: vi.fn(), disconnect: () => (source.disconnected = true) };
+      }
+    }
+    vi.stubGlobal("MediaStream", FakeMediaStream);
+    vi.stubGlobal("AudioContext", FakeAudioContext);
+    const stream = Object.assign(new EventTarget(), {
+      tracks: [] as { id: string; readyState: string }[],
+      getAudioTracks() {
+        return this.tracks;
+      },
+    });
+    const add = (id: string) => {
+      const track = { id, readyState: "live" };
+      stream.tracks.push(track);
+      stream.dispatchEvent(Object.assign(new Event("addtrack"), { track }));
+    };
+    const removeAll = () => {
+      for (const track of stream.tracks.splice(0)) {
+        stream.dispatchEvent(Object.assign(new Event("removetrack"), { track }));
+      }
+    };
+    const audio = { captureStream: () => stream } as unknown as CapturingAudio;
+    return { sources, add, removeAll, audio };
+  };
+
+  it("listens to the newest track of the stream, not the one whose id sorts first", () => {
+    const { sources, add, removeAll, audio } = fakeBrowser();
+    expect(visualizerTapOf(audio)).not.toBeNull();
+    expect(sources).toHaveLength(0);
+    add("f1");
+    expect(sources.map((source) => source.tracks)).toEqual([["f1"]]);
+    // Skipped to the next track of the queue: "0a" sorts before "f1".
+    add("0a");
+    expect(sources.map((source) => source.tracks)).toEqual([["f1"], ["0a"]]);
+    expect(sources[0]!.disconnected).toBe(true);
+    // And back again: "zz" sorts after both.
+    add("zz");
+    expect(sources.at(-1)!.tracks).toEqual(["zz"]);
+    // A track that ended by itself takes all of them with it, then comes anew.
+    removeAll();
+    expect(sources.at(-1)!.disconnected).toBe(true);
+    add("01");
+    expect(sources.at(-1)!.tracks).toEqual(["01"]);
+    expect(sources.at(-1)!.disconnected).toBe(false);
+    expect(sources.filter((source) => !source.disconnected)).toHaveLength(1);
+  });
+});
 
 describe("beatDetector", () => {
   it("hears a kick that stands out of the low end, not the low end itself", () => {

@@ -23,8 +23,10 @@ export interface StereoTap {
 interface Tap extends VisualizerTap {
   stereo: StereoTap | null;
   stream: MediaStream;
+  /** The track the analysers hear. */
+  track: MediaStreamTrack | null;
   source: MediaStreamAudioSourceNode | null;
-  connect: () => void;
+  connect: (event?: Event) => void;
 }
 
 // One tap for an element, kept while the element lives: a browser allows a
@@ -53,14 +55,23 @@ export function visualizerTapOf(audio: CapturingAudio): VisualizerTap | null {
       beats,
       stereo: null,
       stream,
+      track: null,
       source: null,
-      connect: () => {
+      connect: (event) => {
         // The stream gets its audio track when the element has something to
-        // play, and a new one with each track of the queue.
+        // play, and a new one with each track of the queue. A track skipped
+        // to is added beside the one before, which stays live but silent; a
+        // source of the whole stream takes whichever track's id sorts first,
+        // so it is made of the newest track alone.
+        const live = stream.getAudioTracks().filter((one) => one.readyState === "live");
+        const added = (event as MediaStreamTrackEvent | undefined)?.track ?? null;
+        const track = live.find((one) => one === added) ?? live.at(-1) ?? null;
+        if (track === tap.track) return;
         tap.source?.disconnect();
         tap.source = null;
-        if (stream.getAudioTracks().length > 0) {
-          tap.source = context.createMediaStreamSource(stream);
+        tap.track = track;
+        if (track) {
+          tap.source = context.createMediaStreamSource(new MediaStream([track]));
           tap.source.connect(bus);
         }
       },

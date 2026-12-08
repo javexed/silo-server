@@ -105,7 +105,10 @@ graphics tier, and an administrator can upload more; those are the styles
 All of them listen through one tap in the app (`visualizerTap.ts`):
 `HTMLMediaElement.captureStream()` into a gain node that the analysers are
 fed from, and that is connected to nothing else. A pack is sent what they
-heard, never the sound. The audio element keeps playing through its own output, so a browser
+heard, never the sound. Chromium adds a track to the captured stream for
+each track of the queue skipped to, beside the one before, which stays live
+but silent, and a source of the whole stream takes the track whose id sorts
+first: the tap's source is made of the newest track alone. The audio element keeps playing through its own output, so a browser
 without `captureStream` (Safari, Firefox), or a stream from another origin
 that may not be captured, loses the picture and nothing else; such a browser
 shows neither the toggle nor the Style button.
