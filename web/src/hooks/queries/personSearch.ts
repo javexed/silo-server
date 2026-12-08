@@ -36,6 +36,20 @@ export function useQueryRuleCapabilities() {
   };
 }
 
+/**
+ * Whether this profile's music clients may talk over the music remote: the
+ * server relays for them, and is no demo that would relay between visitors.
+ * False until the capability answers.
+ */
+export function useMusicRemoteAvailable(): boolean {
+  const { data } = useQuery({
+    queryKey: personKeys.searchCapabilities(),
+    queryFn: ({ signal }) => getPeopleSearchCapabilities({ signal }),
+    staleTime: 5 * 60 * 1000,
+  });
+  return data?.music_remote === true;
+}
+
 export function usePersonSearch(
   query: string,
   limit = 20,

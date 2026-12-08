@@ -25,7 +25,7 @@ type CatalogSearchCapabilities struct {
 	MusicRadio            bool   `json:"music_radio,omitzero" doc:"queryMusicRadio answers tracks that follow a seed track, album or artist: a radio, and what plays on when a queue ends"`
 	MusicBrowse           bool   `json:"music_browse,omitzero" doc:"What a music app's library and radio pages read: listMusicAlbums accepts sort=title, release_type and q; listMusicArtists accepts similar; listMusicGenres answers; listMusicTracks accepts track_ids; and queryMusicRadio accepts seed.genre and plays an artist's own tracks in that artist's radio"`
 	MusicLyrics           bool   `json:"music_lyrics,omitzero" doc:"getMusicTrackLyrics answers a music track's lyrics line by line, with times when they are synced"`
-	MusicRemote           bool   `json:"music_remote,omitzero" doc:"sendMusicRemoteMessage relays messages between the acting profile's music clients on the music_remote events channel: a screen that plays and the clients that control it"`
+	MusicRemote           bool   `json:"music_remote,omitzero" doc:"sendMusicRemoteMessage relays messages between the acting profile's music clients on the music_remote events channel: a screen that plays and the clients that control it. False in demo mode for a caller that is not an administrator, whom sendMusicRemoteMessage refuses"`
 	ItemCollections       bool   `json:"item_collections,omitzero" doc:"listCatalogItemCollections answers the collections a title's page lists under \"Also in\""`
 	Provider              string `json:"provider,omitempty" enum:"postgres,meilisearch"`
 	ResultWindowLimit     int    `json:"result_window_limit,omitzero" doc:"Maximum candidates in a Meilisearch ranked window; absent for PostgreSQL live queries"`
@@ -71,7 +71,7 @@ func registerCatalogSearchCapabilities(reg *Registry) {
 				MusicRadio:         true,
 				MusicBrowse:        true,
 				MusicLyrics:        true,
-				MusicRemote:        reg.deps.MusicRemote != nil,
+				MusicRemote:        reg.deps.MusicRemote != nil && demoAllows(ctx, reg.deps.DemoSettings),
 				ExtendedQueryRules: true,
 				ShowTitleRules:     true,
 				LetterIndex:        true,

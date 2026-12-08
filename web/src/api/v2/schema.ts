@@ -9259,7 +9259,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Relay a message to the acting profile's other music clients on the music_remote events channel. Nothing is stored; a client that is not connected misses it. */
+    /** Relay a message to the acting profile's other music clients on the music_remote events channel. Nothing is stored; a client that is not connected misses it. In demo mode a caller that is not an administrator is refused: demo visitors share one account and profile, so they would see and control each other's screens. */
     post: operations["sendMusicRemoteMessage"];
     delete?: never;
     options?: never;
@@ -30247,7 +30247,7 @@ export interface components {
       music_plays?: boolean;
       /** @description queryMusicRadio answers tracks that follow a seed track, album or artist: a radio, and what plays on when a queue ends */
       music_radio?: boolean;
-      /** @description sendMusicRemoteMessage relays messages between the acting profile's music clients on the music_remote events channel: a screen that plays and the clients that control it */
+      /** @description sendMusicRemoteMessage relays messages between the acting profile's music clients on the music_remote events channel: a screen that plays and the clients that control it. False in demo mode for a caller that is not an administrator, whom sendMusicRemoteMessage refuses */
       music_remote?: boolean;
       /** @description listCatalogItems and queryCatalogItems accept type=music (the albums of music libraries), and listPeople accepts it as media_scope, where it finds album artists */
       music_scope?: boolean;

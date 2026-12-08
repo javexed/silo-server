@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { fetchMusicTracksById } from "@/hooks/queries/musicTracks";
+import { useMusicRemoteAvailable } from "@/hooks/queries/personSearch";
 import { useCurrentProfile } from "@/hooks/useCurrentProfile";
 import { prefersReducedMotion, usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { isMusicAutoplayOn, setMusicAutoplay, useMusicAutoplay } from "@/lib/music/radio";
@@ -193,14 +194,18 @@ function nextVisualizerStyle(): void {
 /**
  * Makes this page a screen of the music remote while it is mounted: it says
  * it is there, reports what it plays, and does what the profile's other
- * music clients tell it. `name` is what they call it.
+ * music clients tell it. `name` is what they call it. `relayed` is false
+ * where the server relays nothing for this profile (demo mode): the page is
+ * then no screen.
  */
-export function useMusicScreen(name: string): { ready: boolean } {
+export function useMusicScreen(name: string): { ready: boolean; relayed: boolean } {
   const music = useMusicPlaybackController();
   const { profile } = useCurrentProfile();
   const profileId = profile?.id ?? null;
   const autoplay = useMusicAutoplay(profileId);
   const ready = useKeyWasPressed();
+  // A server that does not relay for this profile (a demo) hears no screen.
+  const relayed = useMusicRemoteAvailable();
   const { visualizer, visualizerStyle, lyricsOverlay, hiddenScenes, packSettings } =
     useMusicTvSettings();
   const packScene = useVisualizerPackScene();
@@ -263,6 +268,7 @@ export function useMusicScreen(name: string): { ready: boolean } {
 
   // Here, and gone.
   useEffect(() => {
+    if (!relayed) return;
     report.current("hello", true);
     const beat = window.setInterval(() => report.current("state", false), SCREEN_REPORT_MS);
     const bye = () => void sendMusicRemoteMessage({ kind: "bye" }).catch(() => {});
@@ -272,13 +278,14 @@ export function useMusicScreen(name: string): { ready: boolean } {
       window.removeEventListener("pagehide", bye);
       bye();
     };
-  }, []);
+  }, [relayed]);
 
   // What changed is reported at once: the track, playing or paused, the
   // queue, the name, the visualizer and its scene, and that a key was pressed.
   const trackId = music?.currentTrack?.contentId ?? null;
   const playing = music?.playing ?? false;
   useEffect(() => {
+    if (!relayed) return;
     // Let the player take the change in before it is asked about it.
     const soon = window.setTimeout(() => report.current("state", false), 150);
     return () => window.clearTimeout(soon);
@@ -293,6 +300,7 @@ export function useMusicScreen(name: string): { ready: boolean } {
     queue,
     ready,
     reducedMotion,
+    relayed,
     styles,
     trackId,
     visualizer,
@@ -468,5 +476,5 @@ export function useMusicScreen(name: string): { ready: boolean } {
     return () => setMusicScreenHandler(null);
   }, []);
 
-  return { ready };
+  return { ready, relayed };
 }

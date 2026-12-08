@@ -85,7 +85,7 @@ function useAwakeWhile(playing: boolean) {
 }
 
 /** What the screen shows while nothing is queued: how to get music onto it. */
-function TvIdle({ name, ready }: { name: string; ready: boolean }) {
+function TvIdle({ name, ready, relayed }: { name: string; ready: boolean; relayed: boolean }) {
   const t = useT();
   const navigate = useNavigate();
   const canFill =
@@ -113,7 +113,7 @@ function TvIdle({ name, ready }: { name: string; ready: boolean }) {
         <Music style={{ width: "2.6em", height: "2.6em" }} />
       </span>
       <h1 className="tv-heading">{t("web.music.tv.idleTitle")}</h1>
-      <p className="tv-muted">{t("web.music.tv.idleBody", { name })}</p>
+      {relayed && <p className="tv-muted">{t("web.music.tv.idleBody", { name })}</p>}
       {!ready && <p>{t("web.music.tv.pressAKey")}</p>}
       <div className="tv-row" style={{ justifyContent: "center" }}>
         <button
@@ -160,7 +160,7 @@ export default function MusicTv() {
     settings.name || guessMusicTvName(navigator.userAgent) || t("web.music.tv.defaultName");
   // Which visualizer packs the server has: asked once the profile is known.
   useVisualizerPackList(Boolean(profile));
-  const { ready } = useMusicScreen(name);
+  const { ready, relayed } = useMusicScreen(name);
   const pointerResting = usePointerRest();
   useAwakeWhile(Boolean(music?.playing));
   useTvNavigation(rootRef);
@@ -194,7 +194,7 @@ export default function MusicTv() {
             <div ref={stageSlot} className="tv-stage" />
             {nothingQueued &&
               (screen === "" ? (
-                <TvIdle name={name} ready={ready} />
+                <TvIdle name={name} ready={ready} relayed={relayed} />
               ) : (
                 <Navigate to={MUSIC_TV_PATH} replace />
               ))}

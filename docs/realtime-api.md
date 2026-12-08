@@ -205,7 +205,10 @@ A sender receives its own messages and ignores them by `from`. The snapshot
 is `null`: a client that connects sends `discover`, and screens answer
 `hello`. What the web client puts in `data` is in the
 [music television document](architecture/music-tv.md).
-`music_remote` on `getCatalogSearchCapabilities` reports the relay.
+`music_remote` on `getCatalogSearchCapabilities` reports the relay. In demo
+mode `sendMusicRemoteMessage` refuses a caller that is not an administrator
+(403 `permission_denied`) and the capability is false for it: demo visitors
+share one account and profile.
 
 ### Playback stop events
 

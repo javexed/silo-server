@@ -88,3 +88,35 @@ func TestSendMusicRemoteMessage(t *testing.T) {
 	rec := do(t, NewHandler(deps), "POST", Prefix+"/catalog/music-remote/messages", `{"from":"tv-1","kind":"discover"}`, viewer)
 	requireProblem(t, rec, TypeDependencyUnavailable)
 }
+
+// Demo visitors share one account and profile: the relay would let one see
+// what another plays and play on another's screen, so demo mode refuses it
+// to them and the capability says so.
+func TestMusicRemoteIsClosedInDemoMode(t *testing.T) {
+	deps, _ := catalogDeps(t)
+	remote := &fakeMusicRemote{}
+	deps.MusicRemote, deps.DemoSettings = remote, fakeSettings{demo: true}
+	h := NewHandler(deps)
+	viewer := with(bearer(memberToken), "X-Profile-Id", "p-owner")
+
+	rec := do(t, h, "POST", Prefix+"/catalog/music-remote/messages", `{"from":"tv-1","kind":"discover"}`, viewer)
+	requireProblem(t, rec, TypePermissionDenied)
+	if remote.sent != 0 {
+		t.Fatalf("relayed %d messages in demo mode", remote.sent)
+	}
+	capability := func(deps Dependencies) string {
+		t.Helper()
+		rec := do(t, NewHandler(deps), "GET", Prefix+"/catalog/search/capabilities", "", viewer)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("capabilities: %d %s", rec.Code, rec.Body.String())
+		}
+		return rec.Body.String()
+	}
+	if body := capability(deps); strings.Contains(body, `"music_remote"`) {
+		t.Fatalf("demo mode offers the music remote: %s", body)
+	}
+	deps.DemoSettings = fakeSettings{}
+	if body := capability(deps); !strings.Contains(body, `"music_remote":true`) {
+		t.Fatalf("the music remote is not offered outside demo mode: %s", body)
+	}
+}

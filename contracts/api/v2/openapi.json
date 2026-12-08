@@ -35552,7 +35552,7 @@
             "type": "boolean"
           },
           "music_remote": {
-            "description": "sendMusicRemoteMessage relays messages between the acting profile's music clients on the music_remote events channel: a screen that plays and the clients that control it",
+            "description": "sendMusicRemoteMessage relays messages between the acting profile's music clients on the music_remote events channel: a screen that plays and the clients that control it. False in demo mode for a caller that is not an administrator, whom sendMusicRemoteMessage refuses",
             "type": "boolean"
           },
           "music_scope": {
@@ -192170,11 +192170,12 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Relay a message to the acting profile's other music clients on the music_remote events channel. Nothing is stored; a client that is not connected misses it.",
+        "summary": "Relay a message to the acting profile's other music clients on the music_remote events channel. Nothing is stored; a client that is not connected misses it. In demo mode a caller that is not an administrator is refused: demo visitors share one account and profile, so they would see and control each other's screens.",
         "tags": [
           "catalog"
         ],
         "x-silo-class": "profile_scoped",
+        "x-silo-demo-restricted": true,
         "x-silo-retry-safety": "non_retryable",
         "x-silo-service-backed": true
       }

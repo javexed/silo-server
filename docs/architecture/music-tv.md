@@ -554,6 +554,14 @@ that profile, on every API server through the event bus. See the
 list of screens and no queue on the server: screens announce themselves, and
 the queue lives in the television's page.
 
+In demo mode the relay is closed to a caller that is not an administrator
+(`sendMusicRemoteMessage` is demo-restricted, and `music_remote` of
+`getCatalogSearchCapabilities` is false): demo visitors share one account and
+profile, so they would see what the others play and play on their screens.
+A client that reads the capability as false does not connect to the channel,
+offers no screens, and does not become one; the television's idle page then
+leaves out its line about phones.
+
 Playback sessions are untouched: the television starts and reports its own
 sessions as it does when played locally, so history, limits and the
 administrator's session list see the television playing.

@@ -41,9 +41,12 @@ const opSendMusicRemoteMessage = "sendMusicRemoteMessage"
 
 func registerMusicRemote(reg *Registry) {
 	send := humaOp(http.MethodPost, Prefix+"/catalog/music-remote/messages", opSendMusicRemoteMessage, "catalog",
-		"Relay a message to the acting profile's other music clients on the music_remote events channel. Nothing is stored; a client that is not connected misses it.")
+		"Relay a message to the acting profile's other music clients on the music_remote events channel. Nothing is stored; a client that is not connected misses it. In demo mode a caller that is not an administrator is refused: demo visitors share one account and profile, so they would see and control each other's screens.")
 	send.DefaultStatus = http.StatusNoContent
-	Register(reg, Operation{Operation: send, Class: ClassProfileScoped, ServiceBacked: true, RetrySafety: RetrySafetyNonRetryable, MaxBodyBytes: musicRemoteMaxBody},
+	Register(reg, Operation{Operation: send, Class: ClassProfileScoped, ServiceBacked: true, RetrySafety: RetrySafetyNonRetryable, MaxBodyBytes: musicRemoteMaxBody,
+		// Demo visitors share one account: a relay between them would let one
+		// see what another plays and play on another's screen.
+		DemoRestricted: true},
 		reg.sendMusicRemoteMessage)
 }
 
