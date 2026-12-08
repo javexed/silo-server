@@ -96,7 +96,7 @@ const HOST = () => {
     if (message.type === "hello") {
       greeted = true;
       ready = false;
-      post("init", { protocol: PROTOCOL, pack: { id: manifest.id, revision: "preview" }, tier, quality: level, size: size(), reducedMotion: false, settings, audio: { sampleRate: context?.sampleRate ?? 48000, spectrumBins: 512, waveformSamples: 1024, stereoBins: manifest.audio?.stereo ? 2048 : 0 } });
+      post("init", { protocol: PROTOCOL, pack: { id: manifest.id, revision: "preview" }, tier, quality: level, size: size(), reducedMotion: false, settings, measuredFrameMs: null, hiddenScenes: [], view: { lyrics: false }, audio: { sampleRate: context?.sampleRate ?? 48000, spectrumBins: 512, waveformSamples: 1024, stereoBins: manifest.audio?.stereo ? 2048 : 0 } });
       void sendTrack();
     } else if (message.type === "ready") ready = true;
     else if (message.type === "drawn") drawn++;
@@ -123,8 +123,15 @@ const HOST = () => {
     const spectrum = new Uint8Array(512), db = new Float32Array(512), waveform = new Float32Array(1024);
     smooth.getByteFrequencyData(spectrum); raw.getFloatFrequencyData(db); raw.getFloatTimeDomainData(waveform);
     const transfer = [spectrum.buffer, db.buffer, waveform.buffer];
-    let l = null, r = null;
-    if (manifest.audio?.stereo) { l = new Float32Array(2048); r = new Float32Array(2048); left.getFloatFrequencyData(l); right.getFloatFrequencyData(r); transfer.push(l.buffer, r.buffer); }
+    let l = null, r = null, lw = null, rw = null;
+    if (manifest.audio?.stereo) {
+      l = new Float32Array(2048); r = new Float32Array(2048); left.getFloatFrequencyData(l); right.getFloatFrequencyData(r);
+      // Each channel's newest 1024 samples, as the television sends them.
+      const samples = new Float32Array(4096);
+      left.getFloatTimeDomainData(samples); lw = samples.slice(-1024);
+      right.getFloatTimeDomainData(samples); rw = samples.slice(-1024);
+      transfer.push(l.buffer, r.buffer, lw.buffer, rw.buffer);
+    }
     // A plain beat: the low end's power jumps over its recent mean.
     let low = 0;
     for (let bin = 1; bin < 6; bin++) low += 10 ** (db[bin] / 10);
@@ -132,7 +139,7 @@ const HOST = () => {
     if (beat) lastBeat = now;
     flux = flux * 0.93 + low * 0.07;
     const bass = band(spectrum, rate, 30, 180), mid = band(spectrum, rate, 300, 2000), high = band(spectrum, rate, 4000, 12000);
-    post("frame", { frame: ++sent, time: now, dt: last ? Math.min(0.1, (now - last) / 1000) : 1 / 60, position: audio.currentTime, playing: true, spectrum, db, waveform, left: l, right: r, bass, mid, high, beat }, transfer);
+    post("frame", { frame: ++sent, time: now, dt: last ? Math.min(0.1, (now - last) / 1000) : 1 / 60, position: audio.currentTime, playing: true, spectrum, db, waveform, left: l, right: r, leftWave: lw, rightWave: rw, bass, mid, high, beat }, transfer);
     last = now;
   };
   requestAnimationFrame(tick);

@@ -243,7 +243,7 @@
     },
     /** A file of the pack as bytes. */
     bytes: bytes,
-    /** A blob: address for a file of the pack, for an image, a font or a worker. */
+    /** A blob: address for a file of the pack, for an image or a worker (a font: new FontFace(name, bytes(path))). */
     url: function (path) {
       return URL.createObjectURL(new Blob([bytes(path)], { type: file(path).type }));
     },

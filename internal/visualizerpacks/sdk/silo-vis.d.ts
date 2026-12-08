@@ -65,9 +65,9 @@ export interface SiloVisTrack {
 
 /** Sent after each track: its lyrics, or no lines. */
 export interface SiloVisLyrics {
-  /** Whether the lines have their times; where not, every startMs is 0. */
+  /** Whether the lines have their times; where not, every startMs is null. */
   synced: boolean;
-  lines: { startMs: number; text: string }[];
+  lines: { startMs: number | null; text: string }[];
 }
 
 /** One frame of music. Its arrays are the pack's own to keep or change. */
@@ -158,7 +158,10 @@ export interface SiloVis {
   text(path: string): string;
   json(path: string): unknown;
   bytes(path: string): Uint8Array;
-  /** A blob: address, for an image, a font or a worker. */
+  /**
+   * A blob: address, for an image or a worker. Not for a font: the policy
+   * takes fonts from data: only, so give `new FontFace(name, bytes(path))`.
+   */
   url(path: string): string;
 }
 

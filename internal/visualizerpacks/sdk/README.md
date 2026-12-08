@@ -11,6 +11,7 @@ television (`/listen/tv`). This folder has what is needed to write one:
 
 The design, the protocol in full and the security model are in
 `docs/architecture/music-visualizer-packs.md`.
+`AUTHORING.md` is the whole of it in one document, to hand to an AI assistant.
 
 ## Start
 
