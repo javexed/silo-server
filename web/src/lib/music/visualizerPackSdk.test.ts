@@ -40,4 +40,13 @@ describe("the pack preview's document", () => {
     );
     expect(FRAME_CSP).toBe([...block.matchAll(/"([^"]*)"/g)].map((part) => part[1]).join(""));
   });
+
+  it("is refused, as the server refuses it, for a script the pack does not have", async () => {
+    const { assemble, readPackFolder } = await load();
+    const files = readPackFolder(path.join(SDK, "template"));
+    delete files["main.js"];
+    expect(() => assemble(files)).toThrow(
+      /names the script "main\.js", which is not a file of the pack/,
+    );
+  });
 });

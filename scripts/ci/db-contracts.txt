@@ -187,8 +187,14 @@
 # list, search, genre count or appears-on listing, and stays a favorite.
 ./internal/catalog TestMusicMissingTracksDB
 
-# Uploaded visualizer packs: uploads of one pack that race leave only the zip
-# its row names, and requests for a document not built yet share one build.
+# Uploaded visualizer packs: an upload listed and served, a replacement and a
+# removal that leave no zip behind, the refusals (a built-in id, a file that
+# is not a zip or is too large, no asset storage), uploads of one pack that race
+# leaving only the zip its row names, and requests for a document not built
+# yet sharing one build.
+./internal/visualizerpacks TestLibraryInstallListAndFrameDB
+./internal/visualizerpacks TestLibraryReplaceAndDeleteDB
+./internal/visualizerpacks TestLibraryRefusalsDB
 ./internal/visualizerpacks TestLibraryConcurrentUploadsAndFramesDB
 
 # A delegated curator's provider-ID edit can't name a title in another library,
