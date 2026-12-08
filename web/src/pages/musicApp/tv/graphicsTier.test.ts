@@ -213,7 +213,7 @@ describe("measuredTier", () => {
 
   it("is full under eight milliseconds a frame and light from there", () => {
     expect(FULL_FRAME_MS).toBe(8);
-    // A desktop's integrated graphics, as measured on a screen of 1080 lines, and a card.
+    // Integrated graphics at 1080 lines, and a desktop card.
     expect(measuredTier(Array<number>(90).fill(9.5)).tier).toBe("light");
     expect(measuredTier(Array<number>(90).fill(3.9)).tier).toBe("full");
     expect(measuredTier(Array<number>(90).fill(4))).toEqual({ tier: "full", p95: 4 });

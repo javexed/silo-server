@@ -261,8 +261,7 @@ television does the listening (`visualizerTap.ts`, one tap for every style)
 and the pack does the looking: `bass`, `mid`, `high` and `beat` are the
 app's own, for packs that want no analysis of their own, and the spectra are
 there for packs that do. Ferrofluid tells kicks, snares and hats apart from
-the two channels' fine spectra, as its prototype did from analysers of its
-own; that is what `audio.stereo` is for.
+the two channels' fine spectra; that is what `audio.stereo` is for.
 
 The protocol grew when the app's own styles became packs; each addition is
 one an older pack ignores:
@@ -422,8 +421,7 @@ stays, so the next visit tries again.
 ### The packs that ship
 
 Bars, Ferrofluid, Spectral Range, Pool and Physarum are written by hand in
-`builtin/`; the last four from the GPU showcase's prototypes, each with its
-own copy of the same analysis (`analysis.js`), cover helper (`cover.js`)
+`builtin/`; the last four each with its own copy of the same analysis (`analysis.js`), cover helper (`cover.js`)
 and, for WebGL, `glkit.js`, so that each document stands alone. The copies
 are the same bytes in every pack (`TestBuiltinSharedFilesAlike`). The other nine are
 built from `web/src/visualizerPacks/<id>/` by
@@ -516,8 +514,8 @@ bytes (`sdk/testdata/*.frame.html`).
 - **Zips in the assets blob store, not a directory.** It is where the server
   keeps uploaded bytes, on disk or S3, and what backups already carry.
 - **The raw spectra are in the frame**, each channel's when asked. Without
-  them Ferrofluid could not have kept the look of its prototype, which
-  analysed the sound itself.
+  them a pack could not tell kicks, snares and hats apart as Ferrofluid
+  does: the bands the app reads are too coarse for it.
 - **Frame cost is measured on request**, not reported with every frame: a
   `gl.finish()` every frame would cost every pack frames to prove it has
   them.

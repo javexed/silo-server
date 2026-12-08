@@ -91,9 +91,8 @@ export function webGpuVerdict(info: WebGpuAdapterInfo | null): WebGpuVerdict {
 /**
  * The fluid's frames have to be drawn in this long, all but one in twenty,
  * for the full styles: half of a frame at sixty a second, which leaves the
- * other half to the page and to a picture that costs more than the fluid. A
- * desktop's integrated graphics measured 9.5 ms on a screen of 1080 lines and
- * a middling card 4 ms.
+ * other half to the page and to a picture that costs more than the fluid.
+ * Integrated graphics take longer at 1080 lines; a desktop card takes less.
  */
 export const FULL_FRAME_MS = 8;
 

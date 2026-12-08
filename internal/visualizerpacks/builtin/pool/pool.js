@@ -1,11 +1,10 @@
-// Pool: the album cover lies on the floor of a pool, from the GPU
-// showcase's prototype (Cover Pool). The water surface is a wave simulation
-// (1024x576 cells, eight steps a frame) driven by the music: 24 bands a
-// channel are oscillators around the rim (left channel on the left, right on
-// the right), each at a wavelength that matches its pitch; kicks plunge the
-// middle, snares and hats are drops. Caustics are real: a third of a million
-// light rays a colour are refracted through the surface and splatted on the
-// floor, with dispersion.
+// Pool: the album cover lies on the floor of a pool. The water surface is a
+// wave simulation (1024x576 cells, eight steps a frame) driven by the music:
+// 24 bands a channel are oscillators around the rim (left channel on the
+// left, right on the right), each at a wavelength that matches its pitch;
+// kicks plunge the middle, snares and hats are drops. Caustics are real: a
+// third of a million light rays a colour are refracted through the surface
+// and splatted on the floor, with dispersion.
 (function () {
 "use strict";
 const { initGL, program, target, bind, draw, imageTexture, Post, NOISE } = window.GLKit;

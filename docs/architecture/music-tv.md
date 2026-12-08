@@ -181,11 +181,9 @@ card on a screen, in three steps.
    drawn (a pixel is read back, which waits for the card). When all but one
    frame in twenty take less than 8 ms, half of a frame at sixty a second,
    the tier is full. Six early frames of 60 ms or more end the measuring at
-   once. On a desktop graphics card it measured 4 ms
-   for a screen of 1080 lines and 5 ms for one of 2160, and the processor's
-   own integrated graphics 9.5 ms and 15 ms: the card is full, the integrated
-   graphics light, though at 1080 lines they drew all three full pictures at
-   sixty frames a second.
+   once. A desktop graphics card is full, at 1080 lines and at 2160;
+   integrated graphics are light, though they may draw the full pictures at
+   sixty frames a second at 1080 lines.
 
 The record (`silo-music-tv-graphics` in the browser: the tier, the time
 measured, the WebGPU answer) is kept by the renderer's name and the screen's
@@ -381,10 +379,9 @@ lives, and Aurora is drawn.
 
 #### Spectral Range, Pool and Physarum
 
-Three of the GPU showcase's prototypes, written by hand as packs in
-`internal/visualizerpacks/builtin/` as Ferrofluid is: each keeps its
-prototype's shaders and constants as they were, so it looks the same, and
-reads the music with Ferrofluid's analysis (`analysis.js`: kicks, snares,
+Three styles written by hand as packs in
+`internal/visualizerpacks/builtin/` as Ferrofluid is: each has shaders and
+constants of its own, and reads the music with Ferrofluid's analysis (`analysis.js`: kicks, snares,
 hats, punch per band, tension and drop) from the two channels' fine spectra
 (`audio.stereo`). A lost WebGL context or WebGPU device is made again once,
 on a new canvas, as for Fluid and Flythrough (Spectral Range's history and

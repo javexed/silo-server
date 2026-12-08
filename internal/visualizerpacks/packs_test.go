@@ -336,7 +336,7 @@ func TestBuiltins(t *testing.T) {
 	if !bytes.Contains(ferro.Document, []byte(`{"path":"ferro.frag","type":"text/plain","text":"#version 300 es`)) {
 		t.Error("ferrofluid's document does not carry its shader as a file")
 	}
-	// The showcase's other three: full styles with each channel's spectrum,
+	// Spectral Range, Pool and Physarum: full styles with each channel's spectrum,
 	// Physarum on WebGPU.
 	for _, pack := range packs {
 		switch pack.Manifest.ID {

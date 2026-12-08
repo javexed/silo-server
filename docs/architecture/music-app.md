@@ -89,9 +89,10 @@ and stands at the kept place without starting a playback session until Play.
 Closing the player forgets the queue. Signing out, or another account
 signing in over this one, forgets every profile's kept queue and place: the
 queues are kept by profile, and the next account in this browser is not to
-find them. The manifest's `start_url` is
-`/listen?launch`; that parameter takes the installed app back to the page it
-was on. The plain address opens the home.
+find them.
+
+The manifest's `start_url` is `/listen?launch`; that parameter takes the
+installed app back to the page it was on. The plain address opens the home.
 
 ## Keys
 
@@ -107,3 +108,14 @@ library, search and radio pages added, under the `music_browse` capability:
 `sort=title`, `release_type` and `q` on `listMusicAlbums`; `similar` on
 `listMusicArtists`; `listMusicGenres`; `track_ids` on `listMusicTracks`; and
 `seed.genre` on `queryMusicRadio`. See the [catalog API](../catalog-api.md).
+
+## Interface strings
+
+The strings the music work added (most under `web.music.`, some under
+`web.admin.`, `web.home.` and `home.`) are written into
+`web/src/locales/en.json`, `en-XA.json`, `ar-XB.json` and `keys.ts` by hand,
+which [i18n.md](i18n.md) says never to do: those files are generated from
+`Silo-Server/silo-translations`. Before the music work is offered upstream, or
+before any sync of the translations, the keys have to land in that
+catalog's `catalog/en.arb` and the files be synced again
+(`scripts/sync-translations`); a sync before then removes them.

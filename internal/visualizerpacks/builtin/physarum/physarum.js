@@ -1,11 +1,10 @@
-// Physarum: a slime-mould colony in WebGPU compute, from the GPU showcase's
-// prototype (Mycelium). Millions of agents in three species (bass, mids,
-// highs) lay trails and follow their own kind's. The music feeds them: the
-// spectrum is a ring of food (left channel on the left half, right on the
-// right, bass at the bottom), each species moves as fast as its range is
-// loud, hits scatter them, a kick sends a ring through the colony, a drop
-// collapses it to the centre to burst out again. The cover is food too, and
-// tints what grows over it.
+// Physarum: a slime-mould colony in WebGPU compute. Millions of agents in
+// three species (bass, mids, highs) lay trails and follow their own kind's.
+// The music feeds them: the spectrum is a ring of food (left channel on the
+// left half, right on the right, bass at the bottom), each species moves as
+// fast as its range is loud, hits scatter them, a kick sends a ring through
+// the colony, a drop collapses it to the centre to burst out again. The cover
+// is food too, and tints what grows over it.
 (function () {
 "use strict";
 const { paletteOf, standIn, coverCanvas } = window.PackCover;
@@ -13,7 +12,7 @@ const { paletteOf, standIn, coverCanvas } = window.PackCover;
 // Agents at each level of quality, best first; a card the television
 // measured slow starts at the second.
 const COUNTS = [3e6, 1.5e6, 0.75e6];
-/** The trail is at most this wide, as in the prototype. */
+/** The trail is at most this wide. */
 const MAX_TRAIL_WIDTH = 2560;
 /** What a frame cost is the least of this many measured last: one that waited for the page is not the card's. */
 const COSTS_KEPT = 5;

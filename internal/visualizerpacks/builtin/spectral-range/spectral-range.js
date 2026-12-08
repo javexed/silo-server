@@ -1,8 +1,8 @@
 // Spectral Range: the last seventeen seconds of the spectrum as a raymarched
-// mountain range, from the GPU showcase's prototype. Left channel on the
-// left, right on the right, bass in the middle; "now" is the soft shore in
-// front of the camera and the past recedes to the horizon. Soft shadows, a
-// reflecting lake, fog, an aurora that is the live spectrum, HDR bloom.
+// mountain range. Left channel on the left, right on the right, bass in the
+// middle; "now" is the soft shore in front of the camera and the past recedes
+// to the horizon. Soft shadows, a reflecting lake, fog, an aurora that is the
+// live spectrum, HDR bloom.
 (function () {
 "use strict";
 const { initGL, program, texture, bind, draw, Post, NOISE } = window.GLKit;
