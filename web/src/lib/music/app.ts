@@ -28,6 +28,17 @@ export function linkMusicAppManifest(app: boolean): void {
   document
     .querySelector<HTMLLinkElement>('link[rel="manifest"]')
     ?.setAttribute("href", app ? MUSIC_APP_MANIFEST : SITE_MANIFEST);
+  // iOS names a home-screen app from this before the manifest. The server puts
+  // it in the app's pages (internal/server/frontend.go); the full site has none.
+  const appTitle = document.querySelector<HTMLMetaElement>(
+    'meta[name="apple-mobile-web-app-title"]',
+  );
+  if (app && !appTitle) {
+    const meta = document.createElement("meta");
+    meta.name = "apple-mobile-web-app-title";
+    meta.content = "Silo Music";
+    document.head.append(meta);
+  } else if (!app) appTitle?.remove();
   // iOS takes a home-screen icon from this link before the manifest's icons.
   const touchIcon = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
   if (!touchIcon) return;

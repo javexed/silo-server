@@ -115,3 +115,42 @@ func TestFrontendServesBundledManifestsAsManifests(t *testing.T) {
 		t.Fatalf("body %q", rec.Body.String())
 	}
 }
+
+// The music app's pages link its manifest and home-screen icon in the HTML
+// itself, so Safari on iOS installs the app rather than the full site; every
+// other page keeps the site's.
+func TestFrontendMusicAppPagesLinkTheMusicManifest(t *testing.T) {
+	prev := WebDistFS
+	WebDistFS = fstest.MapFS{
+		"index.html": &fstest.MapFile{Data: []byte(`<head><title>Silo</title>` +
+			`<link rel="apple-touch-icon" href="/apple-touch-icon.png" />` +
+			`<link rel="manifest" href="/site.webmanifest" /></head>`)},
+	}
+	t.Cleanup(func() { WebDistFS = prev })
+	handler := FrontendHandler()
+
+	get := func(path string) string {
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s status = %d", path, rec.Code)
+		}
+		return rec.Body.String()
+	}
+	for _, path := range []string{"/listen", "/listen/", "/listen/albums", "/listen/tv"} {
+		body := get(path)
+		if !strings.Contains(body, `href="/music.webmanifest"`) || strings.Contains(body, `href="/site.webmanifest"`) {
+			t.Fatalf("%s links the wrong manifest: %s", path, body)
+		}
+		if !strings.Contains(body, `rel="apple-touch-icon" href="/music-app-icon-192.png" data-site-href="/apple-touch-icon.png"`) ||
+			!strings.Contains(body, `name="apple-mobile-web-app-title" content="Silo Music"`) {
+			t.Fatalf("%s lacks the music app's icon or name: %s", path, body)
+		}
+	}
+	for _, path := range []string{"/", "/listening", "/music", "/library/music"} {
+		body := get(path)
+		if !strings.Contains(body, `href="/site.webmanifest"`) || strings.Contains(body, "music") {
+			t.Fatalf("%s should keep the site's manifest and icon: %s", path, body)
+		}
+	}
+}

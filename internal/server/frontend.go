@@ -121,6 +121,8 @@ type frontendHandler struct {
 	// revalidations that no-cache makes the common case — skip re-reading,
 	// re-rendering, and re-hashing the document.
 	shell atomic.Pointer[renderedShell]
+	// musicShell is the same for the music app's pages (see musicAppShell).
+	musicShell atomic.Pointer[renderedShell]
 }
 
 type renderedShell struct {
@@ -202,7 +204,7 @@ func (h *frontendHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// SPA fallback: serve the (branded) index.html shell.
-	shell, ok := h.brandedShell(r)
+	shell, ok := h.brandedShell(r, isMusicAppPath(path))
 	if !ok {
 		http.Error(w, "index.html not found", http.StatusInternalServerError)
 		return
@@ -378,7 +380,7 @@ func precompressedEncodingPreferences(header string) ([]string, bool) {
 
 // brandedShell returns the branding-rendered index.html and its ETag, reusing
 // the cached rendering while the branding snapshot is unchanged.
-func (h *frontendHandler) brandedShell(r *http.Request) (*renderedShell, bool) {
+func (h *frontendHandler) brandedShell(r *http.Request, musicApp bool) (*renderedShell, bool) {
 	if h.rawIndex == nil {
 		return nil, false
 	}
@@ -388,16 +390,44 @@ func (h *frontendHandler) brandedShell(r *http.Request) (*renderedShell, bool) {
 		snap = Branding.Load(r.Context())
 		brandingKey = snap.RenderKey()
 	}
-	if cached := h.shell.Load(); cached != nil && cached.brandingKey == brandingKey {
+	cache := &h.shell
+	if musicApp {
+		cache = &h.musicShell
+	}
+	if cached := cache.Load(); cached != nil && cached.brandingKey == brandingKey {
 		return cached, true
 	}
 	body := h.rawIndex
 	if Branding != nil {
 		body = branding.RenderIndexHTML(h.rawIndex, snap)
 	}
+	if musicApp {
+		body = musicAppShell(body)
+	}
 	rendered := &renderedShell{brandingKey: brandingKey, body: body, etag: contentETag(body)}
-	h.shell.Store(rendered)
+	cache.Store(rendered)
 	return rendered, true
+}
+
+// musicAppPath is where the music-only app lives (web/src/lib/music/app.ts).
+const musicAppPath = "/listen"
+
+// isMusicAppPath reports whether path is one of the music app's pages.
+func isMusicAppPath(path string) bool {
+	return path == musicAppPath || strings.HasPrefix(path, musicAppPath+"/")
+}
+
+// musicAppShell links the music app's manifest and home-screen icon in the
+// shell itself. The page also swaps them in from script, but Safari on iOS
+// takes the start page for "Add to Home Screen" from the manifest the HTML
+// linked, so the app would otherwise open on the full site.
+func musicAppShell(body []byte) []byte {
+	body = bytes.Replace(body, []byte(`<link rel="manifest" href="/site.webmanifest" />`),
+		[]byte(`<link rel="manifest" href="/music.webmanifest" />`), 1)
+	body = bytes.Replace(body, []byte(`<link rel="apple-touch-icon" href="/apple-touch-icon.png" />`),
+		[]byte(`<link rel="apple-touch-icon" href="/music-app-icon-192.png" data-site-href="/apple-touch-icon.png" />`+
+			`<meta name="apple-mobile-web-app-title" content="Silo Music" />`), 1)
+	return body
 }
 
 // staticETag returns the content ETag for a bundled static file, computing and
