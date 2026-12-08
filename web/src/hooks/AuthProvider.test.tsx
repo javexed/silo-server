@@ -412,12 +412,14 @@ describe("AuthProvider", () => {
       screen.getByRole("button", { name: "Sign in as laura" }).click();
     });
     keepOwnResult(48_000, 86_400_000);
+    storage.set(storage.KEYS.MUSIC_QUEUE, JSON.stringify({ v: 1, profiles: { p1: {} } }));
     await act(async () => {
       screen.getByRole("button", { name: "Sign in as laura" }).click();
     });
     expect(screen.getByTestId("signed-in-user")).toHaveTextContent("laura");
     // Signing in from signed out, or again as the same account, keeps the cache.
     expect(shownAtClear).toEqual([]);
+    expect(storage.get(storage.KEYS.MUSIC_QUEUE)).not.toBeNull();
     expect(keptReadingCurrent()).toBe(true);
 
     await act(async () => {
@@ -430,6 +432,8 @@ describe("AuthProvider", () => {
     // or in the page's own copy.
     expect(storage.get(storage.KEYS.BANDWIDTH_ESTIMATE)).toBeNull();
     expect(keptReadingCurrent()).toBe(false);
+    // So are the music queues kept for laura's profiles.
+    expect(storage.get(storage.KEYS.MUSIC_QUEUE)).toBeNull();
   });
 
   it("signs out of the provider too, except when switching account, and marks the tab", async () => {
@@ -441,10 +445,15 @@ describe("AuthProvider", () => {
     await act(async () => {
       screen.getByRole("button", { name: "Sign in as laura" }).click();
     });
+    storage.set(storage.KEYS.MUSIC_QUEUE, JSON.stringify({ v: 1, profiles: { p1: {} } }));
+    storage.set(storage.KEYS.MUSIC_QUEUE_POSITION, JSON.stringify({ profileId: "p1" }));
     await act(async () => {
       screen.getByRole("button", { name: "Sign out" }).click();
     });
     expect(screen.getByTestId("signed-in-user")).toHaveTextContent("none");
+    // The music queues kept for the account's profiles go with it.
+    expect(storage.get(storage.KEYS.MUSIC_QUEUE)).toBeNull();
+    expect(storage.get(storage.KEYS.MUSIC_QUEUE_POSITION)).toBeNull();
     expect(endSessionWithProviderMock).toHaveBeenLastCalledWith("access-1", undefined, {
       withProvider: true,
     });

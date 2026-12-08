@@ -22,6 +22,7 @@ import {
   type SessionIdentitySnapshot,
 } from "@/api/client";
 import { endProfileEpoch, storage } from "@/utils/storage";
+import { forgetMusicQueues } from "@/pages/music/player/musicQueueStore";
 import { forgetBandwidthEstimate } from "@/player/bandwidth-readings";
 import { isProfileLaunchPending } from "@/lib/profileLaunch";
 import type { LoginResponse, Profile, User } from "@/api/types";
@@ -379,6 +380,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         queryClient.clear();
         // The connection speed the server kept for the old account is not this one's.
         forgetBandwidthEstimate();
+        // Nor are the music queues kept for its profiles.
+        forgetMusicQueues();
       }
       setAccessToken(data.access_token);
       setRefreshToken(data.refresh_token);
@@ -402,8 +405,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     endProfileEpoch();
     clearProfile();
     queryClient.clear();
-    // A speed reading from before a sign-out is discarded.
+    // A speed reading from before a sign-out is discarded, and so are the
+    // music queues kept for the account's profiles.
     forgetBandwidthEstimate();
+    forgetMusicQueues();
     setUser(null);
     setSetupRequired(false);
   }, [clearProfile]);

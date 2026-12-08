@@ -110,6 +110,16 @@ export function clearMusicQueue(profileId: string | null): void {
   writeQueues(queues);
 }
 
+/**
+ * Forgets every kept queue and place in a track, as on a sign-out: a queue
+ * is kept by profile, and the next account to sign in here is not to find
+ * another's.
+ */
+export function forgetMusicQueues(): void {
+  storage.remove(storage.KEYS.MUSIC_QUEUE);
+  storage.remove(storage.KEYS.MUSIC_QUEUE_POSITION);
+}
+
 function isSnapshot(value: KeptQueue | undefined): value is KeptQueue {
   return (
     !!value &&

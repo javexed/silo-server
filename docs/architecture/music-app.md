@@ -86,7 +86,10 @@ When the app's shell mounts and nothing is queued, it brings the profile's
 queue back: it reads the tracks again by id (`listMusicTracks` with
 `track_ids`) for their current files and covers, drops the ones that are gone,
 and stands at the kept place without starting a playback session until Play.
-Closing the player forgets the queue. The manifest's `start_url` is
+Closing the player forgets the queue. Signing out, or another account
+signing in over this one, forgets every profile's kept queue and place: the
+queues are kept by profile, and the next account in this browser is not to
+find them. The manifest's `start_url` is
 `/listen?launch`; that parameter takes the installed app back to the page it
 was on. The plain address opens the home.
 
