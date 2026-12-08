@@ -37,6 +37,8 @@ export interface MusicRemoteMessage {
 /** The queue a screen plays, in play order, by track id. */
 export interface MusicScreenQueue {
   ids: string[];
+  /** Where in the screen's whole play order `ids` starts: past 0 for a long queue cut around the track playing. */
+  offset: number;
   position: number;
   shuffle: boolean;
   repeat: MusicRepeat;
@@ -148,7 +150,12 @@ export type MusicScreenCommand =
   | { name: "pack_settings_reset"; pack: string }
   | { name: "seek"; position: number }
   | { name: "volume"; volume: number; muted?: boolean }
-  | { name: "jump" | "remove"; position: number }
+  /**
+   * The track at `position` in the screen's whole play order played or taken
+   * off; `track_id` is the track the remote saw there, which the screen
+   * looks for nearby when its queue changed since.
+   */
+  | { name: "jump" | "remove"; position: number; track_id?: string }
   | { name: "autoplay"; on: boolean };
 
 function randomId(prefix: string): string {
@@ -229,6 +236,7 @@ function readQueue(value: unknown): MusicScreenQueue | null {
   const repeat = value.repeat === "all" || value.repeat === "one" ? value.repeat : "off";
   return {
     ids,
+    offset: Math.max(0, Math.floor(readNumber(value.offset, 0))),
     position: Math.min(Math.max(0, readNumber(value.position, 0)), Math.max(0, ids.length - 1)),
     shuffle: value.shuffle === true,
     repeat,

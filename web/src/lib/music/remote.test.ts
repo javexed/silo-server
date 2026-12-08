@@ -20,7 +20,13 @@ import {
   setMusicScreenHandler,
   type MusicScreenState,
 } from "./remote";
-import { cutMusicRemoteQueue, musicQueueOfScreen } from "./remoteQueue";
+import {
+  cutMusicRemoteQueue,
+  musicQueueOfScreen,
+  musicScreenQueueOf,
+  playCommandStart,
+  screenQueuePosition,
+} from "./remoteQueue";
 import type { MusicTrack } from "./tracks";
 import {
   guessMusicTvName,
@@ -189,12 +195,17 @@ describe("queues over the remote", () => {
     expect(cut.tracks[cut.startIndex]).toBe(400);
     expect(cut.tracks[0]).toBe(300);
     expect(cutMusicRemoteQueue(ids, 790, 500).tracks.at(-1)).toBe(799);
-    expect(cutMusicRemoteQueue([1, 2, 3], 9)).toEqual({ tracks: [1, 2, 3], startIndex: 2 });
+    expect(cutMusicRemoteQueue([1, 2, 3], 9)).toEqual({
+      tracks: [1, 2, 3],
+      startIndex: 2,
+      offset: 0,
+    });
   });
 
   it("pictures a screen's queue from the tracks known, once the one playing is", () => {
     const reported = {
       ids: ["a", "b", "c"],
+      offset: 0,
       position: 1,
       shuffle: false,
       repeat: "off" as const,
@@ -203,16 +214,83 @@ describe("queues over the remote", () => {
       autoplayIds: ["c"],
     };
     expect(musicQueueOfScreen(reported, new Map([["a", track("a")]]))).toBeNull();
-    const queue = musicQueueOfScreen(
+    const pictured = musicQueueOfScreen(
       reported,
       new Map([
         ["b", track("b")],
         ["c", track("c")],
       ]),
     );
-    expect(queue?.tracks.map((entry) => entry.contentId)).toEqual(["b", "c"]);
-    expect(queue?.position).toBe(0);
-    expect(queue?.tracks[1]?.autoplay).toBe(true);
+    expect(pictured?.queue.tracks.map((entry) => entry.contentId)).toEqual(["b", "c"]);
+    expect(pictured?.queue.position).toBe(0);
+    expect(pictured?.queue.tracks[1]?.autoplay).toBe(true);
+  });
+
+  it("names a row of a long queue by its place in the screen's whole play order", () => {
+    // The screen plays the 401st of 1000 tracks; it reports 500 of them from the 351st.
+    const tracks = Array.from({ length: 1000 }, (_, index) => track(`t${index}`));
+    const screen = {
+      tracks,
+      order: tracks.map((_, index) => index),
+      position: 400,
+      shuffle: false,
+      repeat: "off" as const,
+      source: null,
+      radio: null,
+      ended: false,
+      startCount: 1,
+    };
+    const report = musicScreenQueueOf(screen);
+    expect(report.offset).toBe(350);
+    expect(report.position).toBe(50);
+    const ids = report.ids as string[];
+    // The phone knows every reported track but one before the row it uses.
+    const known = new Map(ids.filter((id) => id !== "t380").map((id) => [id, track(id)]));
+    const pictured = musicQueueOfScreen(
+      {
+        ids,
+        offset: 350,
+        position: 50,
+        shuffle: false,
+        repeat: "off",
+        source: null,
+        radio: null,
+        autoplayIds: [],
+      },
+      known,
+    )!;
+    const row = pictured.queue.tracks.findIndex((entry) => entry.contentId === "t420");
+    expect(row).toBe(69);
+    const at = pictured.screenPositions[row]!;
+    expect(at).toBe(420);
+    expect(screenQueuePosition(screen, at, "t420")).toBe(420);
+  });
+
+  it("finds the track a remote meant when the screen's queue moved since", () => {
+    const queue = {
+      tracks: ["a", "b", "c", "b"].map(track),
+      order: [0, 1, 2, 3],
+    };
+    expect(screenQueuePosition(queue, 1, "b")).toBe(1);
+    // One track was taken off before it: the same track is one place earlier.
+    expect(screenQueuePosition(queue, 3, "c")).toBe(2);
+    expect(screenQueuePosition(queue, 2, "b")).toBe(1);
+    expect(screenQueuePosition(queue, 1, "gone")).toBeNull();
+    // An older remote names the place alone.
+    expect(screenQueuePosition(queue, 2, undefined)).toBe(2);
+    expect(screenQueuePosition(queue, 9, undefined)).toBeNull();
+  });
+
+  it("starts a play command at the copy of a track it names, past tracks left out", () => {
+    const ids = ["a", "b", "x", "a", "c"];
+    const playable = (id: string) => (id === "x" ? null : id);
+    // The second "a" was named: it is the third of the tracks that stay.
+    expect(playCommandStart(ids, 3, playable)).toEqual({ tracks: ["a", "b", "a", "c"], start: 2 });
+    expect(playCommandStart(ids, 0, playable).start).toBe(0);
+    // The track named cannot be played: the next one that can starts.
+    expect(playCommandStart(ids, 2, playable).start).toBe(2);
+    expect(playCommandStart(["a", "x"], 1, playable)).toEqual({ tracks: ["a"], start: 0 });
+    expect(playCommandStart(["x"], 0, playable)).toEqual({ tracks: [], start: 0 });
   });
 });
 

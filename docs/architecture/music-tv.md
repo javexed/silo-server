@@ -572,8 +572,8 @@ protocol 1):
 | `bye` | a screen | none |
 
 `queue` is `ids` (track ids in play order, at most 500 around the one
-playing), `position`, `shuffle`, `repeat`, `source`, `radio` and
-`autoplay_ids`. A remote reads the tracks it does not know with
+playing), `offset` (where in the screen's whole play order `ids` starts),
+`position`, `shuffle`, `repeat`, `source`, `radio` and `autoplay_ids`. A remote reads the tracks it does not know with
 `listMusicTracks` and `track_ids`. `ready` is false until a key was pressed
 on the screen's page: a browser lets a page make sound only after that, and
 the remote says so beside the screen's name.
@@ -587,12 +587,23 @@ reports.
 Commands: `play` (`track_ids`, `start_index`, `shuffle`, `source`, and
 `position` when a queue is handed over), `add`, `radio` (`seed`, `title`,
 `href`, `track_id`, `library_id`), `toggle`, `resume`, `pause`, `next`,
-`previous`, `seek`, `volume`, `jump`, `remove`, `shuffle`, `repeat`,
+`previous`, `seek`, `volume`, `jump` and `remove` (`position`, `track_id`),
+`shuffle`, `repeat`,
 `autoplay`, `stop`, `visualizer_style`, `lyrics_overlay` (`on`),
 `milkdrop_next`, `milkdrop_hide`, `milkdrop_unhide_all`, `pack_scene_next`,
 `pack_scene_hide`, `pack_scene_unhide_all`, `pack_setting` (`pack`, `key`,
 `value`), `pack_settings_reset` (`pack`). A screen
 carries a command out with the same controls its own buttons use.
+
+`start_index` of `play` is a place in `track_ids`; the screen leaves out the
+tracks it cannot play and starts at the track named, or the next one that
+stays, so a track that is in the queue twice starts at the copy named.
+`position` of `jump` and `remove` is a place in the screen's whole play
+order, `offset` plus the place in the reported `ids`, not in the remote's
+picture of the queue, which leaves out the tracks the remote could not read.
+`track_id` is the track the remote saw there: when the queue changed in the
+meantime, the screen takes the nearest place that holds that track, and does
+nothing when none does.
 
 `visualizer_style` in a report is the style the screen's ambient view draws
 in (`bars`, `ring`, `waveform`, `pulse`, `particles`, `aurora`, `fluid`,

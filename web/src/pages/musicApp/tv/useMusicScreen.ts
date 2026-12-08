@@ -11,7 +11,7 @@ import {
   setMusicScreenHandler,
   type MusicScreenCommand,
 } from "@/lib/music/remote";
-import { musicScreenQueueOf } from "@/lib/music/remoteQueue";
+import { musicScreenQueueOf, playCommandStart, screenQueuePosition } from "@/lib/music/remoteQueue";
 import type { MusicTrack } from "@/lib/music/tracks";
 import {
   isMusicTvNamedStyle,
@@ -46,13 +46,19 @@ import {
 /** How long a handed-over queue's place in its track waits for the player to come up. */
 const SEEK_WAIT_MS = 15_000;
 
-/** The tracks named, in the order named; the ones the server no longer shows are left out. */
-async function tracksInOrder(ids: readonly string[]): Promise<MusicTrack[]> {
+/**
+ * The tracks named, in the order named, and where to start: the ones the
+ * server no longer shows are left out, and the start moves with them.
+ */
+async function tracksInOrder(
+  ids: readonly string[],
+  startIndex = 0,
+): Promise<{ tracks: MusicTrack[]; start: number }> {
   const read = await fetchMusicTracksById(ids);
   const byId = new Map(read.map((track) => [track.contentId, track]));
-  return ids.flatMap((id) => {
+  return playCommandStart(ids, startIndex, (id) => {
     const track = byId.get(id);
-    return track && track.fileId > 0 ? [track] : [];
+    return track && track.fileId > 0 ? track : null;
   });
 }
 
@@ -326,13 +332,8 @@ export function useMusicScreen(name: string): { ready: boolean } {
       const controls = now.player;
       switch (command.name) {
         case "play":
-          void tracksInOrder(command.track_ids).then((tracks) => {
+          void tracksInOrder(command.track_ids, command.start_index).then(({ tracks, start }) => {
             if (tracks.length === 0) return;
-            const first = command.track_ids[command.start_index];
-            const start = Math.max(
-              0,
-              tracks.findIndex((track) => track.contentId === first),
-            );
             if (command.position && command.position > 1) {
               pendingSeek.current = {
                 trackId: tracks[start]!.contentId,
@@ -347,20 +348,21 @@ export function useMusicScreen(name: string): { ready: boolean } {
           });
           return;
         case "add":
-          void tracksInOrder(command.track_ids).then((tracks) => {
+          void tracksInOrder(command.track_ids).then(({ tracks }) => {
             if (tracks.length > 0) latest.current.music?.addToQueue(tracks);
           });
           return;
         case "radio":
-          void (command.track_id ? tracksInOrder([command.track_id]) : Promise.resolve([])).then(
-            (tracks) =>
-              latest.current.music?.startRadio({
-                seed: command.seed,
-                title: command.title,
-                href: command.href,
-                track: tracks[0],
-                libraryId: command.library_id,
-              }),
+          void (
+            command.track_id ? tracksInOrder([command.track_id]) : Promise.resolve({ tracks: [] })
+          ).then(({ tracks }) =>
+            latest.current.music?.startRadio({
+              seed: command.seed,
+              title: command.title,
+              href: command.href,
+              track: tracks[0],
+              libraryId: command.library_id,
+            }),
           );
           return;
         case "toggle":
@@ -386,11 +388,14 @@ export function useMusicScreen(name: string): { ready: boolean } {
           if (command.muted !== undefined) controls?.setMuted(command.muted);
           return;
         case "jump":
-          controls?.jump(command.position);
+        case "remove": {
+          // The remote saw a picture of this queue that may be older than it.
+          const at = screenQueuePosition(now.queue, command.position, command.track_id);
+          if (at === null) return;
+          if (command.name === "jump") controls?.jump(at);
+          else controls?.remove(at);
           return;
-        case "remove":
-          controls?.remove(command.position);
-          return;
+        }
         case "shuffle":
           controls?.toggleShuffle();
           return;

@@ -65,10 +65,11 @@ export default function MusicRemotePlayer({ screen }: { screen: MusicScreen }) {
     };
   }, [missingKey]);
 
-  const queue = useMemo(
+  const pictured = useMemo(
     () => (reported ? musicQueueOfScreen(reported, known) : null),
     [known, reported],
   );
+  const queue = pictured?.queue ?? null;
   const track = queue ? currentTrack(queue) : null;
 
   // The place in the track runs on this page's clock between reports.
@@ -133,15 +134,23 @@ export default function MusicRemotePlayer({ screen }: { screen: MusicScreen }) {
     packSettings?.revision ?? null,
   );
 
-  if (!state || !queue || !track) return null;
+  if (!state || !pictured || !queue || !track) return null;
 
+  // A row of this picture is named by its place in the screen's own play
+  // order, and by its track in case that order changed meanwhile.
+  const atScreen = (name: "jump" | "remove", at: number) => {
+    const position = pictured.screenPositions[at];
+    const entry = queue.tracks[queue.order[at] ?? -1];
+    if (position === undefined || !entry) return;
+    send({ name, position, track_id: entry.contentId });
+  };
   const queueControls: MusicQueueControls = {
     state: queue,
     hasNext: hasNextTrack(queue),
-    jump: (at) => send({ name: "jump", position: at }),
+    jump: (at) => atScreen("jump", at),
     toggleShuffle: () => send({ name: "shuffle" }),
     cycleRepeat: () => send({ name: "repeat" }),
-    remove: (at) => send({ name: "remove", position: at }),
+    remove: (at) => atScreen("remove", at),
   };
   // Closing the bar stops controlling the screen; the screen plays on.
   const release = () => setMusicRemoteTarget(null);
