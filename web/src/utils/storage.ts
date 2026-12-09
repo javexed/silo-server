@@ -27,6 +27,9 @@ const STORAGE_KEYS = {
   BUFFERING_MODES: "silo-buffering-modes",
   IMAGE_CAPABILITIES: "silo-image-capabilities",
   WEB_PUSH_OWNER: "silo-web-push-owner",
+  BOOKS_APP_ROUTE: "silo-books-app-route",
+  BOOKS_APP_LIBRARY: "silo-books-app-library",
+  BOOKS_APP_LIBRARY_SORT: "silo-books-app-library-sort",
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];

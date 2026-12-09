@@ -34,7 +34,7 @@ import {
   Type,
   Volume2,
 } from "lucide-react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 
 import type { FileVersion } from "@/api/types";
 import PageBack from "@/components/PageBack";
@@ -220,6 +220,9 @@ export default function EbookReader() {
   // plain navigate; only leaving the reader is a page transition.
   const navigate = useNavigate();
   const exitReader = useViewTransitionNavigate();
+  // The reader is at /reader/ebook/:id in the full site and under /read/ in
+  // Silo Books; swapping the file keeps it where it is.
+  const { pathname: readerPath } = useLocation();
   const [searchParams] = useSearchParams();
   const requestedFileID = Number(searchParams.get("file_id") || "");
   const libraryIdParam = searchParams.get("libraryId");
@@ -331,11 +334,12 @@ export default function EbookReader() {
       if (libraryIdParam) {
         nextParams.set("libraryId", libraryIdParam);
       }
-      navigate(`/reader/ebook/${encodeURIComponent(contentId)}?${nextParams.toString()}`, {
-        replace: true,
-      });
+      if (backToParam) {
+        nextParams.set("backTo", backToParam);
+      }
+      navigate(`${readerPath}?${nextParams.toString()}`, { replace: true });
     },
-    [contentId, libraryIdParam, navigate],
+    [backToParam, contentId, libraryIdParam, navigate, readerPath],
   );
   const updateReaderSettings = useCallback(
     (next: Partial<ReaderSettings>) => {

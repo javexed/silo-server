@@ -108782,6 +108782,296 @@
       "value": "⟦Ûšéŕñåɱé~~~~⟧"
     }
   ],
+  "web.books.app.backToSilo": [
+    {
+      "type": 0,
+      "value": "⟦Ɓåçķ ţö Šîļö~~~~~⟧"
+    }
+  ],
+  "web.books.app.book.continue": [
+    {
+      "type": 0,
+      "value": "⟦Çöñţîñûé ŕéåđîñĝ · "
+    },
+    {
+      "type": 1,
+      "value": "percent"
+    },
+    {
+      "type": 0,
+      "value": "~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.book.inSeries": [
+    {
+      "type": 0,
+      "value": "⟦Ṁöŕé îñ "
+    },
+    {
+      "type": 1,
+      "value": "series"
+    },
+    {
+      "type": 0,
+      "value": "~~~~⟧"
+    }
+  ],
+  "web.books.app.book.inSeriesUnnamed": [
+    {
+      "type": 0,
+      "value": "⟦Ṁöŕé îñ ţĥîš šéŕîéš~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.book.loadFailed": [
+    {
+      "type": 0,
+      "value": "⟦Çöûļđñ'ţ ļöåđ ţĥîš ƀööķ~~~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.book.moreBy": [
+    {
+      "type": 0,
+      "value": "⟦Ṁöŕé ƀý "
+    },
+    {
+      "type": 1,
+      "value": "author"
+    },
+    {
+      "type": 0,
+      "value": "~~~~⟧"
+    }
+  ],
+  "web.books.app.book.moreByUnnamed": [
+    {
+      "type": 0,
+      "value": "⟦Ṁöŕé ƀý ţĥîš åûţĥöŕ~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.book.noFile": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥîš ƀööķ ĥåš ñö ƒîļé ţö ŕéåđ.~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.book.read": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéåđ~~⟧"
+    }
+  ],
+  "web.books.app.book.readAgain": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéåđ åĝåîñ~~~~⟧"
+    }
+  ],
+  "web.books.app.book.seriesNumber": [
+    {
+      "type": 0,
+      "value": "⟦"
+    },
+    {
+      "type": 1,
+      "value": "series"
+    },
+    {
+      "type": 0,
+      "value": ", ƀööķ "
+    },
+    {
+      "type": 1,
+      "value": "number"
+    },
+    {
+      "type": 0,
+      "value": "~~~⟧"
+    }
+  ],
+  "web.books.app.book.similar": [
+    {
+      "type": 0,
+      "value": "⟦Ýöû ɱîĝĥţ åļšö ļîķé~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.finished": [
+    {
+      "type": 0,
+      "value": "⟦Ƒîñîšĥéđ~~~~⟧"
+    }
+  ],
+  "web.books.app.home.empty": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥîš ļîƀŕåŕý ĥåš ñö ƀööķš ýéţ.~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.home.loadFailed": [
+    {
+      "type": 0,
+      "value": "⟦Çöûļđñ'ţ ļöåđ ýöûŕ ƀööķš~~~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.home.seeAll": [
+    {
+      "type": 0,
+      "value": "⟦Šéé åļļ~~~⟧"
+    }
+  ],
+  "web.books.app.home.title": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéåđîñĝ~~~⟧"
+    }
+  ],
+  "web.books.app.install": [
+    {
+      "type": 0,
+      "value": "⟦Îñšţåļļ åþþ~~~~~⟧"
+    }
+  ],
+  "web.books.app.library.choose": [
+    {
+      "type": 0,
+      "value": "⟦Ļîƀŕåŕý~~~⟧"
+    }
+  ],
+  "web.books.app.library.empty": [
+    {
+      "type": 0,
+      "value": "⟦Ñö ƀööķš ýéţ.~~~~~~⟧"
+    }
+  ],
+  "web.books.app.library.loadFailed": [
+    {
+      "type": 0,
+      "value": "⟦Çöûļđñ'ţ ļöåđ ţĥé ƀööķš~~~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.library.sort.added": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéçéñţļý åđđéđ~~~~~~⟧"
+    }
+  ],
+  "web.books.app.library.sort.author": [
+    {
+      "type": 0,
+      "value": "⟦Åûţĥöŕ~~~⟧"
+    }
+  ],
+  "web.books.app.library.sort.progress": [
+    {
+      "type": 0,
+      "value": "⟦Þŕöĝŕéšš~~~~⟧"
+    }
+  ],
+  "web.books.app.library.sort.title": [
+    {
+      "type": 0,
+      "value": "⟦Ţîţļé~~⟧"
+    }
+  ],
+  "web.books.app.library.sortBy": [
+    {
+      "type": 0,
+      "value": "⟦Šöŕţ ƀý~~~⟧"
+    }
+  ],
+  "web.books.app.name": [
+    {
+      "type": 0,
+      "value": "⟦Šîļö Ɓööķš~~~~⟧"
+    }
+  ],
+  "web.books.app.nav.home": [
+    {
+      "type": 0,
+      "value": "⟦Ĥöɱé~~⟧"
+    }
+  ],
+  "web.books.app.nav.library": [
+    {
+      "type": 0,
+      "value": "⟦Ļîƀŕåŕý~~~⟧"
+    }
+  ],
+  "web.books.app.nav.search": [
+    {
+      "type": 0,
+      "value": "⟦Šéåŕçĥ~~~⟧"
+    }
+  ],
+  "web.books.app.noLibrary.body": [
+    {
+      "type": 0,
+      "value": "⟦Šîļö Ɓööķš šĥöŵš ţĥé éƀööķ ļîƀŕåŕîéš öƒ ţĥîš šéŕṽéŕ. Åšķ åñ åđɱîñîšţŕåţöŕ ţö åđđ öñé, öŕ ţö ĝîṽé ţĥîš þŕöƒîļé åççéšš ţö öñé.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.noLibrary.title": [
+    {
+      "type": 0,
+      "value": "⟦Ñö ƀööķš ĥéŕé ýéţ~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.search.authors": [
+    {
+      "type": 0,
+      "value": "⟦Åûţĥöŕš~~~⟧"
+    }
+  ],
+  "web.books.app.search.books": [
+    {
+      "type": 0,
+      "value": "⟦Ɓööķš~~⟧"
+    }
+  ],
+  "web.books.app.search.hint": [
+    {
+      "type": 0,
+      "value": "⟦Šéåŕçĥ ƒöŕ å ƀööķ ƀý îţš ţîţļé öŕ îţš åûţĥöŕ.~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.search.label": [
+    {
+      "type": 0,
+      "value": "⟦Šéåŕçĥ ƀööķš~~~~~⟧"
+    }
+  ],
+  "web.books.app.search.noMatch": [
+    {
+      "type": 0,
+      "value": "⟦Ñöţĥîñĝ ƒöûñđ ƒöŕ “"
+    },
+    {
+      "type": 1,
+      "value": "query"
+    },
+    {
+      "type": 0,
+      "value": "”~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.search.noTitleMatch": [
+    {
+      "type": 0,
+      "value": "⟦Ñö ţîţļéš ɱåţçĥ “"
+    },
+    {
+      "type": 1,
+      "value": "query"
+    },
+    {
+      "type": 0,
+      "value": "”~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.search.placeholder": [
+    {
+      "type": 0,
+      "value": "⟦Ţîţļéš åñđ åûţĥöŕš~~~~~~~~⟧"
+    }
+  ],
   "web.calendar.allLibraries": [
     {
       "type": 0,

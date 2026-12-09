@@ -115,6 +115,9 @@ type frontendHandler struct {
 	// revalidations that no-cache makes the common case — skip re-reading,
 	// re-rendering, and re-hashing the document.
 	shell atomic.Pointer[renderedShell]
+	// appShells are the same for the installable apps' pages, one per entry
+	// of installableApps (see appShell).
+	appShells [len(installableApps)]atomic.Pointer[renderedShell]
 }
 
 type renderedShell struct {
@@ -196,7 +199,7 @@ func (h *frontendHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// SPA fallback: serve the (branded) index.html shell.
-	shell, ok := h.brandedShell(r)
+	shell, ok := h.brandedShell(r, installableAppAt(path))
 	if !ok {
 		http.Error(w, "index.html not found", http.StatusInternalServerError)
 		return
@@ -372,7 +375,7 @@ func precompressedEncodingPreferences(header string) ([]string, bool) {
 
 // brandedShell returns the branding-rendered index.html and its ETag, reusing
 // the cached rendering while the branding snapshot is unchanged.
-func (h *frontendHandler) brandedShell(r *http.Request) (*renderedShell, bool) {
+func (h *frontendHandler) brandedShell(r *http.Request, app int) (*renderedShell, bool) {
 	if h.rawIndex == nil {
 		return nil, false
 	}
@@ -382,16 +385,64 @@ func (h *frontendHandler) brandedShell(r *http.Request) (*renderedShell, bool) {
 		snap = Branding.Load(r.Context())
 		brandingKey = snap.RenderKey()
 	}
-	if cached := h.shell.Load(); cached != nil && cached.brandingKey == brandingKey {
+	cache := &h.shell
+	if app >= 0 {
+		cache = &h.appShells[app]
+	}
+	if cached := cache.Load(); cached != nil && cached.brandingKey == brandingKey {
 		return cached, true
 	}
 	body := h.rawIndex
 	if Branding != nil {
 		body = branding.RenderIndexHTML(h.rawIndex, snap)
 	}
+	if app >= 0 {
+		body = installableApps[app].shell(body)
+	}
 	rendered := &renderedShell{brandingKey: brandingKey, body: body, etag: contentETag(body)}
-	h.shell.Store(rendered)
+	cache.Store(rendered)
 	return rendered, true
+}
+
+// installableApp is an app a browser can install beside the full site, at a
+// path of its own (web/src/lib/installableApp.ts).
+type installableApp struct {
+	// path is the app's home without its trailing slash; its pages are path
+	// itself and everything under path + "/".
+	path      string
+	manifest  string
+	touchIcon string
+	title     string
+}
+
+// installableApps are the apps installable beside the full site: Silo Books
+// (web/src/lib/books/app.ts).
+var installableApps = [...]installableApp{
+	{path: "/read", manifest: "/books.webmanifest", touchIcon: "/books-app-icon-192.png", title: "Silo Books"},
+}
+
+// installableAppAt returns the index in installableApps of the app path is a
+// page of, or -1 for a page of the full site.
+func installableAppAt(path string) int {
+	for i, app := range installableApps {
+		if path == app.path || strings.HasPrefix(path, app.path+"/") {
+			return i
+		}
+	}
+	return -1
+}
+
+// shell links the app's manifest, home-screen icon and name in the shell
+// itself. The page also swaps them in from script, but Safari on iOS takes
+// the start page for "Add to Home Screen" from the manifest the HTML linked,
+// so the app would otherwise open on the full site.
+func (app installableApp) shell(body []byte) []byte {
+	body = bytes.Replace(body, []byte(`<link rel="manifest" href="/site.webmanifest" />`),
+		[]byte(`<link rel="manifest" href="`+app.manifest+`" />`), 1)
+	body = bytes.Replace(body, []byte(`<link rel="apple-touch-icon" href="/apple-touch-icon.png" />`),
+		[]byte(`<link rel="apple-touch-icon" href="`+app.touchIcon+`" data-site-href="/apple-touch-icon.png" />`+
+			`<meta name="apple-mobile-web-app-title" content="`+app.title+`" />`), 1)
+	return body
 }
 
 // staticETag returns the content ETag for a bundled static file, computing and

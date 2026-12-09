@@ -105238,6 +105238,280 @@
       "value": "\u200F\u202EUsername\u202C"
     }
   ],
+  "web.books.app.backToSilo": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EBack to Silo\u202C"
+    }
+  ],
+  "web.books.app.book.continue": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EContinue reading · \u202C"
+    },
+    {
+      "type": 1,
+      "value": "percent"
+    }
+  ],
+  "web.books.app.book.inSeries": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EMore in \u202C"
+    },
+    {
+      "type": 1,
+      "value": "series"
+    }
+  ],
+  "web.books.app.book.inSeriesUnnamed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EMore in this series\u202C"
+    }
+  ],
+  "web.books.app.book.loadFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECouldn't load this book\u202C"
+    }
+  ],
+  "web.books.app.book.moreBy": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EMore by \u202C"
+    },
+    {
+      "type": 1,
+      "value": "author"
+    }
+  ],
+  "web.books.app.book.moreByUnnamed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EMore by this author\u202C"
+    }
+  ],
+  "web.books.app.book.noFile": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThis book has no file to read.\u202C"
+    }
+  ],
+  "web.books.app.book.read": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERead\u202C"
+    }
+  ],
+  "web.books.app.book.readAgain": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERead again\u202C"
+    }
+  ],
+  "web.books.app.book.seriesNumber": [
+    {
+      "type": 0,
+      "value": "\u200F"
+    },
+    {
+      "type": 1,
+      "value": "series"
+    },
+    {
+      "type": 0,
+      "value": "\u202E, book \u202C"
+    },
+    {
+      "type": 1,
+      "value": "number"
+    }
+  ],
+  "web.books.app.book.similar": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EYou might also like\u202C"
+    }
+  ],
+  "web.books.app.finished": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFinished\u202C"
+    }
+  ],
+  "web.books.app.home.empty": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThis library has no books yet.\u202C"
+    }
+  ],
+  "web.books.app.home.loadFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECouldn't load your books\u202C"
+    }
+  ],
+  "web.books.app.home.seeAll": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESee all\u202C"
+    }
+  ],
+  "web.books.app.home.title": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EReading\u202C"
+    }
+  ],
+  "web.books.app.install": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EInstall app\u202C"
+    }
+  ],
+  "web.books.app.library.choose": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ELibrary\u202C"
+    }
+  ],
+  "web.books.app.library.empty": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENo books yet.\u202C"
+    }
+  ],
+  "web.books.app.library.loadFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECouldn't load the books\u202C"
+    }
+  ],
+  "web.books.app.library.sort.added": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERecently added\u202C"
+    }
+  ],
+  "web.books.app.library.sort.author": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EAuthor\u202C"
+    }
+  ],
+  "web.books.app.library.sort.progress": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EProgress\u202C"
+    }
+  ],
+  "web.books.app.library.sort.title": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ETitle\u202C"
+    }
+  ],
+  "web.books.app.library.sortBy": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESort by\u202C"
+    }
+  ],
+  "web.books.app.name": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESilo Books\u202C"
+    }
+  ],
+  "web.books.app.nav.home": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EHome\u202C"
+    }
+  ],
+  "web.books.app.nav.library": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ELibrary\u202C"
+    }
+  ],
+  "web.books.app.nav.search": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESearch\u202C"
+    }
+  ],
+  "web.books.app.noLibrary.body": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESilo Books shows the ebook libraries of this server. Ask an administrator to add one, or to give this profile access to one.\u202C"
+    }
+  ],
+  "web.books.app.noLibrary.title": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENo books here yet\u202C"
+    }
+  ],
+  "web.books.app.search.authors": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EAuthors\u202C"
+    }
+  ],
+  "web.books.app.search.books": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EBooks\u202C"
+    }
+  ],
+  "web.books.app.search.hint": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESearch for a book by its title or its author.\u202C"
+    }
+  ],
+  "web.books.app.search.label": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESearch books\u202C"
+    }
+  ],
+  "web.books.app.search.noMatch": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENothing found for “\u202C"
+    },
+    {
+      "type": 1,
+      "value": "query"
+    },
+    {
+      "type": 0,
+      "value": "\u202E”\u202C"
+    }
+  ],
+  "web.books.app.search.noTitleMatch": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENo titles match “\u202C"
+    },
+    {
+      "type": 1,
+      "value": "query"
+    },
+    {
+      "type": 0,
+      "value": "\u202E”\u202C"
+    }
+  ],
+  "web.books.app.search.placeholder": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ETitles and authors\u202C"
+    }
+  ],
   "web.calendar.allLibraries": [
     {
       "type": 0,

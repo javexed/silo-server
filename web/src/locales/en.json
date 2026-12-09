@@ -100210,6 +100210,276 @@
       "value": "Username"
     }
   ],
+  "web.books.app.backToSilo": [
+    {
+      "type": 0,
+      "value": "Back to Silo"
+    }
+  ],
+  "web.books.app.book.continue": [
+    {
+      "type": 0,
+      "value": "Continue reading · "
+    },
+    {
+      "type": 1,
+      "value": "percent"
+    }
+  ],
+  "web.books.app.book.inSeries": [
+    {
+      "type": 0,
+      "value": "More in "
+    },
+    {
+      "type": 1,
+      "value": "series"
+    }
+  ],
+  "web.books.app.book.inSeriesUnnamed": [
+    {
+      "type": 0,
+      "value": "More in this series"
+    }
+  ],
+  "web.books.app.book.loadFailed": [
+    {
+      "type": 0,
+      "value": "Couldn't load this book"
+    }
+  ],
+  "web.books.app.book.moreBy": [
+    {
+      "type": 0,
+      "value": "More by "
+    },
+    {
+      "type": 1,
+      "value": "author"
+    }
+  ],
+  "web.books.app.book.moreByUnnamed": [
+    {
+      "type": 0,
+      "value": "More by this author"
+    }
+  ],
+  "web.books.app.book.noFile": [
+    {
+      "type": 0,
+      "value": "This book has no file to read."
+    }
+  ],
+  "web.books.app.book.read": [
+    {
+      "type": 0,
+      "value": "Read"
+    }
+  ],
+  "web.books.app.book.readAgain": [
+    {
+      "type": 0,
+      "value": "Read again"
+    }
+  ],
+  "web.books.app.book.seriesNumber": [
+    {
+      "type": 1,
+      "value": "series"
+    },
+    {
+      "type": 0,
+      "value": ", book "
+    },
+    {
+      "type": 1,
+      "value": "number"
+    }
+  ],
+  "web.books.app.book.similar": [
+    {
+      "type": 0,
+      "value": "You might also like"
+    }
+  ],
+  "web.books.app.finished": [
+    {
+      "type": 0,
+      "value": "Finished"
+    }
+  ],
+  "web.books.app.home.empty": [
+    {
+      "type": 0,
+      "value": "This library has no books yet."
+    }
+  ],
+  "web.books.app.home.loadFailed": [
+    {
+      "type": 0,
+      "value": "Couldn't load your books"
+    }
+  ],
+  "web.books.app.home.seeAll": [
+    {
+      "type": 0,
+      "value": "See all"
+    }
+  ],
+  "web.books.app.home.title": [
+    {
+      "type": 0,
+      "value": "Reading"
+    }
+  ],
+  "web.books.app.install": [
+    {
+      "type": 0,
+      "value": "Install app"
+    }
+  ],
+  "web.books.app.library.choose": [
+    {
+      "type": 0,
+      "value": "Library"
+    }
+  ],
+  "web.books.app.library.empty": [
+    {
+      "type": 0,
+      "value": "No books yet."
+    }
+  ],
+  "web.books.app.library.loadFailed": [
+    {
+      "type": 0,
+      "value": "Couldn't load the books"
+    }
+  ],
+  "web.books.app.library.sort.added": [
+    {
+      "type": 0,
+      "value": "Recently added"
+    }
+  ],
+  "web.books.app.library.sort.author": [
+    {
+      "type": 0,
+      "value": "Author"
+    }
+  ],
+  "web.books.app.library.sort.progress": [
+    {
+      "type": 0,
+      "value": "Progress"
+    }
+  ],
+  "web.books.app.library.sort.title": [
+    {
+      "type": 0,
+      "value": "Title"
+    }
+  ],
+  "web.books.app.library.sortBy": [
+    {
+      "type": 0,
+      "value": "Sort by"
+    }
+  ],
+  "web.books.app.name": [
+    {
+      "type": 0,
+      "value": "Silo Books"
+    }
+  ],
+  "web.books.app.nav.home": [
+    {
+      "type": 0,
+      "value": "Home"
+    }
+  ],
+  "web.books.app.nav.library": [
+    {
+      "type": 0,
+      "value": "Library"
+    }
+  ],
+  "web.books.app.nav.search": [
+    {
+      "type": 0,
+      "value": "Search"
+    }
+  ],
+  "web.books.app.noLibrary.body": [
+    {
+      "type": 0,
+      "value": "Silo Books shows the ebook libraries of this server. Ask an administrator to add one, or to give this profile access to one."
+    }
+  ],
+  "web.books.app.noLibrary.title": [
+    {
+      "type": 0,
+      "value": "No books here yet"
+    }
+  ],
+  "web.books.app.search.authors": [
+    {
+      "type": 0,
+      "value": "Authors"
+    }
+  ],
+  "web.books.app.search.books": [
+    {
+      "type": 0,
+      "value": "Books"
+    }
+  ],
+  "web.books.app.search.hint": [
+    {
+      "type": 0,
+      "value": "Search for a book by its title or its author."
+    }
+  ],
+  "web.books.app.search.label": [
+    {
+      "type": 0,
+      "value": "Search books"
+    }
+  ],
+  "web.books.app.search.noMatch": [
+    {
+      "type": 0,
+      "value": "Nothing found for “"
+    },
+    {
+      "type": 1,
+      "value": "query"
+    },
+    {
+      "type": 0,
+      "value": "”"
+    }
+  ],
+  "web.books.app.search.noTitleMatch": [
+    {
+      "type": 0,
+      "value": "No titles match “"
+    },
+    {
+      "type": 1,
+      "value": "query"
+    },
+    {
+      "type": 0,
+      "value": "”"
+    }
+  ],
+  "web.books.app.search.placeholder": [
+    {
+      "type": 0,
+      "value": "Titles and authors"
+    }
+  ],
   "web.calendar.allLibraries": [
     {
       "type": 0,

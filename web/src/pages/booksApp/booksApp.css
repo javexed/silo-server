@@ -1,0 +1,36 @@
+/*
+ * Silo Books' frame. On a phone the app's tabs are fixed under the page, which
+ * ends above them.
+ */
+
+@layer components {
+  .books-app {
+    --books-app-tabs-height: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+  }
+  @media (min-width: 64rem) {
+    .books-app {
+      --books-app-tabs-height: 0px;
+    }
+  }
+
+  .books-app-tabs {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .books-app-page {
+    padding-bottom: calc(var(--books-app-tabs-height) + 1rem);
+  }
+
+  /* The library's and the search's books: three to a row on a phone, as many as fit beyond. */
+  .books-app-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem 0.75rem;
+  }
+  @media (min-width: 40rem) {
+    .books-app-grid {
+      grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+      gap: 1.75rem 1.25rem;
+    }
+  }
+}

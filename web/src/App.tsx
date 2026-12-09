@@ -58,6 +58,7 @@ import {
   WatchPlaybackProvider,
 } from "@/playback/WatchPlaybackChrome";
 import { AudiobookPlaybackProvider } from "@/pages/audiobooks/player/audiobookPlaybackContext";
+import { BOOKS_APP_PATH } from "@/lib/books/app";
 import {
   buildLegacyBrowseCatalogHref,
   buildPersonalCatalogHref,
@@ -106,6 +107,7 @@ const ItemDetail = lazy(importItemDetail);
 const EbookReader = lazy(() => import("@/pages/EbookReader"));
 const PersonDetail = lazy(importPersonDetail);
 const BoxSetPage = lazy(() => import("@/pages/BoxSetPage"));
+const BooksApp = lazy(() => import("@/pages/booksApp/BooksApp"));
 const Collections = lazy(importCollections);
 const CollectionEditorPage = lazy(() => import("@/pages/CollectionEditorPage"));
 const Notifications = lazy(() => import("@/pages/Notifications"));
@@ -586,6 +588,15 @@ function AppRoutes() {
                   element={
                     <RequireProfile>
                       <EbookReader />
+                    </RequireProfile>
+                  }
+                />
+                {/* Silo Books: the ebook-only app, in its own frame. */}
+                <Route
+                  path={`${BOOKS_APP_PATH}/*`}
+                  element={
+                    <RequireProfile>
+                      <BooksApp />
                     </RequireProfile>
                   }
                 />
