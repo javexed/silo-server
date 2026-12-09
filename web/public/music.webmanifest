@@ -1,7 +1,7 @@
 {
   "id": "/listen",
   "name": "Silo Music",
-  "short_name": "Music",
+  "short_name": "Silo Music",
   "description": "The music of your Silo server.",
   "categories": ["music", "entertainment"],
   "icons": [
