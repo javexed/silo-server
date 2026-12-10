@@ -1,16 +1,24 @@
+import { useId } from "react";
 import { useQueries } from "@tanstack/react-query";
+import { BookOpen } from "lucide-react";
+import { Link } from "react-router";
 
 import type { ResolvedSection, SectionItem } from "@/api/types";
 import { loadErrorDescription } from "@/components/loadErrorDescription";
+import MediaCardArtwork from "@/components/MediaCardArtwork";
 import PageUnavailable from "@/components/PageUnavailable";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { sectionKeys } from "@/hooks/queries/keys";
 import { fetchLibrarySectionItems, useLibraryLayout } from "@/hooks/queries/sections";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useT } from "@/i18n";
-import { booksAppHref } from "@/lib/books/app";
+import { formatLocale } from "@/lib/appLocale";
+import { booksAppHref, booksBookHref, booksReadHref } from "@/lib/books/app";
 import { useSectionTitle } from "@/lib/sectionTitle";
 import { BOOK_SHELF_CARD_CLASS, BookCard, BookShelf, type BookCardBook } from "./BookParts";
+import { BooksAccountButton } from "./BooksAccount";
+import BooksPage from "./BooksPage";
 import { useBooksAppLibraryId } from "./booksLibraryChoice";
 
 const SECTION_STALE_TIME = 5 * 60 * 1000;
@@ -31,10 +39,16 @@ function bookOf(item: SectionItem): BookCardBook {
   };
 }
 
+/** The books of a row; the first book of Continue Reading is the page's Reading Now card instead. */
+function shelfBooks(section: ResolvedSection): SectionItem[] {
+  const books = section.items.filter((item) => item.type === "ebook");
+  return section.section_type === "continue_watching" ? books.slice(1) : books;
+}
+
 function SectionShelf({ section, libraryId }: { section: ResolvedSection; libraryId: number }) {
   const sectionTitle = useSectionTitle();
   const t = useT();
-  const books = section.items.filter((item) => item.type === "ebook");
+  const books = shelfBooks(section);
   if (books.length === 0) return null;
   const continuing = section.section_type === "continue_watching";
   return (
@@ -52,6 +66,72 @@ function SectionShelf({ section, libraryId }: { section: ResolvedSection; librar
         </li>
       ))}
     </BookShelf>
+  );
+}
+
+/**
+ * The book the profile is reading, large at the top of the page, with how
+ * far it has got and the button that opens it where it stopped, as Apple
+ * Books' Reading Now has it.
+ */
+function ReadingNow({
+  item,
+  title,
+  libraryId,
+}: {
+  item: SectionItem;
+  title: string;
+  libraryId: number;
+}) {
+  const t = useT();
+  const headingId = useId();
+  const book = bookOf(item);
+  const read = book.progress ?? 0;
+  const percent = new Intl.NumberFormat(formatLocale(), { style: "percent" }).format(read);
+  return (
+    <section aria-labelledby={headingId} className="px-4 sm:px-6 lg:px-10">
+      <div className="books-hero">
+        <Link
+          to={booksBookHref(item.content_id, libraryId)}
+          className="books-cover w-28 shrink-0 sm:w-32"
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          <MediaCardArtwork
+            src={item.poster_url}
+            alt=""
+            mediaType="ebook"
+            thumbhash={item.poster_thumbhash}
+            scrim="none"
+            priority
+          />
+        </Link>
+        <div className="grid min-w-0 content-center gap-2">
+          <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+            {title}
+          </p>
+          <h2 id={headingId} dir="auto" className="line-clamp-3 text-lg leading-snug font-bold">
+            <Link to={booksBookHref(item.content_id, libraryId)}>{item.title}</Link>
+          </h2>
+          <div
+            className="bg-foreground/15 h-1 overflow-hidden rounded-full"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(read * 100)}
+            aria-valuetext={percent}
+          >
+            <div className="bg-primary h-full rounded-full" style={{ width: `${read * 100}%` }} />
+          </div>
+          <Button asChild className="mt-1 min-h-11 justify-self-start rounded-full px-5">
+            <Link to={booksReadHref(item.content_id, libraryId)}>
+              <BookOpen aria-hidden="true" className="size-4" />
+              {t("web.books.app.book.continue", { percent })}
+            </Link>
+          </Button>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -79,6 +159,7 @@ function HomeSkeleton() {
  */
 export default function BooksAppHome() {
   const t = useT();
+  const sectionTitle = useSectionTitle();
   useDocumentTitle(t("web.books.app.name"));
   const libraryId = useBooksAppLibraryId();
   const layout = useLibraryLayout(libraryId);
@@ -95,38 +176,42 @@ export default function BooksAppHome() {
     })),
   });
 
-  if (layout.isError && !layout.data) {
-    return (
-      <div className="px-4 py-6 sm:px-6 lg:px-10">
-        <PageUnavailable
-          title={t("web.books.app.home.loadFailed")}
-          description={loadErrorDescription(layout.error)}
-          onRetry={() => void layout.refetch()}
-          retrying={layout.isFetching}
-        />
-      </div>
-    );
-  }
-
   const loaded = sections.flatMap((query) => (query.data ? [query.data.section] : []));
   const waiting = layout.isPending || (loaded.length === 0 && sections.some((q) => q.isPending));
   const empty =
     !waiting && loaded.every((section) => section.items.every((item) => item.type !== "ebook"));
+  const continuing = loaded.find((section) => section.section_type === "continue_watching");
+  const current = continuing?.items.find((item) => item.type === "ebook");
 
   return (
-    <div className="grid gap-8 px-4 py-6 sm:px-6 lg:px-10">
-      <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-        {t("web.books.app.home.title")}
-      </h1>
-      {waiting ? (
-        <HomeSkeleton />
+    <BooksPage title={t("web.books.app.home.title")} large trailing={<BooksAccountButton />}>
+      {layout.isError && !layout.data ? (
+        <div className="px-4 py-6 sm:px-6 lg:px-10">
+          <PageUnavailable
+            title={t("web.books.app.home.loadFailed")}
+            description={loadErrorDescription(layout.error)}
+            onRetry={() => void layout.refetch()}
+            retrying={layout.isFetching}
+          />
+        </div>
+      ) : waiting ? (
+        <div className="px-4 py-4 sm:px-6 lg:px-10">
+          <HomeSkeleton />
+        </div>
       ) : empty ? (
-        <p className="text-muted-foreground">{t("web.books.app.home.empty")}</p>
+        <p className="text-muted-foreground px-4 py-4 sm:px-6 lg:px-10">
+          {t("web.books.app.home.empty")}
+        </p>
       ) : (
-        loaded.map((section) => (
-          <SectionShelf key={section.id} section={section} libraryId={libraryId} />
-        ))
+        <div className="grid gap-9 pt-3 pb-8">
+          {continuing && current && (
+            <ReadingNow item={current} title={sectionTitle(continuing)} libraryId={libraryId} />
+          )}
+          {loaded.map((section) => (
+            <SectionShelf key={section.id} section={section} libraryId={libraryId} />
+          ))}
+        </div>
       )}
-    </div>
+    </BooksPage>
   );
 }

@@ -1,25 +1,13 @@
-import { Suspense, useEffect, type ReactNode } from "react";
-import {
-  BookOpen,
-  ChevronLeft,
-  Download,
-  Home,
-  LibraryBig,
-  Search,
-  type LucideIcon,
-} from "lucide-react";
-import { useLocation, useNavigate, useSearchParams } from "react-router";
+import { Suspense, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { BookOpen, ChevronLeft, Home, LibraryBig, Search, type LucideIcon } from "lucide-react";
+import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
 
 import { RouteLoading } from "@/components/RouteLoading";
-import ViewTransitionLink from "@/components/ViewTransitionLink";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { useCurrentProfile } from "@/hooks/useCurrentProfile";
 import { useT, type MessageKey } from "@/i18n";
-import { BOOKS_APP_HOME, BOOKS_APP_MANIFEST, booksAppHref, isBooksAppPath } from "@/lib/books/app";
-import { useInstallPrompt } from "@/lib/installPrompt";
-import { getInitials } from "@/lib/text";
+import { BOOKS_APP_HOME, booksAppHref, isBooksAppPath } from "@/lib/books/app";
 import { cn } from "@/lib/utils";
 import { storage } from "@/utils/storage";
+import { BooksAccountButton } from "./BooksAccount";
 import BooksAppSearchBox from "./BooksAppSearchBox";
 import {
   BooksAppLibraryContext,
@@ -37,6 +25,9 @@ const SECTIONS: readonly { path: string; label: MessageKey; icon: LucideIcon }[]
   { path: "search", label: "web.books.app.nav.search", icon: Search },
   { path: "library", label: "web.books.app.nav.library", icon: LibraryBig },
 ];
+
+/** Navigation state a tab's link carries: switching tabs does not slide, as on iOS. */
+const TAB_STATE = { booksTab: true } as const;
 
 /** The section of the app a path is in: a book's page is part of the library. */
 function sectionOf(pathname: string): string {
@@ -66,51 +57,57 @@ function useLastBooksAppRoute() {
   }, [here, launching, navigate]);
 }
 
-function SectionLink({
-  section,
-  active,
-  layout,
-}: {
-  section: (typeof SECTIONS)[number];
-  active: boolean;
-  layout: "side" | "tab";
-}) {
-  const t = useT();
-  const Icon = section.icon;
-  return (
-    <ViewTransitionLink
-      to={booksAppHref(section.path)}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        "transition-colors",
-        layout === "side"
-          ? "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm"
-          : "flex min-h-14 flex-col items-center justify-center gap-1 text-[0.6875rem]",
-        active
-          ? "text-foreground font-semibold"
-          : "text-muted-foreground hover:text-foreground font-medium",
-        layout === "side" && (active ? "bg-sidebar-accent" : "hover:bg-sidebar-accent"),
-      )}
-    >
-      <Icon aria-hidden="true" className="size-5 shrink-0" />
-      {t(section.label)}
-    </ViewTransitionLink>
-  );
+/**
+ * How the page that just opened arrives, as on iOS: a page opened from
+ * another slides in from the trailing edge ("push"), going back slides the
+ * one behind in from the leading edge ("pop"), and a tab switch, a replace
+ * or a page whose history is unknown just appears. Worked out from the
+ * router's own history keys, so the browser's back works the same.
+ */
+function usePageMotion() {
+  const page = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+  const type = useNavigationType();
+  const stack = useRef<string[]>([]);
+  useLayoutEffect(() => {
+    const keys = stack.current;
+    let motion: "push" | "pop" | null = null;
+    if (type === "PUSH") {
+      keys.push(location.key);
+      motion = "push";
+    } else if (type === "REPLACE") {
+      keys[Math.max(0, keys.length - 1)] = location.key;
+    } else {
+      const at = keys.indexOf(location.key);
+      if (at >= 0 && at < keys.length - 1) {
+        keys.length = at + 1;
+        motion = "pop";
+      } else if (at < 0) {
+        keys.push(location.key);
+      }
+    }
+    const tab = (location.state as { booksTab?: boolean } | null)?.booksTab === true;
+    const element = page.current;
+    if (!element) return;
+    if (motion && !tab) element.dataset.motion = motion;
+    else delete element.dataset.motion;
+  }, [location.key, location.state, type]);
+  return page;
 }
 
 /**
- * Silo Books' own frame: a sidebar on a wide window, tabs under the page on a
- * phone, and nothing of the rest of Silo but the way back to it.
+ * Silo Books' own frame: on a phone, tabs along the bottom as an iOS app
+ * has them, and each page with its own bar (BooksPage); on a wide window, a
+ * sidebar. Nothing of the rest of Silo but the way back to it.
  */
 export default function BooksAppShell({ children }: { children: ReactNode }) {
   const t = useT();
   const { pathname } = useLocation();
   const { libraries, library } = useBooksAppLibraries();
-  const install = useInstallPrompt(BOOKS_APP_MANIFEST);
   const section = sectionOf(pathname);
   const backToSilo = library ? `/library/${library.id}` : "/";
-
   useLastBooksAppRoute();
+  const pageRef = usePageMotion();
 
   return (
     <BooksAppLibraryContext.Provider value={library?.id ?? 0}>
@@ -119,17 +116,16 @@ export default function BooksAppShell({ children }: { children: ReactNode }) {
           aria-label={t("web.books.app.name")}
           className="bg-sidebar border-sidebar-border fixed inset-y-0 start-0 z-30 hidden w-60 flex-col gap-5 overflow-y-auto border-e px-3 pt-5 pb-4 lg:flex"
         >
-          <ViewTransitionLink
+          <Link
             to={BOOKS_APP_HOME}
+            state={TAB_STATE}
             className="flex min-h-11 items-center gap-2.5 rounded-lg px-2"
           >
             <span className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-lg">
               <BookOpen aria-hidden="true" className="size-4.5" />
             </span>
-            <span className="font-display text-lg font-bold tracking-tight">
-              {t("web.books.app.name")}
-            </span>
-          </ViewTransitionLink>
+            <span className="text-lg font-bold tracking-tight">{t("web.books.app.name")}</span>
+          </Link>
 
           <ul className="grid list-none gap-0.5">
             {SECTIONS.map((entry) => (
@@ -161,68 +157,30 @@ export default function BooksAppShell({ children }: { children: ReactNode }) {
           <div className="min-h-0 flex-1" />
 
           <div className="border-sidebar-border grid gap-1 border-t pt-3">
-            {install.available && (
-              <button
-                type="button"
-                onClick={install.install}
-                className="border-border hover:bg-sidebar-accent flex min-h-11 items-center gap-2.5 rounded-lg border px-3 text-start text-sm font-semibold"
-              >
-                <Download aria-hidden="true" className="size-4.5 shrink-0" />
-                {t("web.books.app.install")}
-              </button>
-            )}
-            <ViewTransitionLink
+            <Link
               to={backToSilo}
               className="text-muted-foreground hover:text-foreground flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium"
             >
               <ChevronLeft aria-hidden="true" className="size-4 shrink-0 rtl:rotate-180" />
               {t("web.books.app.backToSilo")}
-            </ViewTransitionLink>
+            </Link>
           </div>
         </nav>
 
         <div className="books-app-page flex min-h-dvh flex-col lg:ms-60">
-          <header className="flex items-center justify-between gap-3 px-4 pt-4 sm:px-6 lg:hidden">
-            <ViewTransitionLink
-              to={backToSilo}
-              aria-label={t("web.books.app.backToSilo")}
-              title={t("web.books.app.backToSilo")}
-              className="text-muted-foreground hover:text-foreground -ms-2 flex size-11 items-center justify-center rounded-full"
-            >
-              <ChevronLeft aria-hidden="true" className="size-5 rtl:rotate-180" />
-            </ViewTransitionLink>
-            <span className="font-display text-base font-bold tracking-tight">
-              {t("web.books.app.name")}
-            </span>
-            <div className="flex items-center gap-1">
-              {install.available && (
-                <button
-                  type="button"
-                  onClick={install.install}
-                  aria-label={t("web.books.app.install")}
-                  title={t("web.books.app.install")}
-                  className="text-muted-foreground hover:text-foreground flex size-11 items-center justify-center rounded-full"
-                >
-                  <Download aria-hidden="true" className="size-5" />
-                </button>
-              )}
-              <ProfileBadge />
-            </div>
-          </header>
           <header className="hidden items-center justify-between gap-4 px-10 pt-5 lg:flex">
             <BooksAppSearchBox className="w-full max-w-lg" />
-            <ProfileBadge />
+            <BooksAccountButton />
           </header>
           <main id="main-content" className="min-w-0 flex-1">
             {/* A page's chunk loads inside the frame, which stays up. */}
-            <Suspense fallback={<RouteLoading />}>{children}</Suspense>
+            <div ref={pageRef} key={pathname} className="books-page-motion">
+              <Suspense fallback={<RouteLoading />}>{children}</Suspense>
+            </div>
           </main>
         </div>
 
-        <nav
-          aria-label={t("web.books.app.name")}
-          className="books-app-tabs bg-background/95 border-border fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur-md lg:hidden"
-        >
+        <nav aria-label={t("web.books.app.name")} className="books-app-tabs lg:hidden">
           <ul className="grid list-none grid-cols-3">
             {SECTIONS.map((entry) => (
               <li key={entry.path}>
@@ -236,24 +194,43 @@ export default function BooksAppShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** Whose books these are: the profile's picture or initials, leading to the choice of profile. */
-function ProfileBadge() {
+function SectionLink({
+  section,
+  active,
+  layout,
+}: {
+  section: (typeof SECTIONS)[number];
+  active: boolean;
+  layout: "side" | "tab";
+}) {
   const t = useT();
-  const { profile } = useCurrentProfile();
-  if (!profile) return null;
+  const { pathname } = useLocation();
+  const Icon = section.icon;
+  const href = booksAppHref(section.path);
   return (
-    <ViewTransitionLink
-      to="/profiles"
-      aria-label={t("web.shell.sidebar.switchProfile")}
-      title={profile.name}
-      className="flex size-11 shrink-0 items-center justify-center rounded-full"
+    <Link
+      to={href}
+      state={TAB_STATE}
+      aria-current={active ? "page" : undefined}
+      onClick={(event) => {
+        // On iOS a tap on the tab you are on goes back to its top.
+        if (active && pathname === href) {
+          event.preventDefault();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }}
+      className={cn(
+        layout === "tab"
+          ? "books-tab"
+          : "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium",
+        layout === "side" &&
+          (active
+            ? "bg-sidebar-accent text-foreground"
+            : "text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/60"),
+      )}
     >
-      <Avatar className="size-9">
-        {profile.avatar_url ? <AvatarImage src={profile.avatar_url} alt="" /> : null}
-        <AvatarFallback className="bg-primary text-primary-foreground text-xs font-bold">
-          {getInitials(profile.name)}
-        </AvatarFallback>
-      </Avatar>
-    </ViewTransitionLink>
+      <Icon aria-hidden="true" className={layout === "tab" ? "size-6" : "size-4.5 shrink-0"} />
+      <span>{t(section.label)}</span>
+    </Link>
   );
 }

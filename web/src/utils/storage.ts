@@ -30,6 +30,7 @@ const STORAGE_KEYS = {
   BOOKS_APP_ROUTE: "silo-books-app-route",
   BOOKS_APP_LIBRARY: "silo-books-app-library",
   BOOKS_APP_LIBRARY_SORT: "silo-books-app-library-sort",
+  BOOKS_APP_READER_SETTINGS: "silo-books-app-reader-settings",
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];

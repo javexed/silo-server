@@ -108782,6 +108782,12 @@
       "value": "⟦Ûšéŕñåɱé~~~~⟧"
     }
   ],
+  "web.books.app.account.label": [
+    {
+      "type": 0,
+      "value": "⟦Þŕöƒîļé~~~⟧"
+    }
+  ],
   "web.books.app.backToSilo": [
     {
       "type": 0,
@@ -108924,12 +108930,6 @@
       "value": "⟦Ŕéåđîñĝ~~~⟧"
     }
   ],
-  "web.books.app.install": [
-    {
-      "type": 0,
-      "value": "⟦Îñšţåļļ åþþ~~~~~⟧"
-    }
-  ],
   "web.books.app.library.choose": [
     {
       "type": 0,
@@ -108951,7 +108951,7 @@
   "web.books.app.library.sort.added": [
     {
       "type": 0,
-      "value": "⟦Ŕéçéñţļý åđđéđ~~~~~~⟧"
+      "value": "⟦Ñéŵéšţ~~~⟧"
     }
   ],
   "web.books.app.library.sort.author": [
@@ -109012,6 +109012,238 @@
     {
       "type": 0,
       "value": "⟦Ñö ƀööķš ĥéŕé ýéţ~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.appearance": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥéɱéš & Šéţţîñĝš~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.back": [
+    {
+      "type": 0,
+      "value": "⟦Ɓåçķ~~⟧"
+    }
+  ],
+  "web.books.app.reader.contents": [
+    {
+      "type": 0,
+      "value": "⟦Çöñţéñţš~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.done": [
+    {
+      "type": 0,
+      "value": "⟦Đöñé~~⟧"
+    }
+  ],
+  "web.books.app.reader.fixedLayout": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥîš ƀööķ öþéñš îñ Šîļö'š ŕéåđéŕ~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.font": [
+    {
+      "type": 0,
+      "value": "⟦Ƒöñţ~~⟧"
+    }
+  ],
+  "web.books.app.reader.font.original": [
+    {
+      "type": 0,
+      "value": "⟦Öŕîĝîñåļ~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.font.sans": [
+    {
+      "type": 0,
+      "value": "⟦Šåñš~~⟧"
+    }
+  ],
+  "web.books.app.reader.font.serif": [
+    {
+      "type": 0,
+      "value": "⟦Šéŕîƒ~~⟧"
+    }
+  ],
+  "web.books.app.reader.hideControls": [
+    {
+      "type": 0,
+      "value": "⟦Ĥîđé çöñţŕöļš~~~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.lineSpacing": [
+    {
+      "type": 0,
+      "value": "⟦Ļîñé šþåçîñĝ~~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.loadFailed": [
+    {
+      "type": 0,
+      "value": "⟦Çöûļđñ'ţ öþéñ ţĥîš ƀööķ~~~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.margins": [
+    {
+      "type": 0,
+      "value": "⟦Ṁåŕĝîñš~~~⟧"
+    }
+  ],
+  "web.books.app.reader.margins.narrow": [
+    {
+      "type": 0,
+      "value": "⟦Ñåŕŕöŵ~~~⟧"
+    }
+  ],
+  "web.books.app.reader.margins.normal": [
+    {
+      "type": 0,
+      "value": "⟦Ñöŕɱåļ~~~⟧"
+    }
+  ],
+  "web.books.app.reader.margins.wide": [
+    {
+      "type": 0,
+      "value": "⟦Ŵîđé~~⟧"
+    }
+  ],
+  "web.books.app.reader.minutesLeft": [
+    {
+      "type": 6,
+      "value": "minutes",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "⟦"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " ɱîñ ļéƒţ îñ çĥåþţéŕ~~~~~~~~⟧"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "⟦"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " ɱîñ ļéƒţ îñ çĥåþţéŕ~~~~~~~~⟧"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.books.app.reader.nextPage": [
+    {
+      "type": 0,
+      "value": "⟦Ñéẋţ þåĝé~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.openInSilo": [
+    {
+      "type": 0,
+      "value": "⟦Öþéñ îñ Šîļö'š ŕéåđéŕ~~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.position": [
+    {
+      "type": 0,
+      "value": "⟦Þöšîţîöñ îñ ţĥé ƀööķ~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.previousPage": [
+    {
+      "type": 0,
+      "value": "⟦Þŕéṽîöûš þåĝé~~~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.retry": [
+    {
+      "type": 0,
+      "value": "⟦Ţŕý åĝåîñ~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.scrolling": [
+    {
+      "type": 0,
+      "value": "⟦Šçŕöļļ îñšţéåđ öƒ ţûŕñîñĝ þåĝéš~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.showControls": [
+    {
+      "type": 0,
+      "value": "⟦Šĥöŵ çöñţŕöļš~~~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.spacing.compact": [
+    {
+      "type": 0,
+      "value": "⟦Çöɱþåçţ~~~⟧"
+    }
+  ],
+  "web.books.app.reader.spacing.normal": [
+    {
+      "type": 0,
+      "value": "⟦Ñöŕɱåļ~~~⟧"
+    }
+  ],
+  "web.books.app.reader.spacing.relaxed": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéļåẋéđ~~~⟧"
+    }
+  ],
+  "web.books.app.reader.textLarger": [
+    {
+      "type": 0,
+      "value": "⟦Ļåŕĝéŕ ţéẋţ~~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.textSmaller": [
+    {
+      "type": 0,
+      "value": "⟦Šɱåļļéŕ ţéẋţ~~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.theme.dark": [
+    {
+      "type": 0,
+      "value": "⟦Ñîĝĥţ~~⟧"
+    }
+  ],
+  "web.books.app.reader.theme.light": [
+    {
+      "type": 0,
+      "value": "⟦Öŕîĝîñåļ~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.theme.sepia": [
+    {
+      "type": 0,
+      "value": "⟦Þåþéŕ~~⟧"
+    }
+  ],
+  "web.books.app.reader.themes": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥéɱéš~~~⟧"
     }
   ],
   "web.books.app.search.authors": [

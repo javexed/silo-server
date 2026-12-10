@@ -31,7 +31,7 @@ export default function BooksAppSearchBox({
   return (
     <label
       className={cn(
-        "bg-surface border-border focus-within:border-foreground/40 flex min-h-11 items-center gap-2.5 rounded-full border px-4",
+        "books-search-field flex min-h-11 items-center gap-2 rounded-[0.625rem] px-3 lg:rounded-full lg:border lg:px-4",
         className,
       )}
     >

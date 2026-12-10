@@ -4,9 +4,10 @@ import { useSearchParams } from "react-router";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useT, type MessageKey } from "@/i18n";
 import { BOOKS_LIBRARY_SORTS, isBooksLibrarySort, type BooksLibrarySort } from "@/lib/books/app";
-import { cn } from "@/lib/utils";
 import { storage } from "@/utils/storage";
 import BookList from "./BookList";
+import { BooksAccountButton } from "./BooksAccount";
+import BooksPage from "./BooksPage";
 import { useBooks } from "./booksQueries";
 import { useBooksAppLibraryId } from "./booksLibraryChoice";
 
@@ -59,39 +60,33 @@ export default function BooksAppLibrary() {
   };
 
   return (
-    <div className="grid gap-5 px-4 py-6 sm:px-6 lg:px-10">
-      <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-        {t("web.books.app.nav.library")}
-      </h1>
-      <div
-        role="radiogroup"
-        aria-label={t("web.books.app.library.sortBy")}
-        className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
-      >
-        {BOOKS_LIBRARY_SORTS.map((entry) => (
-          <button
-            key={entry}
-            type="button"
-            role="radio"
-            aria-checked={entry === sort}
-            onClick={() => choose(entry)}
-            className={cn(
-              "min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors",
-              entry === sort
-                ? "bg-primary text-primary-foreground border-transparent"
-                : "border-border text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {t(SORT_LABELS[entry])}
-          </button>
-        ))}
+    <BooksPage title={t("web.books.app.nav.library")} large trailing={<BooksAccountButton />}>
+      <div className="grid gap-4 px-4 pt-1 pb-8 sm:px-6 lg:px-10">
+        <div
+          role="radiogroup"
+          aria-label={t("web.books.app.library.sortBy")}
+          className="books-segments"
+        >
+          {BOOKS_LIBRARY_SORTS.map((entry) => (
+            <button
+              key={entry}
+              type="button"
+              role="radio"
+              aria-checked={entry === sort}
+              onClick={() => choose(entry)}
+              className="books-segment"
+            >
+              {t(SORT_LABELS[entry])}
+            </button>
+          ))}
+        </div>
+        <BookList
+          query={query}
+          libraryId={libraryId}
+          label={t("web.books.app.nav.library")}
+          empty={t("web.books.app.library.empty")}
+        />
       </div>
-      <BookList
-        query={query}
-        libraryId={libraryId}
-        label={t("web.books.app.nav.library")}
-        empty={t("web.books.app.library.empty")}
-      />
-    </div>
+    </BooksPage>
   );
 }

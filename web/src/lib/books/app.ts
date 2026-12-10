@@ -1,24 +1,53 @@
-import type { InstallableApp } from "@/lib/installableApp";
-
 /**
- * Silo Books: the ebook-only app. Its pages are under /read/, with the
- * slash: a web app manifest's scope matches by prefix, and the full site's
- * reader is at /reader/, which a scope of /read would take in.
+ * Silo Books: the ebook-only app, an optional overlay on the full site. Its
+ * pages are under /read/, with the slash: a web app manifest's scope matches
+ * by prefix, and the full site's reader is at /reader/, which a scope of /read
+ * would take in.
  */
 export const BOOKS_APP_PATH = "/read";
 
 /** The app's home, the start of its scope. */
 export const BOOKS_APP_HOME = `${BOOKS_APP_PATH}/`;
 
-/** The app's manifest. */
+/** The app's manifest, and the full site's, which index.html links. */
 export const BOOKS_APP_MANIFEST = "/books.webmanifest";
+const SITE_MANIFEST = "/site.webmanifest";
+const BOOKS_APP_TOUCH_ICON = "/books-app-icon-192.png";
+const BOOKS_APP_TITLE = "Silo Books";
 
-/** What the page links while the app is up (see linkAppManifest). */
-export const BOOKS_APP: InstallableApp = {
-  manifest: BOOKS_APP_MANIFEST,
-  touchIcon: "/books-app-icon-192.png",
-  title: "Silo Books",
-};
+/**
+ * Links the app's manifest, home-screen icon and name in place of the site's,
+ * or the site's again. The server writes the app's into the HTML of its pages
+ * (internal/server/frontend.go), because Safari on iOS reads them before any
+ * script runs; this keeps them right when the app is reached from the site,
+ * or left for it, without a page load.
+ */
+export function linkBooksAppManifest(app: boolean): void {
+  document
+    .querySelector<HTMLLinkElement>('link[rel="manifest"]')
+    ?.setAttribute("href", app ? BOOKS_APP_MANIFEST : SITE_MANIFEST);
+  const appTitle = document.querySelector<HTMLMetaElement>(
+    'meta[name="apple-mobile-web-app-title"]',
+  );
+  if (app) {
+    if (appTitle) appTitle.content = BOOKS_APP_TITLE;
+    else {
+      const meta = document.createElement("meta");
+      meta.name = "apple-mobile-web-app-title";
+      meta.content = BOOKS_APP_TITLE;
+      document.head.append(meta);
+    }
+  } else appTitle?.remove();
+  const touchIcon = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
+  if (!touchIcon) return;
+  if (app) {
+    touchIcon.dataset.siteHref ??= touchIcon.getAttribute("href") ?? "";
+    touchIcon.setAttribute("href", BOOKS_APP_TOUCH_ICON);
+  } else if (touchIcon.dataset.siteHref !== undefined) {
+    touchIcon.setAttribute("href", touchIcon.dataset.siteHref);
+    delete touchIcon.dataset.siteHref;
+  }
+}
 
 export function isBooksAppPath(pathname: string): boolean {
   return pathname === BOOKS_APP_PATH || pathname.startsWith(BOOKS_APP_HOME);

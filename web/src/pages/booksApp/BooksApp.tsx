@@ -1,21 +1,18 @@
-import { lazy, useLayoutEffect } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router";
+import { Suspense, lazy, useLayoutEffect } from "react";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router";
 
 import PageUnavailable from "@/components/PageUnavailable";
 import { Button } from "@/components/ui/button";
-import ViewTransitionLink from "@/components/ViewTransitionLink";
 import { UICustomizationProvider } from "@/contexts/UICustomizationProvider";
 import { useT } from "@/i18n";
-import { BOOKS_APP, BOOKS_APP_HOME, BOOKS_APP_PATH } from "@/lib/books/app";
-import { linkAppManifest } from "@/lib/installableApp";
-import { forgetStaleInstallPrompt } from "@/lib/installPrompt";
+import { BOOKS_APP_HOME, BOOKS_APP_PATH, linkBooksAppManifest } from "@/lib/books/app";
 import BooksAppHome from "./BooksAppHome";
 import { useBooksAppLibraries } from "./booksLibraryChoice";
 import BooksAppShell from "./BooksAppShell";
 
-const EbookReader = lazy(() => import("@/pages/EbookReader"));
 const BooksAppAuthor = lazy(() => import("./BooksAppAuthor"));
 const BooksAppBook = lazy(() => import("./BooksAppBook"));
+const BooksReader = lazy(() => import("./reader/BooksReader"));
 const BooksAppLibrary = lazy(() => import("./BooksAppLibrary"));
 const BooksAppSearch = lazy(() => import("./BooksAppSearch"));
 
@@ -29,7 +26,7 @@ function NoEbookLibrary() {
         description={t("web.books.app.noLibrary.body")}
       >
         <Button asChild variant="secondary">
-          <ViewTransitionLink to="/">{t("web.books.app.backToSilo")}</ViewTransitionLink>
+          <Link to="/">{t("web.books.app.backToSilo")}</Link>
         </Button>
       </PageUnavailable>
     </div>
@@ -38,8 +35,7 @@ function NoEbookLibrary() {
 
 /**
  * Silo Books: the ebooks of Silo in a frame of their own, under /read/. Its
- * own home, library, search and book pages, and the full site's reader, which
- * comes back to the book's page in the app.
+ * own home, library, search and book pages, and its own reader.
  */
 export default function BooksApp() {
   useBooksAppManifest();
@@ -52,7 +48,14 @@ export default function BooksApp() {
     <UICustomizationProvider>
       <Routes>
         {/* The reader fills the window, without the app's frame. */}
-        <Route path="books/:contentId/read" element={<EbookReader />} />
+        <Route
+          path="books/:contentId/read"
+          element={
+            <Suspense fallback={null}>
+              <BooksReader />
+            </Suspense>
+          }
+        />
         <Route path="*" element={<BooksAppPages />} />
       </Routes>
     </UICustomizationProvider>
@@ -88,12 +91,7 @@ function BooksAppPages() {
  */
 function useBooksAppManifest() {
   useLayoutEffect(() => {
-    linkAppManifest(BOOKS_APP);
-    // An offer the browser made for the site's manifest installs the site.
-    forgetStaleInstallPrompt();
-    return () => {
-      linkAppManifest(null);
-      forgetStaleInstallPrompt();
-    };
+    linkBooksAppManifest(true);
+    return () => linkBooksAppManifest(false);
   }, []);
 }

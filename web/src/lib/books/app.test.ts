@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { linkAppManifest } from "@/lib/installableApp";
-import { BOOKS_APP, booksBookHref, booksReadHref, isBooksAppPath } from "./app";
+import { booksBookHref, booksReadHref, isBooksAppPath, linkBooksAppManifest } from "./app";
 
 describe("Silo Books paths", () => {
   it("takes /read and what is under /read/, not the full site's reader", () => {
@@ -21,7 +20,7 @@ describe("Silo Books paths", () => {
   });
 });
 
-describe("linkAppManifest", () => {
+describe("linkBooksAppManifest", () => {
   afterEach(() => {
     document.head.innerHTML = "";
   });
@@ -29,7 +28,7 @@ describe("linkAppManifest", () => {
   it("links the app's manifest, icon and name, and the site's again", () => {
     document.head.innerHTML =
       '<link rel="manifest" href="/site.webmanifest" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" />';
-    linkAppManifest(BOOKS_APP);
+    linkBooksAppManifest(true);
     const manifest = () => document.querySelector('link[rel="manifest"]')?.getAttribute("href");
     const icon = () => document.querySelector('link[rel="apple-touch-icon"]')?.getAttribute("href");
     const title = () =>
@@ -39,7 +38,7 @@ describe("linkAppManifest", () => {
       "/books-app-icon-192.png",
       "Silo Books",
     ]);
-    linkAppManifest(null);
+    linkBooksAppManifest(false);
     expect([manifest(), icon(), title()]).toEqual([
       "/site.webmanifest",
       "/apple-touch-icon.png",

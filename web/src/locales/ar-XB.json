@@ -105238,6 +105238,12 @@
       "value": "\u200F\u202EUsername\u202C"
     }
   ],
+  "web.books.app.account.label": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EProfile\u202C"
+    }
+  ],
   "web.books.app.backToSilo": [
     {
       "type": 0,
@@ -105364,12 +105370,6 @@
       "value": "\u200F\u202EReading\u202C"
     }
   ],
-  "web.books.app.install": [
-    {
-      "type": 0,
-      "value": "\u200F\u202EInstall app\u202C"
-    }
-  ],
   "web.books.app.library.choose": [
     {
       "type": 0,
@@ -105391,7 +105391,7 @@
   "web.books.app.library.sort.added": [
     {
       "type": 0,
-      "value": "\u200F\u202ERecently added\u202C"
+      "value": "\u200F\u202ENewest\u202C"
     }
   ],
   "web.books.app.library.sort.author": [
@@ -105452,6 +105452,238 @@
     {
       "type": 0,
       "value": "\u200F\u202ENo books here yet\u202C"
+    }
+  ],
+  "web.books.app.reader.appearance": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThemes & Settings\u202C"
+    }
+  ],
+  "web.books.app.reader.back": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EBack\u202C"
+    }
+  ],
+  "web.books.app.reader.contents": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EContents\u202C"
+    }
+  ],
+  "web.books.app.reader.done": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EDone\u202C"
+    }
+  ],
+  "web.books.app.reader.fixedLayout": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThis book opens in Silo's reader\u202C"
+    }
+  ],
+  "web.books.app.reader.font": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFont\u202C"
+    }
+  ],
+  "web.books.app.reader.font.original": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EOriginal\u202C"
+    }
+  ],
+  "web.books.app.reader.font.sans": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESans\u202C"
+    }
+  ],
+  "web.books.app.reader.font.serif": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESerif\u202C"
+    }
+  ],
+  "web.books.app.reader.hideControls": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EHide controls\u202C"
+    }
+  ],
+  "web.books.app.reader.lineSpacing": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ELine spacing\u202C"
+    }
+  ],
+  "web.books.app.reader.loadFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECouldn't open this book\u202C"
+    }
+  ],
+  "web.books.app.reader.margins": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EMargins\u202C"
+    }
+  ],
+  "web.books.app.reader.margins.narrow": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENarrow\u202C"
+    }
+  ],
+  "web.books.app.reader.margins.normal": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENormal\u202C"
+    }
+  ],
+  "web.books.app.reader.margins.wide": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EWide\u202C"
+    }
+  ],
+  "web.books.app.reader.minutesLeft": [
+    {
+      "type": 6,
+      "value": "minutes",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "\u200F"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": "\u202E min left in chapter\u202C"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "\u200F"
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": "\u202E min left in chapter\u202C"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.books.app.reader.nextPage": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENext page\u202C"
+    }
+  ],
+  "web.books.app.reader.openInSilo": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EOpen in Silo's reader\u202C"
+    }
+  ],
+  "web.books.app.reader.position": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPosition in the book\u202C"
+    }
+  ],
+  "web.books.app.reader.previousPage": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPrevious page\u202C"
+    }
+  ],
+  "web.books.app.reader.retry": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ETry again\u202C"
+    }
+  ],
+  "web.books.app.reader.scrolling": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EScroll instead of turning pages\u202C"
+    }
+  ],
+  "web.books.app.reader.showControls": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EShow controls\u202C"
+    }
+  ],
+  "web.books.app.reader.spacing.compact": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECompact\u202C"
+    }
+  ],
+  "web.books.app.reader.spacing.normal": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENormal\u202C"
+    }
+  ],
+  "web.books.app.reader.spacing.relaxed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERelaxed\u202C"
+    }
+  ],
+  "web.books.app.reader.textLarger": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ELarger text\u202C"
+    }
+  ],
+  "web.books.app.reader.textSmaller": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESmaller text\u202C"
+    }
+  ],
+  "web.books.app.reader.theme.dark": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENight\u202C"
+    }
+  ],
+  "web.books.app.reader.theme.light": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EOriginal\u202C"
+    }
+  ],
+  "web.books.app.reader.theme.sepia": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPaper\u202C"
+    }
+  ],
+  "web.books.app.reader.themes": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThemes\u202C"
     }
   ],
   "web.books.app.search.authors": [

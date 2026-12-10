@@ -1,42 +1,100 @@
 # Silo Books
 
-Silo Books is the ebooks of a Silo server in a frame of its own under `/read/`:
-a sidebar on a wide window (Home, Search, Library, Install, Back to Silo),
-three tabs under the page on a phone, and nothing else of the site. Sign-in
-and profile are Silo's. It sits beside Silo Music (`music-app.md`) and is
-built the same way.
+Silo Books is an optional overlay: the ebooks of a Silo server in an app of
+their own under `/read/`, laid out as an iOS app (Silo's colours, Apple's
+layout and motion), installable on a phone's home screen. Sign-in and
+profile are Silo's. It sits beside Silo Music (`music-app.md`) and touches
+nothing of it, nor the full site's ebook reader: it only adds.
+
+## Frame
+
+- **Phone:** each page has a bar along the top (`BooksPage`) that is clear
+  over the page's top and turns translucent once the page scrolls under it;
+  the tabs' first pages (Home, Search, Library) have a large title that the
+  bar's small title takes over from. Three tabs along the bottom, translucent,
+  with room for the home indicator. A page opened from another slides in from
+  the trailing edge and going back slides the one behind in (worked out from
+  the router's history keys in `BooksAppShell`, CSS animations; no View
+  Transitions, so iOS before 18 gets it too); a tab switch just appears. The
+  profile picture opens a sheet with the profile, the library choice, Switch
+  profile and Back to Silo.
+- **Wide window:** a sidebar (Home, Search, Library, library choice, Back to
+  Silo) and a header with the search box and the profile picture.
 
 ## Pages
 
-- **Home** (`/read/`): the ebook library's own rows, as its Recommended page
-  in the full site has them (Continue Reading, Recently Added and whatever an
-  administrator or the profile put there), as shelves of covers. The Continue
-  Reading row is read again on every visit, because the reader moves it.
-- **Library** (`/read/library`): every book, by title, author, date added or
-  progress; the order is kept in the browser.
+- **Home** (`/read/`): the ebook library's own rows, as its page in the full
+  site has them. The first book of Continue Reading is a Reading Now card
+  (cover, progress, Continue reading); the rest are shelves of covers that
+  run edge to edge and snap card by card. Continue Reading is read again on
+  every visit, because the reader moves it.
+- **Library** (`/read/library`): every book, ordered by title, author, newest
+  or progress (a segmented control); the order is kept in the browser.
 - **Search** (`/read/search`): authors (people search scoped to `ebook`) and
   titles (catalog query on the library).
-- **Author** (`/read/authors/:id`): the books of the library a person is
-  credited on.
-- **Book** (`/read/books/:id`): cover, title, authors, series, the Read,
-  Continue reading or Read again button, description, and rows of the series,
-  more by the author and similar books.
-- **Reader** (`/read/books/:id/read`): the full site's reader, without the
-  app's frame. Its back link returns to the book's page in the app.
+- **Author** (`/read/authors/:id`) and **Book** (`/read/books/:id`): the book
+  page has the cover centred on a phone, the Read / Continue reading / Read
+  again button, the description, and rows of the series, more by the author
+  and similar books.
+- **Reader** (`/read/books/:id/read`): Silo Books' own reader
+  (`pages/booksApp/reader/`), full screen, below.
 
-With several ebook libraries the sidebar offers a choice; the last one chosen
-is kept in the browser.
+## Reader
+
+Built on `reader/FoliateBookReader.tsx` through its props and handle, which
+it does not change: the component opens the file, applies the settings and
+saves the reading progress, so the progress is the same one the full site's
+reader shows.
+
+- A tap on the outer thirds turns the page (mirrored for a right-to-left
+  book), a tap in the middle shows or hides the controls; swipes are the
+  engine's own, with its sliding page turn (`animated` on the renderer,
+  unless reduced motion is asked for). The engine draws each part of the book
+  in a frame whose clicks do not reach the page, so the reader listens on the
+  `foliate-view` element's own `load` and `relocate` events (they do not
+  bubble) and adds its listeners to each frame's document; a press that
+  moved more than 10px is a swipe, not a tap; links and selections are left
+  alone.
+- Controls: back, the book's title, Contents (a sheet with the table of
+  contents), Themes & Settings (a sheet: text size, Original / Paper / Night,
+  font, line spacing, margins, scroll instead of pages) and, along the
+  bottom, a scrubber with the chapter and the minutes left in it (the
+  engine's `time.section`). While they are hidden, a faint line at the foot
+  of the page says where you are. Keyboard: arrows, Page Up/Down and space
+  turn pages; screen readers get buttons for the same.
+- Settings are kept in this browser (`silo-books-app-reader-settings`), apart
+  from the full site's reader, which saves its own per book on the server.
+- PDFs and comics open in the full site's reader (a button says so).
+- The screen stays on while reading where the browser offers a wake lock
+  (not over plain http).
 
 ## Installing
 
 `books.webmanifest` is scoped to `/read/`, with the slash: a scope matches by
 prefix and the full site's reader is at `/reader/`. `/read` alone redirects to
-`/read/`. The server links the manifest, the touch icon and the
-`apple-mobile-web-app-title` in the HTML of the app's pages
-(`internal/server/frontend.go`, `installableApps`), and the page swaps them in
-from script while the app is up (`web/src/lib/installableApp.ts`), as for
-Silo Music. The installed app starts at `/read/?launch` and reopens the page
-it was on.
+`/read/`. The server writes the manifest, the touch icon, the
+`apple-mobile-web-app-title` and iOS's standalone tags
+(`apple-mobile-web-app-capable`, status bar `black-translucent`: the app pads
+for it with the safe-area insets) into the HTML of the app's pages
+(`internal/server/frontend_books.go`), because Safari on iOS reads them before
+any script runs; the page swaps the manifest, icon and name in from script
+when the app is reached from the site without a page load
+(`lib/books/app.ts`). The installed app starts at `/read/?launch` and reopens
+the page it was on. There is no install button: iOS never offers one, and
+other browsers have their own.
 
 No service worker is added and nothing is cached: reading needs the server.
 Offline reading is a later step.
+
+## What Silo Books adds outside its own files
+
+Its own files are `web/src/pages/booksApp/`, `web/src/lib/books/`,
+`internal/server/frontend_books.go` and the files under `web/public/` named
+`books*`. Removing Silo Books means deleting those and:
+
+- `web/src/App.tsx`: the lazy `BooksApp` import and its route.
+- `internal/server/frontend.go`: the `booksShell` field and the three lines
+  that call `booksAppShell`; its test in `frontend_test.go`.
+- `web/src/utils/storage.ts`: the four `BOOKS_APP_*` keys.
+- `web/src/locales/*.json` and `keys.ts`: the `web.books.app.*` strings (from
+  the translations catalog).

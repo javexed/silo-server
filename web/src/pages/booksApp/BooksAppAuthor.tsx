@@ -4,7 +4,9 @@ import { useParams } from "react-router";
 import { getPerson } from "@/api/v2/people";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useT } from "@/i18n";
+import { booksAppHref } from "@/lib/books/app";
 import BookList from "./BookList";
+import BooksPage from "./BooksPage";
 import { useBooks } from "./booksQueries";
 import { useBooksAppLibraryId } from "./booksLibraryChoice";
 
@@ -24,16 +26,22 @@ export default function BooksAppAuthor() {
   const books = useBooks({ libraryId, sort: "title", personId: id });
 
   return (
-    <div className="grid gap-5 px-4 py-6 sm:px-6 lg:px-10">
-      <h1 dir="auto" className="font-display min-h-9 text-2xl font-bold tracking-tight sm:text-3xl">
-        {name}
-      </h1>
-      <BookList
-        query={books}
-        libraryId={libraryId}
-        label={name}
-        empty={t("web.books.app.library.empty")}
-      />
-    </div>
+    <BooksPage title={name} back={booksAppHref("search")}>
+      <div className="grid gap-4 px-4 pt-1 pb-8 sm:px-6 lg:px-10">
+        <p
+          dir="auto"
+          aria-hidden="true"
+          className="min-h-9 text-[1.75rem] font-bold tracking-tight"
+        >
+          {name}
+        </p>
+        <BookList
+          query={books}
+          libraryId={libraryId}
+          label={name}
+          empty={t("web.books.app.library.empty")}
+        />
+      </div>
+    </BooksPage>
   );
 }

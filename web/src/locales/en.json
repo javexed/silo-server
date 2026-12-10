@@ -100210,6 +100210,12 @@
       "value": "Username"
     }
   ],
+  "web.books.app.account.label": [
+    {
+      "type": 0,
+      "value": "Profile"
+    }
+  ],
   "web.books.app.backToSilo": [
     {
       "type": 0,
@@ -100332,12 +100338,6 @@
       "value": "Reading"
     }
   ],
-  "web.books.app.install": [
-    {
-      "type": 0,
-      "value": "Install app"
-    }
-  ],
   "web.books.app.library.choose": [
     {
       "type": 0,
@@ -100359,7 +100359,7 @@
   "web.books.app.library.sort.added": [
     {
       "type": 0,
-      "value": "Recently added"
+      "value": "Newest"
     }
   ],
   "web.books.app.library.sort.author": [
@@ -100420,6 +100420,230 @@
     {
       "type": 0,
       "value": "No books here yet"
+    }
+  ],
+  "web.books.app.reader.appearance": [
+    {
+      "type": 0,
+      "value": "Themes & Settings"
+    }
+  ],
+  "web.books.app.reader.back": [
+    {
+      "type": 0,
+      "value": "Back"
+    }
+  ],
+  "web.books.app.reader.contents": [
+    {
+      "type": 0,
+      "value": "Contents"
+    }
+  ],
+  "web.books.app.reader.done": [
+    {
+      "type": 0,
+      "value": "Done"
+    }
+  ],
+  "web.books.app.reader.fixedLayout": [
+    {
+      "type": 0,
+      "value": "This book opens in Silo's reader"
+    }
+  ],
+  "web.books.app.reader.font": [
+    {
+      "type": 0,
+      "value": "Font"
+    }
+  ],
+  "web.books.app.reader.font.original": [
+    {
+      "type": 0,
+      "value": "Original"
+    }
+  ],
+  "web.books.app.reader.font.sans": [
+    {
+      "type": 0,
+      "value": "Sans"
+    }
+  ],
+  "web.books.app.reader.font.serif": [
+    {
+      "type": 0,
+      "value": "Serif"
+    }
+  ],
+  "web.books.app.reader.hideControls": [
+    {
+      "type": 0,
+      "value": "Hide controls"
+    }
+  ],
+  "web.books.app.reader.lineSpacing": [
+    {
+      "type": 0,
+      "value": "Line spacing"
+    }
+  ],
+  "web.books.app.reader.loadFailed": [
+    {
+      "type": 0,
+      "value": "Couldn't open this book"
+    }
+  ],
+  "web.books.app.reader.margins": [
+    {
+      "type": 0,
+      "value": "Margins"
+    }
+  ],
+  "web.books.app.reader.margins.narrow": [
+    {
+      "type": 0,
+      "value": "Narrow"
+    }
+  ],
+  "web.books.app.reader.margins.normal": [
+    {
+      "type": 0,
+      "value": "Normal"
+    }
+  ],
+  "web.books.app.reader.margins.wide": [
+    {
+      "type": 0,
+      "value": "Wide"
+    }
+  ],
+  "web.books.app.reader.minutesLeft": [
+    {
+      "type": 6,
+      "value": "minutes",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " min left in chapter"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " min left in chapter"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.books.app.reader.nextPage": [
+    {
+      "type": 0,
+      "value": "Next page"
+    }
+  ],
+  "web.books.app.reader.openInSilo": [
+    {
+      "type": 0,
+      "value": "Open in Silo's reader"
+    }
+  ],
+  "web.books.app.reader.position": [
+    {
+      "type": 0,
+      "value": "Position in the book"
+    }
+  ],
+  "web.books.app.reader.previousPage": [
+    {
+      "type": 0,
+      "value": "Previous page"
+    }
+  ],
+  "web.books.app.reader.retry": [
+    {
+      "type": 0,
+      "value": "Try again"
+    }
+  ],
+  "web.books.app.reader.scrolling": [
+    {
+      "type": 0,
+      "value": "Scroll instead of turning pages"
+    }
+  ],
+  "web.books.app.reader.showControls": [
+    {
+      "type": 0,
+      "value": "Show controls"
+    }
+  ],
+  "web.books.app.reader.spacing.compact": [
+    {
+      "type": 0,
+      "value": "Compact"
+    }
+  ],
+  "web.books.app.reader.spacing.normal": [
+    {
+      "type": 0,
+      "value": "Normal"
+    }
+  ],
+  "web.books.app.reader.spacing.relaxed": [
+    {
+      "type": 0,
+      "value": "Relaxed"
+    }
+  ],
+  "web.books.app.reader.textLarger": [
+    {
+      "type": 0,
+      "value": "Larger text"
+    }
+  ],
+  "web.books.app.reader.textSmaller": [
+    {
+      "type": 0,
+      "value": "Smaller text"
+    }
+  ],
+  "web.books.app.reader.theme.dark": [
+    {
+      "type": 0,
+      "value": "Night"
+    }
+  ],
+  "web.books.app.reader.theme.light": [
+    {
+      "type": 0,
+      "value": "Original"
+    }
+  ],
+  "web.books.app.reader.theme.sepia": [
+    {
+      "type": 0,
+      "value": "Paper"
+    }
+  ],
+  "web.books.app.reader.themes": [
+    {
+      "type": 0,
+      "value": "Themes"
     }
   ],
   "web.books.app.search.authors": [

@@ -140,14 +140,15 @@ func TestFrontendBooksAppPagesLinkTheBooksManifest(t *testing.T) {
 			t.Fatalf("%s links the wrong manifest: %s", path, body)
 		}
 		if !strings.Contains(body, `rel="apple-touch-icon" href="/books-app-icon-192.png" data-site-href="/apple-touch-icon.png"`) ||
-			!strings.Contains(body, `name="apple-mobile-web-app-title" content="Silo Books"`) {
-			t.Fatalf("%s lacks the books app's icon or name: %s", path, body)
+			!strings.Contains(body, `name="apple-mobile-web-app-title" content="Silo Books"`) ||
+			!strings.Contains(body, `name="apple-mobile-web-app-status-bar-style" content="black-translucent"`) {
+			t.Fatalf("%s lacks the books app's icon, name or status bar: %s", path, body)
 		}
 	}
 	// The full site's reader is under /reader/, outside the app.
 	for _, path := range []string{"/", "/reader/ebook/1", "/reading", "/listen"} {
-		if body := get(path); strings.Contains(body, "books") {
-			t.Fatalf("%s should not link the books app: %s", path, body)
+		if body := get(path); strings.Contains(body, "books") || strings.Contains(body, "status-bar-style") {
+			t.Fatalf("%s should not get the books app's tags: %s", path, body)
 		}
 	}
 }

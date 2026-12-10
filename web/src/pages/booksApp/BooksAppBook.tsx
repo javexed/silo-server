@@ -1,5 +1,5 @@
 import { BookOpen } from "lucide-react";
-import { useParams, useSearchParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 
 import type { AudiobookRelatedItem } from "@/api/types";
 import { loadErrorDescription } from "@/components/loadErrorDescription";
@@ -8,14 +8,14 @@ import PageUnavailable from "@/components/PageUnavailable";
 import { parseOptionalLibraryId } from "@/components/sidebarItemNavigation";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import ViewTransitionLink from "@/components/ViewTransitionLink";
 import { useCatalogItemDetail } from "@/hooks/queries/catalogRead";
 import { useEbookReaderProgress } from "@/hooks/queries/ebookReaderProgress";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useT } from "@/i18n";
 import { formatLocale } from "@/lib/appLocale";
-import { booksAuthorHref, booksReadHref } from "@/lib/books/app";
+import { booksAppHref, booksAuthorHref, booksReadHref } from "@/lib/books/app";
 import { BOOK_SHELF_CARD_CLASS, BookCard, BookShelf } from "./BookParts";
+import BooksPage from "./BooksPage";
 import { useBooksAppLibraryId } from "./booksLibraryChoice";
 
 function RelatedShelf({
@@ -79,23 +79,28 @@ export default function BooksAppBook() {
   const item = detail.data;
   useDocumentTitle(item?.title ?? t("web.books.app.name"));
 
+  const back = booksAppHref("library");
   if (detail.isError && !item) {
     return (
-      <div className="px-4 py-6 sm:px-6 lg:px-10">
-        <PageUnavailable
-          title={t("web.books.app.book.loadFailed")}
-          description={loadErrorDescription(detail.error)}
-          onRetry={() => void detail.refetch()}
-          retrying={detail.isFetching}
-        />
-      </div>
+      <BooksPage title={t("web.books.app.name")} back={back}>
+        <div className="px-4 py-6 sm:px-6 lg:px-10">
+          <PageUnavailable
+            title={t("web.books.app.book.loadFailed")}
+            description={loadErrorDescription(detail.error)}
+            onRetry={() => void detail.refetch()}
+            retrying={detail.isFetching}
+          />
+        </div>
+      </BooksPage>
     );
   }
   if (!item) {
     return (
-      <div className="px-4 py-6 sm:px-6 lg:px-10">
-        <BookSkeleton />
-      </div>
+      <BooksPage title={t("web.books.app.name")} back={back}>
+        <div className="px-4 py-6 sm:px-6 lg:px-10">
+          <BookSkeleton />
+        </div>
+      </BooksPage>
     );
   }
 
@@ -118,110 +123,120 @@ export default function BooksAppBook() {
   const otherSeriesBooks = series?.entries.filter((entry) => entry.content_id !== id);
 
   return (
-    <div className="grid gap-10 px-4 py-6 sm:px-6 lg:px-10">
-      <div className="grid gap-6 sm:grid-cols-[12rem_minmax(0,1fr)] lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <div className="w-40 sm:w-full">
-          <MediaCardArtwork
-            src={item.poster_url}
-            alt=""
-            mediaType="ebook"
-            thumbhash={item.poster_thumbhash}
-            scrim="none"
-            priority
-          />
-        </div>
-        <div className="grid min-w-0 content-start gap-3">
-          <h1
-            dir="auto"
-            className="font-display text-2xl leading-tight font-bold tracking-tight sm:text-3xl"
-          >
-            {item.title}
-          </h1>
-          {ebook && ebook.authors.length > 0 && (
-            <p className="flex flex-wrap gap-x-3 text-base font-medium">
-              {ebook.authors.map((author) =>
-                author.person_id ? (
-                  <ViewTransitionLink
-                    key={author.person_id}
-                    to={booksAuthorHref(author.person_id)}
-                    dir="auto"
-                    className="hover:underline"
-                  >
-                    {author.name}
-                  </ViewTransitionLink>
-                ) : (
-                  <span key={author.name} dir="auto">
-                    {author.name}
-                  </span>
-                ),
-              )}
+    <BooksPage title={item.title} back={back}>
+      <div className="grid gap-10 pt-2 pb-8">
+        <div className="books-book-head px-4 sm:px-6 lg:px-10">
+          <div className="books-cover books-book-cover">
+            <MediaCardArtwork
+              src={item.poster_url}
+              alt=""
+              mediaType="ebook"
+              thumbhash={item.poster_thumbhash}
+              scrim="none"
+              priority
+            />
+          </div>
+          <div className="books-book-info grid min-w-0 content-start gap-2">
+            <p
+              dir="auto"
+              aria-hidden="true"
+              className="text-2xl leading-tight font-bold tracking-tight sm:text-3xl"
+            >
+              {item.title}
             </p>
-          )}
-          {series?.name && (
-            <p dir="auto" className="text-muted-foreground text-sm">
-              {seriesIndex !== undefined
-                ? t("web.books.app.book.seriesNumber", {
-                    series: series.name,
-                    number: String(seriesIndex),
-                  })
-                : series.name}
-            </p>
-          )}
-          {facts.length > 0 && (
-            <p dir="auto" className="text-muted-foreground text-sm">
-              {facts.join(" · ")}
-            </p>
-          )}
-          {readable ? (
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Button asChild size="lg" className="min-h-11">
-                <ViewTransitionLink to={booksReadHref(id, libraryId || undefined)}>
-                  <BookOpen aria-hidden="true" className="size-4.5" />
+            {ebook && ebook.authors.length > 0 && (
+              <p className="books-book-authors flex flex-wrap gap-x-3 text-[1.0625rem]">
+                {ebook.authors.map((author) =>
+                  author.person_id ? (
+                    <Link
+                      key={author.person_id}
+                      to={booksAuthorHref(author.person_id)}
+                      dir="auto"
+                      className="text-primary"
+                    >
+                      {author.name}
+                    </Link>
+                  ) : (
+                    <span key={author.name} dir="auto">
+                      {author.name}
+                    </span>
+                  ),
+                )}
+              </p>
+            )}
+            {series?.name && (
+              <p dir="auto" className="text-muted-foreground text-sm">
+                {seriesIndex !== undefined
+                  ? t("web.books.app.book.seriesNumber", {
+                      series: series.name,
+                      number: String(seriesIndex),
+                    })
+                  : series.name}
+              </p>
+            )}
+            {readable ? (
+              <Button
+                asChild
+                size="lg"
+                className="books-book-action mt-3 min-h-12 rounded-full text-base"
+              >
+                <Link to={booksReadHref(id, libraryId || undefined)}>
+                  <BookOpen aria-hidden="true" className="size-5" />
                   {played
                     ? t("web.books.app.book.readAgain")
                     : started
                       ? t("web.books.app.book.continue", { percent })
                       : t("web.books.app.book.read")}
-                </ViewTransitionLink>
+                </Link>
               </Button>
-            </div>
-          ) : (
-            <p className="text-muted-foreground pt-2 text-sm">{t("web.books.app.book.noFile")}</p>
-          )}
-          {item.overview && (
-            <p
-              dir="auto"
-              className="text-foreground/90 max-w-prose pt-2 text-[0.9375rem] leading-relaxed whitespace-pre-line"
-            >
-              {item.overview}
-            </p>
-          )}
+            ) : (
+              <p className="text-muted-foreground pt-2 text-sm">{t("web.books.app.book.noFile")}</p>
+            )}
+          </div>
         </div>
-      </div>
 
-      <RelatedShelf
-        title={
-          series?.name
-            ? t("web.books.app.book.inSeries", { series: series.name })
-            : t("web.books.app.book.inSeriesUnnamed")
-        }
-        books={otherSeriesBooks}
-        libraryId={libraryId}
-      />
-      <RelatedShelf
-        title={
-          authors.length > 0
-            ? t("web.books.app.book.moreBy", { author: authors[0]! })
-            : t("web.books.app.book.moreByUnnamed")
-        }
-        books={ebook?.related.also_by_author}
-        libraryId={libraryId}
-      />
-      <RelatedShelf
-        title={t("web.books.app.book.similar")}
-        books={ebook?.related.similar}
-        libraryId={libraryId}
-      />
-    </div>
+        {(item.overview || facts.length > 0) && (
+          <div className="grid max-w-3xl gap-3 px-4 sm:px-6 lg:px-10">
+            {item.overview && (
+              <p
+                dir="auto"
+                className="text-foreground/90 text-[0.9375rem] leading-relaxed whitespace-pre-line"
+              >
+                {item.overview}
+              </p>
+            )}
+            {facts.length > 0 && (
+              <p dir="auto" className="text-muted-foreground text-sm">
+                {facts.join(" · ")}
+              </p>
+            )}
+          </div>
+        )}
+
+        <RelatedShelf
+          title={
+            series?.name
+              ? t("web.books.app.book.inSeries", { series: series.name })
+              : t("web.books.app.book.inSeriesUnnamed")
+          }
+          books={otherSeriesBooks}
+          libraryId={libraryId}
+        />
+        <RelatedShelf
+          title={
+            authors.length > 0
+              ? t("web.books.app.book.moreBy", { author: authors[0]! })
+              : t("web.books.app.book.moreByUnnamed")
+          }
+          books={ebook?.related.also_by_author}
+          libraryId={libraryId}
+        />
+        <RelatedShelf
+          title={t("web.books.app.book.similar")}
+          books={ebook?.related.similar}
+          libraryId={libraryId}
+        />
+      </div>
+    </BooksPage>
   );
 }

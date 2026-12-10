@@ -1,8 +1,8 @@
 import { useId, type ReactNode } from "react";
 import { Check } from "lucide-react";
+import { Link } from "react-router";
 
 import MediaCardArtwork from "@/components/MediaCardArtwork";
-import ViewTransitionLink from "@/components/ViewTransitionLink";
 import WatchProgressBar from "@/components/WatchProgressBar";
 import { useT } from "@/i18n";
 import { booksBookHref } from "@/lib/books/app";
@@ -35,11 +35,11 @@ export function BookCard({
   const t = useT();
   const reading = !book.played && book.progress !== undefined && book.progress > 0;
   return (
-    <ViewTransitionLink
+    <Link
       to={booksBookHref(book.content_id, libraryId)}
-      className={cn("group/book grid min-w-0 content-start gap-0.5 rounded-lg", className)}
+      className={cn("books-card group/book grid min-w-0 content-start gap-0.5", className)}
     >
-      <span className="relative overflow-hidden rounded-lg transition-transform duration-(--duration-fast) group-hover/book:scale-[1.02]">
+      <span className="books-cover">
         <MediaCardArtwork
           src={book.poster_url}
           alt=""
@@ -47,22 +47,19 @@ export function BookCard({
           thumbhash={book.poster_thumbhash}
           scrim="none"
         >
-          {reading && <WatchProgressBar percent={book.progress! * 100} className="bottom-2.5" />}
+          {reading && <WatchProgressBar percent={book.progress! * 100} className="bottom-2" />}
           {book.played && (
             <span
               role="img"
               aria-label={t("web.books.app.finished")}
-              className="bg-primary text-primary-foreground absolute end-2 top-2 z-10 flex size-6 items-center justify-center rounded-full shadow"
+              className="bg-primary text-primary-foreground absolute end-1.5 top-1.5 z-10 flex size-5 items-center justify-center rounded-full shadow"
             >
-              <Check aria-hidden="true" className="size-3.5" />
+              <Check aria-hidden="true" className="size-3" />
             </span>
           )}
         </MediaCardArtwork>
       </span>
-      <span
-        dir="auto"
-        className="mt-2 line-clamp-2 text-sm leading-snug font-semibold tracking-tight"
-      >
+      <span dir="auto" className="mt-2 line-clamp-2 text-[0.8125rem] leading-snug font-medium">
         {book.title}
       </span>
       {book.subtitle && (
@@ -70,7 +67,7 @@ export function BookCard({
           {book.subtitle}
         </span>
       )}
-    </ViewTransitionLink>
+    </Link>
   );
 }
 
@@ -88,22 +85,22 @@ export function BookShelf({
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="grid min-w-0 gap-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id={headingId} className="font-display text-xl font-bold tracking-tight">
+      <div className="flex items-baseline justify-between gap-3 px-4 sm:px-6 lg:px-10">
+        <h2 id={headingId} className="text-[1.375rem] leading-tight font-bold tracking-tight">
           {title}
         </h2>
         {action && (
-          <ViewTransitionLink
+          <Link
             to={action.to}
-            className="text-muted-foreground hover:text-foreground -my-3 flex min-h-11 shrink-0 items-center text-sm font-semibold"
+            className="text-primary -my-3 flex min-h-11 shrink-0 items-center text-[0.95rem] font-medium"
           >
             {action.label}
-          </ViewTransitionLink>
+          </Link>
         )}
       </div>
-      {/* The negative margin and matching padding let a card's focus ring and
-          hover growth show at the row's edges. */}
-      <ul className="-mx-1 flex list-none gap-4 overflow-x-auto px-1 pt-1 pb-3 [scrollbar-width:thin] sm:gap-5">
+      {/* Edge to edge, as an iOS shelf: the row scrolls under the screen's
+          edges and comes to rest with a card at its start. */}
+      <ul className="books-shelf flex list-none gap-4 overflow-x-auto px-4 pt-1 pb-3 sm:gap-5 sm:px-6 lg:px-10">
         {children}
       </ul>
     </section>
@@ -111,7 +108,7 @@ export function BookShelf({
 }
 
 /** The width of one card of a shelf. */
-export const BOOK_SHELF_CARD_CLASS = "w-32 shrink-0 sm:w-36 lg:w-40";
+export const BOOK_SHELF_CARD_CLASS = "books-shelf-card w-[7.5rem] shrink-0 sm:w-36 lg:w-40";
 
 /** Books in a grid that fills the width. `children` are its `<li>` items. */
 export function BookGrid({ children, label }: { children: ReactNode; label?: string }) {
