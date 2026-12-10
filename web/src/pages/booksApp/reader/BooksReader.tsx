@@ -38,6 +38,7 @@ import {
   type BooksReaderMargins,
   type BooksReaderSpacing,
 } from "./booksReaderSettings";
+import { makeFontSizesRelative } from "./bookFontSizes";
 import { minutesLeft, movedTooFar, tapAction, tapZone } from "./readerTaps";
 
 /** Books laid out as pages of images; the full site's reader has the tools for them. */
@@ -191,6 +192,7 @@ export default function BooksReader() {
     const onLoad = (event: Event) => {
       const doc = (event as CustomEvent<{ doc?: Document }>).detail?.doc;
       if (!doc) return;
+      makeFontSizesRelative(doc);
       let down: { x: number; y: number } | null = null;
       doc.addEventListener("pointerdown", (e) => {
         down = { x: e.clientX, y: e.clientY };
