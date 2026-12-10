@@ -1,15 +1,22 @@
 import { useSyncExternalStore } from "react";
-import { useSearchParams } from "react-router";
+import { ChevronRight, CircleArrowDown } from "lucide-react";
+import { Link, useSearchParams } from "react-router";
 
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useT, type MessageKey } from "@/i18n";
-import { BOOKS_LIBRARY_SORTS, isBooksLibrarySort, type BooksLibrarySort } from "@/lib/books/app";
+import {
+  BOOKS_LIBRARY_SORTS,
+  booksAppHref,
+  isBooksLibrarySort,
+  type BooksLibrarySort,
+} from "@/lib/books/app";
 import { storage } from "@/utils/storage";
 import BookList from "./BookList";
 import { BooksAccountButton } from "./BooksAccount";
 import BooksPage from "./BooksPage";
 import { useBooks } from "./booksQueries";
 import { useBooksAppLibraryId } from "./booksLibraryChoice";
+import { useDownloadedBooks } from "./offline/downloads";
 
 const SORT_LABELS: Record<BooksLibrarySort, MessageKey> = {
   title: "web.books.app.library.sort.title",
@@ -62,6 +69,7 @@ export default function BooksAppLibrary() {
   return (
     <BooksPage title={t("web.books.app.nav.library")} large trailing={<BooksAccountButton />}>
       <div className="grid gap-4 px-4 pt-1 pb-8 sm:px-6 lg:px-10">
+        <DownloadedRow />
         <div
           role="radiogroup"
           aria-label={t("web.books.app.library.sortBy")}
@@ -88,5 +96,23 @@ export default function BooksAppLibrary() {
         />
       </div>
     </BooksPage>
+  );
+}
+
+/** The way to the books downloaded to this device, when there are any. */
+function DownloadedRow() {
+  const t = useT();
+  const books = useDownloadedBooks();
+  if (!books || books.length === 0) return null;
+  return (
+    <Link
+      to={booksAppHref("downloads")}
+      className="bg-muted flex min-h-12 items-center gap-3 rounded-xl px-4 text-[0.9375rem]"
+    >
+      <CircleArrowDown aria-hidden="true" className="text-primary size-5" />
+      <span className="flex-1">{t("web.books.app.offline.downloaded")}</span>
+      <span className="text-muted-foreground tabular-nums">{books.length}</span>
+      <ChevronRight aria-hidden="true" className="text-muted-foreground size-4 rtl:rotate-180" />
+    </Link>
   );
 }

@@ -109014,6 +109014,68 @@
       "value": "⟦Ñö ƀööķš ĥéŕé ýéţ~~~~~~~⟧"
     }
   ],
+  "web.books.app.offline.download": [
+    {
+      "type": 0,
+      "value": "⟦Đöŵñļöåđ~~~~⟧"
+    }
+  ],
+  "web.books.app.offline.downloaded": [
+    {
+      "type": 0,
+      "value": "⟦Đöŵñļöåđéđ~~~~⟧"
+    }
+  ],
+  "web.books.app.offline.downloading": [
+    {
+      "type": 0,
+      "value": "⟦Đöŵñļöåđîñĝ…~~~~~⟧"
+    }
+  ],
+  "web.books.app.offline.failed": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥé đöŵñļöåđ đîđñ'ţ ƒîñîšĥ. Ţŕý åĝåîñ.~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.offline.none": [
+    {
+      "type": 0,
+      "value": "⟦Ñö đöŵñļöåđéđ ƀööķš.~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.offline.notDownloaded": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥîš ƀööķ îšñ'ţ đöŵñļöåđéđ.~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.offline.offline": [
+    {
+      "type": 0,
+      "value": "⟦Öƒƒļîñé~~~⟧"
+    }
+  ],
+  "web.books.app.offline.remove": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéɱöṽé~~~⟧"
+    }
+  ],
+  "web.books.app.offline.removeBook": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéɱöṽé "
+    },
+    {
+      "type": 1,
+      "value": "title"
+    },
+    {
+      "type": 0,
+      "value": " ƒŕöɱ ţĥîš đéṽîçé~~~~~~~~~~⟧"
+    }
+  ],
   "web.books.app.reader.appearance": [
     {
       "type": 0,

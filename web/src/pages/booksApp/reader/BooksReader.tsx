@@ -17,19 +17,17 @@ import {
 } from "lucide-react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
-import type { FileVersion } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useCatalogItemDetail } from "@/hooks/queries/catalogRead";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useScreenWakeLock } from "@/hooks/useScreenWakeLock";
 import { useT, type MessageKey } from "@/i18n";
-import { BOOKS_APP_HOME, booksBookHref } from "@/lib/books/app";
+import { BOOKS_APP_HOME, booksAppHref, booksBookHref } from "@/lib/books/app";
 import { hasEarlierEntry } from "@/lib/navigationHistory";
 import { cn } from "@/lib/utils";
 import FoliateBookReader, {
   formatReaderProgress,
-  isReaderSupportedFile,
   readerFileFormat,
   type FoliateBookReaderHandle,
   type ReaderSettings,
@@ -37,6 +35,7 @@ import FoliateBookReader, {
 } from "@/reader/FoliateBookReader";
 import type { TOCItem } from "@/reader/readest/libs/document";
 import BooksSheet from "../BooksSheet";
+import "../booksApp.css";
 import {
   BOOKS_READER_FONTS,
   BOOKS_READER_MARGINS,
@@ -54,19 +53,12 @@ import {
   type BooksReaderSpacing,
 } from "./booksReaderSettings";
 import { makeFontSizesRelative } from "./bookFontSizes";
+import { chooseFile, FIXED_LAYOUT_FORMATS } from "./booksFile";
+import { useLocalBook } from "../offline/downloads";
+import LocalBookReader from "./LocalBookReader";
 import { nextSpeed } from "./readAloud";
 import { minutesLeft, movedTooFar, tapAction, tapZone } from "./readerTaps";
 import { READ_ALOUD_STYLE, useReadAloud, type ReadAloudView } from "./useReadAloud";
-
-/** Books laid out as pages of images; the full site's reader has the tools for them. */
-const FIXED_LAYOUT_FORMATS = new Set(["pdf", "cbz", "cbr"]);
-
-function chooseFile(files: FileVersion[]): FileVersion | undefined {
-  return (
-    files.find((file) => readerFileFormat(file) === "epub") ??
-    files.find((file) => isReaderSupportedFile(file))
-  );
-}
 
 /** Only a page of the app may be where the reader goes back to. */
 function backTarget(param: string | null, fallback: string): string {
@@ -120,17 +112,26 @@ const MARGINS_NAME: Record<BooksReaderMargins, MessageKey> = {
  * reader, unchanged, and saves the same reading progress; its settings are
  * its own, kept in this browser.
  */
-export default function BooksReader() {
+export default function BooksReader({ offline = false }: { offline?: boolean }) {
   const t = useT();
   const navigate = useNavigate();
   const { contentId = "" } = useParams();
   const [searchParams] = useSearchParams();
   const libraryId = Number(searchParams.get("libraryId")) || undefined;
-  const back = backTarget(searchParams.get("backTo"), booksBookHref(contentId, libraryId));
-  const detail = useCatalogItemDetail(contentId || undefined, libraryId);
+  const back = backTarget(
+    searchParams.get("backTo"),
+    offline ? booksAppHref("downloads") : booksBookHref(contentId, libraryId),
+  );
+  // A book downloaded to this device opens from there, with or without a connection.
+  const local = useLocalBook(contentId);
+  const detail = useCatalogItemDetail(
+    offline || local.state !== "none" ? undefined : contentId || undefined,
+    libraryId,
+  );
   const item = detail.data;
   const file = useMemo(() => chooseFile(item?.versions ?? []), [item?.versions]);
-  useDocumentTitle(item?.title ?? t("web.books.app.name"));
+  const title = local.book?.title ?? item?.title;
+  useDocumentTitle(title ?? t("web.books.app.name"));
   useScreenWakeLock(true);
 
   const readerRef = useRef<FoliateBookReaderHandle>(null);
@@ -280,7 +281,11 @@ export default function BooksReader() {
   const percent = formatReaderProgress(fraction);
   const format = readerFileFormat(file);
 
-  if (detail.isError && !item) {
+  if (local.state === "loading") return null;
+  if (!local.book && offline) {
+    return <ReaderMessage title={t("web.books.app.offline.notDownloaded")} back={back} />;
+  }
+  if (!local.book && detail.isError && !item) {
     return (
       <ReaderMessage title={t("web.books.app.reader.loadFailed")} back={back}>
         <Button variant="secondary" onClick={() => void detail.refetch()}>
@@ -289,7 +294,7 @@ export default function BooksReader() {
       </ReaderMessage>
     );
   }
-  if (item && (!file || FIXED_LAYOUT_FORMATS.has(format))) {
+  if (!local.book && item && (!file || FIXED_LAYOUT_FORMATS.has(format))) {
     return (
       <ReaderMessage
         title={file ? t("web.books.app.reader.fixedLayout") : t("web.books.app.book.noFile")}
@@ -336,15 +341,25 @@ export default function BooksReader() {
           if (!moved) tapAt(e.clientX);
         }}
       >
-        {item && file && (
-          <FoliateBookReader
+        {local.book ? (
+          <LocalBookReader
             ref={readerRef}
-            contentID={contentId}
-            file={file}
-            title={item.title}
+            book={local.book}
             settings={settings}
             onReady={handleReady}
           />
+        ) : (
+          item &&
+          file && (
+            <FoliateBookReader
+              ref={readerRef}
+              contentID={contentId}
+              file={file}
+              title={item.title}
+              settings={settings}
+              onReady={handleReady}
+            />
+          )
         )}
       </div>
 
@@ -373,7 +388,7 @@ export default function BooksReader() {
         >
           <ChevronLeft aria-hidden="true" className="size-6 rtl:rotate-180" />
         </button>
-        <p className="min-w-0 flex-1 truncate text-center text-sm font-semibold">{item?.title}</p>
+        <p className="min-w-0 flex-1 truncate text-center text-sm font-semibold">{title}</p>
         <div className="flex">
           {readAloud.supported && (
             <button

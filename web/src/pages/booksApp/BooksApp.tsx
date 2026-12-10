@@ -1,4 +1,4 @@
-import { Suspense, lazy, useLayoutEffect } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router";
 
 import PageUnavailable from "@/components/PageUnavailable";
@@ -6,15 +6,18 @@ import { Button } from "@/components/ui/button";
 import { UICustomizationProvider } from "@/contexts/UICustomizationProvider";
 import { useT } from "@/i18n";
 import { BOOKS_APP_HOME, BOOKS_APP_PATH, linkBooksAppManifest } from "@/lib/books/app";
+import { refreshBooksAppOffline } from "@/lib/books/offlineApp";
 import BooksAppHome from "./BooksAppHome";
 import { useBooksAppLibraries } from "./booksLibraryChoice";
 import BooksAppShell from "./BooksAppShell";
+import { useOfflineProgressSync } from "./offline/progressSync";
 
 const BooksAppAuthor = lazy(() => import("./BooksAppAuthor"));
 const BooksAppBook = lazy(() => import("./BooksAppBook"));
 const BooksReader = lazy(() => import("./reader/BooksReader"));
 const BooksAppLibrary = lazy(() => import("./BooksAppLibrary"));
 const BooksAppSearch = lazy(() => import("./BooksAppSearch"));
+const BooksDownloads = lazy(() => import("./offline/BooksDownloads"));
 
 /** What the app shows a profile that has no ebook library to open. */
 function NoEbookLibrary() {
@@ -39,6 +42,11 @@ function NoEbookLibrary() {
  */
 export default function BooksApp() {
   useBooksAppManifest();
+  useOfflineProgressSync();
+  useEffect(() => {
+    // When books are kept offline, keep this release's files too.
+    void refreshBooksAppOffline().catch(() => undefined);
+  }, []);
   const { pathname, search, hash } = useLocation();
   // The app's scope is /read/: /read on its own is outside it.
   if (pathname === BOOKS_APP_PATH) {
@@ -75,6 +83,7 @@ function BooksAppPages() {
           <Route index element={<BooksAppHome />} />
           <Route path="search" element={<BooksAppSearch />} />
           <Route path="library" element={<BooksAppLibrary />} />
+          <Route path="downloads" element={<BooksDownloads />} />
           <Route path="books/:id" element={<BooksAppBook />} />
           <Route path="authors/:id" element={<BooksAppAuthor />} />
           <Route path="*" element={<Navigate to={BOOKS_APP_HOME} replace />} />

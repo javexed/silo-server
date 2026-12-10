@@ -105454,6 +105454,68 @@
       "value": "\u200F\u202ENo books here yet\u202C"
     }
   ],
+  "web.books.app.offline.download": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EDownload\u202C"
+    }
+  ],
+  "web.books.app.offline.downloaded": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EDownloaded\u202C"
+    }
+  ],
+  "web.books.app.offline.downloading": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EDownloading…\u202C"
+    }
+  ],
+  "web.books.app.offline.failed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThe download didn't finish. Try again.\u202C"
+    }
+  ],
+  "web.books.app.offline.none": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENo downloaded books.\u202C"
+    }
+  ],
+  "web.books.app.offline.notDownloaded": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThis book isn't downloaded.\u202C"
+    }
+  ],
+  "web.books.app.offline.offline": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EOffline\u202C"
+    }
+  ],
+  "web.books.app.offline.remove": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERemove\u202C"
+    }
+  ],
+  "web.books.app.offline.removeBook": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERemove \u202C"
+    },
+    {
+      "type": 1,
+      "value": "title"
+    },
+    {
+      "type": 0,
+      "value": "\u202E from this device\u202C"
+    }
+  ],
   "web.books.app.reader.appearance": [
     {
       "type": 0,

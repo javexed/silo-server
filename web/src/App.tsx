@@ -108,6 +108,7 @@ const EbookReader = lazy(() => import("@/pages/EbookReader"));
 const PersonDetail = lazy(importPersonDetail);
 const BoxSetPage = lazy(() => import("@/pages/BoxSetPage"));
 const BooksApp = lazy(() => import("@/pages/booksApp/BooksApp"));
+const BooksOffline = lazy(() => import("@/pages/booksApp/offline/BooksOffline"));
 const Collections = lazy(importCollections);
 const CollectionEditorPage = lazy(() => import("@/pages/CollectionEditorPage"));
 const Notifications = lazy(() => import("@/pages/Notifications"));
@@ -267,6 +268,33 @@ function RequireAuth({ children }: { children: ReactNode }) {
   }
   if (!user) return <Navigate to={guardRedirectTarget("/login", location)} replace />;
   return <>{children}</>;
+}
+
+/**
+ * Silo Books behind the same guards as the rest of the site, except when the
+ * session could not be restored for want of a connection: then the books
+ * downloaded to this device open instead of the sign-in page.
+ */
+function BooksGate() {
+  const { user, loading, sessionRestoreUnavailable } = useAuth();
+  if (!user && !loading && sessionRestoreUnavailable) {
+    return (
+      <Suspense fallback={null}>
+        <BooksOffline />
+      </Suspense>
+    );
+  }
+  return (
+    <SetupGate>
+      <RequireAuth>
+        <RequireProfile>
+          <Suspense fallback={null}>
+            <BooksApp />
+          </Suspense>
+        </RequireProfile>
+      </RequireAuth>
+    </SetupGate>
+  );
 }
 
 function SetupGate({ children }: { children: ReactNode }) {
@@ -560,6 +588,8 @@ function AppRoutes() {
       {/* Shared Watch Party links: offers the native app on phones, else forwards to /rooms. */}
       <Route path="/rooms/join" element={<WatchPartyInvite />} />
       <Route path="/household-setup" element={<HouseholdSetup />} />
+      {/* Silo Books: the ebook-only app, in its own frame; offline, its downloads. */}
+      <Route path={`${BOOKS_APP_PATH}/*`} element={<BooksGate />} />
       <Route
         path="/*"
         element={
@@ -588,15 +618,6 @@ function AppRoutes() {
                   element={
                     <RequireProfile>
                       <EbookReader />
-                    </RequireProfile>
-                  }
-                />
-                {/* Silo Books: the ebook-only app, in its own frame. */}
-                <Route
-                  path={`${BOOKS_APP_PATH}/*`}
-                  element={
-                    <RequireProfile>
-                      <BooksApp />
                     </RequireProfile>
                   }
                 />

@@ -98,16 +98,49 @@ when the app is reached from the site without a page load
 the page it was on. There is no install button: iOS never offers one, and
 other browsers have their own.
 
-No service worker is added and nothing is cached: reading needs the server.
-Offline reading is a later step.
+## Offline
+
+A book can be downloaded to the device and read with no connection.
+
+- **Download** (book page, under Read; `offline/DownloadButton.tsx`, loaded
+  apart so the page does not wait for the engine) keeps the book's file and
+  cover in IndexedDB (`lib/books/offlineStore.ts`, database `silo-books`:
+  `books`, `files`, `progress`, keyed `profileId:contentId`). Files are kept
+  as bytes: WebKit can refuse Blobs there. It asks for persistent storage.
+- **Downloaded** (`/read/downloads`, a row on the Library page when there
+  are any) lists them, newest first, with a way to remove each.
+- A downloaded book always opens in `reader/LocalBookReader.tsx`, online or
+  not: the same engine and styles as the full site's reader on the stored
+  file. The place reached is kept on the device at every page and sent to
+  the server when it can be (the server keeps the newer save, by
+  `updated_at`); unsent saves go at the app's start and on `online`
+  (`offline/progressSync.ts`). It opens at the newer of the device's place
+  and the server's.
+- **Starting with no connection:** `public/books-sw.js`, scope `/read/`, is
+  registered with the first download. It serves the app's page from its
+  cache when the network fails, keeps `/assets/*` (hashed) as they load and
+  the app's icons and fonts, and never touches the API. Files loaded before
+  it took over are handed to it by the page (`lib/books/offlineApp.ts`, from
+  the Performance API), on each start too, so a new release is kept; the
+  first download also loads once what offline reading needs. With no
+  network the session cannot be restored: `useAuth` keeps it and sets
+  `sessionRestoreUnavailable`, and `BooksGate` (App.tsx) then shows
+  `offline/BooksOffline.tsx` (the downloads and the reader) instead of the
+  sign-in page. Downloads offline are the last profile's.
+- Service workers need a secure page (HTTPS, or localhost), so the Download
+  button only shows there.
 
 ## What Silo Books adds outside its own files
 
 Its own files are `web/src/pages/booksApp/`, `web/src/lib/books/`,
 `internal/server/frontend_books.go` and the files under `web/public/` named
-`books*`. Removing Silo Books means deleting those and:
+`books*` (`books-sw.js` among them). Removing Silo Books means deleting
+those and:
 
-- `web/src/App.tsx`: the lazy `BooksApp` import and its route.
+- `web/src/App.tsx`: the lazy `BooksApp` and `BooksOffline` imports, the
+  `/read/*` route and `BooksGate`. A device that downloaded books keeps the
+  `/read/` service worker and the `silo-books` database until its site data
+  is cleared.
 - `internal/server/frontend.go`: the `booksShell` field and the three lines
   that call `booksAppShell`; its test in `frontend_test.go`.
 - `web/src/utils/storage.ts`: the five `BOOKS_APP_*` keys.

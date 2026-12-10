@@ -100422,6 +100422,68 @@
       "value": "No books here yet"
     }
   ],
+  "web.books.app.offline.download": [
+    {
+      "type": 0,
+      "value": "Download"
+    }
+  ],
+  "web.books.app.offline.downloaded": [
+    {
+      "type": 0,
+      "value": "Downloaded"
+    }
+  ],
+  "web.books.app.offline.downloading": [
+    {
+      "type": 0,
+      "value": "Downloading…"
+    }
+  ],
+  "web.books.app.offline.failed": [
+    {
+      "type": 0,
+      "value": "The download didn't finish. Try again."
+    }
+  ],
+  "web.books.app.offline.none": [
+    {
+      "type": 0,
+      "value": "No downloaded books."
+    }
+  ],
+  "web.books.app.offline.notDownloaded": [
+    {
+      "type": 0,
+      "value": "This book isn't downloaded."
+    }
+  ],
+  "web.books.app.offline.offline": [
+    {
+      "type": 0,
+      "value": "Offline"
+    }
+  ],
+  "web.books.app.offline.remove": [
+    {
+      "type": 0,
+      "value": "Remove"
+    }
+  ],
+  "web.books.app.offline.removeBook": [
+    {
+      "type": 0,
+      "value": "Remove "
+    },
+    {
+      "type": 1,
+      "value": "title"
+    },
+    {
+      "type": 0,
+      "value": " from this device"
+    }
+  ],
   "web.books.app.reader.appearance": [
     {
       "type": 0,

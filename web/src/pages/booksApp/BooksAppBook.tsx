@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BookOpen } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router";
 
@@ -17,6 +18,9 @@ import { booksAppHref, booksAuthorHref, booksReadHref } from "@/lib/books/app";
 import { BOOK_SHELF_CARD_CLASS, BookCard, BookShelf } from "./BookParts";
 import BooksPage from "./BooksPage";
 import { useBooksAppLibraryId } from "./booksLibraryChoice";
+
+// Loaded apart, so that opening a book's page does not wait for the reader's engine.
+const DownloadButton = lazy(() => import("./offline/DownloadButton"));
 
 function RelatedShelf({
   title,
@@ -191,6 +195,19 @@ export default function BooksAppBook() {
               </Button>
             ) : (
               <p className="text-muted-foreground pt-2 text-sm">{t("web.books.app.book.noFile")}</p>
+            )}
+            {readable && (
+              <Suspense fallback={null}>
+                <DownloadButton
+                  book={{
+                    contentId: id,
+                    title: item.title,
+                    authors,
+                    posterUrl: item.poster_url,
+                  }}
+                  versions={item.versions ?? []}
+                />
+              </Suspense>
             )}
           </div>
         </div>
