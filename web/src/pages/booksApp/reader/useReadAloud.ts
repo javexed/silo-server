@@ -1,0 +1,291 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { storage } from "@/utils/storage";
+import { firstOnPage, READ_ALOUD_SPEEDS, ssmlToSpoken, voicesFor, type Spoken } from "./readAloud";
+
+/** The parts of foliate's read-aloud module the reader uses (vendor/foliate-js/tts.js). */
+type FoliateTTS = {
+  doc: Document;
+  start(): string | undefined;
+  from(range: Range): string | undefined;
+  next(paused?: boolean): string | undefined;
+  prev(paused?: boolean): string | undefined;
+  setMark(mark: string): Range | undefined;
+};
+export type ReadAloudView = HTMLElement & {
+  tts?: FoliateTTS | null;
+  initTTS?: (
+    granularity?: string,
+    nodeFilter?: undefined,
+    highlighter?: (range: Range) => void,
+  ) => Promise<void>;
+  lastLocation?: { range?: Range } | null;
+  renderer?: HTMLElement & {
+    nextSection?: () => Promise<void>;
+    scrollToAnchor?: (anchor: Range, select?: boolean) => Promise<void>;
+    getContents?: () => { doc: Document }[];
+  };
+};
+
+export type ReadAloudState = "off" | "playing" | "paused";
+type Prefs = { rate: number; voice: string | null };
+
+/** The highlight's name; booksApp.css can't reach the book's frames, so its look is in READ_ALOUD_STYLE. */
+const HIGHLIGHT = "silo-read-aloud";
+export const READ_ALOUD_STYLE = `::highlight(${HIGHLIGHT}) { background-color: rgb(250 204 21 / 0.35); color: inherit; }`;
+
+function loadPrefs(): Prefs {
+  try {
+    const saved = JSON.parse(
+      storage.get(storage.KEYS.BOOKS_APP_READ_ALOUD) ?? "{}",
+    ) as Partial<Prefs>;
+    const rate = READ_ALOUD_SPEEDS.find((speed) => speed === saved.rate) ?? 1;
+    return { rate, voice: typeof saved.voice === "string" ? saved.voice : null };
+  } catch {
+    return { rate: 1, voice: null };
+  }
+}
+
+function speechAvailable(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    "speechSynthesis" in window &&
+    "SpeechSynthesisUtterance" in window
+  );
+}
+
+/**
+ * Speaks the book with the browser's own voices, a sentence at a time: the
+ * sentence being read is highlighted and the page turns to keep it in view,
+ * on into the next chapter. Pausing stops the speech and playing again starts
+ * the same sentence over, which works the same in every browser (some can't
+ * pause speech, and a phone may drop it when the screen locks).
+ */
+class ReadAloudEngine {
+  #run = 0;
+  #block: { lang: string; parts: Spoken[] } = { lang: "", parts: [] };
+  #index = 0;
+  #view: ReadAloudView | null = null;
+
+  constructor(
+    private readonly getView: () => ReadAloudView | null,
+    private readonly opts: {
+      prefs: () => Prefs;
+      voices: () => SpeechSynthesisVoice[];
+      onState: (state: ReadAloudState) => void;
+      onLang: (lang: string) => void;
+    },
+  ) {}
+
+  #highlight = (range: Range) => {
+    this.#paint(range);
+    void this.#view?.renderer?.scrollToAnchor?.(range, true);
+  };
+
+  #paint(range: Range | null) {
+    for (const { doc } of this.#view?.renderer?.getContents?.() ?? []) {
+      doc.defaultView?.CSS?.highlights?.delete(HIGHLIGHT);
+    }
+    if (!range) return;
+    const win = range.startContainer.ownerDocument?.defaultView as
+      | (Window & typeof globalThis)
+      | null;
+    if (win?.CSS?.highlights && win.Highlight)
+      win.CSS.highlights.set(HIGHLIGHT, new win.Highlight(range));
+  }
+
+  #useBlock(ssml: string | undefined) {
+    this.#block = ssmlToSpoken(ssml);
+    if (this.#block.lang) this.opts.onLang(this.#block.lang);
+  }
+
+  #speak(index: number) {
+    const run = this.#run;
+    const part = this.#block.parts[index];
+    if (!part) {
+      void this.#advance(run);
+      return;
+    }
+    this.#index = index;
+    if (part.mark) this.#view?.tts?.setMark(part.mark);
+    const utterance = new SpeechSynthesisUtterance(part.text);
+    const prefs = this.opts.prefs();
+    utterance.rate = prefs.rate;
+    if (this.#block.lang) utterance.lang = this.#block.lang;
+    const voice = prefs.voice
+      ? this.opts.voices().find((v) => v.voiceURI === prefs.voice)
+      : undefined;
+    if (voice) {
+      utterance.voice = voice;
+      utterance.lang = voice.lang;
+    }
+    utterance.onend = () => {
+      if (run === this.#run) this.#speak(index + 1);
+    };
+    utterance.onerror = (event) => {
+      if (run !== this.#run || event.error === "interrupted" || event.error === "canceled") return;
+      this.stop();
+    };
+    window.speechSynthesis.speak(utterance);
+  }
+
+  /** On from the end of a block: the next block, or the next chapter's first. */
+  async #advance(run: number) {
+    const view = this.#view;
+    const tts = view?.tts;
+    if (!view || !tts) return this.stop();
+    const ssml = tts.next();
+    if (ssml !== undefined) {
+      this.#useBlock(ssml);
+      return this.#speak(0);
+    }
+    try {
+      await view.renderer?.nextSection?.();
+      if (run !== this.#run) return;
+      await view.initTTS?.("sentence", undefined, this.#highlight);
+    } catch {
+      return this.stop();
+    }
+    if (run !== this.#run) return;
+    if (!view.tts || view.tts === tts) return this.stop(); // the end of the book
+    this.#useBlock(view.tts.start());
+    this.#speak(0);
+  }
+
+  /** Starts reading at the top of the page shown. */
+  async start() {
+    const view = this.getView();
+    if (!view?.initTTS) return;
+    this.#view = view;
+    const run = ++this.#run;
+    // Speak at once, inside the tap: iOS only lets a page speak after a tap.
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(new SpeechSynthesisUtterance(""));
+    this.opts.onState("playing");
+    try {
+      await view.initTTS("sentence", undefined, this.#highlight);
+    } catch {
+      return this.stop();
+    }
+    if (run !== this.#run || !view.tts) return;
+    const range = view.lastLocation?.range;
+    let ssml: string | undefined;
+    try {
+      ssml = range ? view.tts.from(range) : view.tts.start();
+    } catch {
+      ssml = view.tts.start();
+    }
+    this.#useBlock(ssml);
+    let index = firstOnPage(this.#block.parts, range?.toString() ?? "");
+    if (index < 0) {
+      const after = view.tts.next();
+      if (after !== undefined) this.#useBlock(after);
+      index = 0;
+    }
+    this.#speak(index);
+  }
+
+  pause() {
+    this.#run++;
+    window.speechSynthesis.cancel();
+    this.opts.onState("paused");
+  }
+
+  /** Plays on from the sentence it stopped in, said again from its start. */
+  resume() {
+    if (!this.#view?.tts) return void this.start();
+    this.#run++;
+    window.speechSynthesis.cancel();
+    this.opts.onState("playing");
+    this.#speak(this.#index);
+  }
+
+  /** A sentence back or on, crossing into the block before or after. */
+  skip(direction: -1 | 1) {
+    const tts = this.#view?.tts;
+    if (!tts) return;
+    this.#run++;
+    window.speechSynthesis.cancel();
+    let index = this.#index + direction;
+    if (index < 0) {
+      const ssml = tts.prev();
+      if (ssml !== undefined) {
+        this.#useBlock(ssml);
+        index = Math.max(0, this.#block.parts.length - 1);
+      } else {
+        index = 0;
+      }
+    }
+    this.opts.onState("playing");
+    this.#speak(index);
+  }
+
+  stop() {
+    this.#run++;
+    if (speechAvailable()) window.speechSynthesis.cancel();
+    this.#paint(null);
+    this.opts.onState("off");
+  }
+}
+
+export function useReadAloud(getView: () => ReadAloudView | null) {
+  const supported = useMemo(speechAvailable, []);
+  const [state, setState] = useState<ReadAloudState>("off");
+  const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
+  const [allVoices, setAllVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [lang, setLang] = useState("");
+  const prefsRef = useRef(prefs);
+  const voicesRef = useRef(allVoices);
+  useEffect(() => {
+    prefsRef.current = prefs;
+    voicesRef.current = allVoices;
+  }, [prefs, allVoices]);
+
+  const engineRef = useRef<ReadAloudEngine | null>(null);
+  const engine = useCallback(() => {
+    engineRef.current ??= new ReadAloudEngine(getView, {
+      prefs: () => prefsRef.current,
+      voices: () => voicesRef.current,
+      onState: setState,
+      onLang: setLang,
+    });
+    return engineRef.current;
+  }, [getView]);
+
+  useEffect(() => {
+    if (!supported) return;
+    const load = () => setAllVoices(window.speechSynthesis.getVoices());
+    load();
+    window.speechSynthesis.addEventListener("voiceschanged", load);
+    return () => window.speechSynthesis.removeEventListener("voiceschanged", load);
+  }, [supported]);
+
+  useEffect(() => () => engineRef.current?.stop(), []);
+
+  const choose = useCallback(
+    (next: Partial<Prefs>) => {
+      const merged = { ...prefsRef.current, ...next };
+      prefsRef.current = merged;
+      setPrefs(merged);
+      storage.set(storage.KEYS.BOOKS_APP_READ_ALOUD, JSON.stringify(merged));
+      // Say the sentence again in the new speed or voice.
+      if (state === "playing") engine().resume();
+    },
+    [engine, state],
+  );
+
+  return {
+    supported,
+    state,
+    rate: prefs.rate,
+    voice: prefs.voice,
+    voices: useMemo(() => voicesFor(allVoices, lang), [allVoices, lang]),
+    start: () => void engine().start(),
+    pause: () => engine().pause(),
+    resume: () => engine().resume(),
+    skip: (direction: -1 | 1) => engine().skip(direction),
+    stop: () => engine().stop(),
+    setRate: (rate: number) => choose({ rate }),
+    setVoice: (voice: string | null) => choose({ voice }),
+  };
+}

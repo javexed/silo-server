@@ -105520,6 +105520,82 @@
       "value": "\u200F\u202ELine spacing\u202C"
     }
   ],
+  "web.books.app.reader.listen.next": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENext sentence\u202C"
+    }
+  ],
+  "web.books.app.reader.listen.pause": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPause\u202C"
+    }
+  ],
+  "web.books.app.reader.listen.play": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPlay\u202C"
+    }
+  ],
+  "web.books.app.reader.listen.previous": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPrevious sentence\u202C"
+    }
+  ],
+  "web.books.app.reader.listen.speed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EReading speed: \u202C"
+    },
+    {
+      "type": 1,
+      "value": "speed"
+    },
+    {
+      "type": 0,
+      "value": "\u202E×\u202C"
+    }
+  ],
+  "web.books.app.reader.listen.speedValue": [
+    {
+      "type": 0,
+      "value": "\u200F"
+    },
+    {
+      "type": 1,
+      "value": "speed"
+    },
+    {
+      "type": 0,
+      "value": "\u202E×\u202C"
+    }
+  ],
+  "web.books.app.reader.listen.start": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERead aloud\u202C"
+    }
+  ],
+  "web.books.app.reader.listen.stop": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EStop reading aloud\u202C"
+    }
+  ],
+  "web.books.app.reader.listen.voice": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EVoice\u202C"
+    }
+  ],
+  "web.books.app.reader.listen.voiceDefault": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EDefault voice\u202C"
+    }
+  ],
   "web.books.app.reader.loadFailed": [
     {
       "type": 0,

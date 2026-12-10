@@ -109080,6 +109080,82 @@
       "value": "⟦Ļîñé šþåçîñĝ~~~~~⟧"
     }
   ],
+  "web.books.app.reader.listen.next": [
+    {
+      "type": 0,
+      "value": "⟦Ñéẋţ šéñţéñçé~~~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.listen.pause": [
+    {
+      "type": 0,
+      "value": "⟦Þåûšé~~⟧"
+    }
+  ],
+  "web.books.app.reader.listen.play": [
+    {
+      "type": 0,
+      "value": "⟦Þļåý~~⟧"
+    }
+  ],
+  "web.books.app.reader.listen.previous": [
+    {
+      "type": 0,
+      "value": "⟦Þŕéṽîöûš šéñţéñçé~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.listen.speed": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéåđîñĝ šþééđ: "
+    },
+    {
+      "type": 1,
+      "value": "speed"
+    },
+    {
+      "type": 0,
+      "value": "×~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.listen.speedValue": [
+    {
+      "type": 0,
+      "value": "⟦"
+    },
+    {
+      "type": 1,
+      "value": "speed"
+    },
+    {
+      "type": 0,
+      "value": "×~⟧"
+    }
+  ],
+  "web.books.app.reader.listen.start": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéåđ åļöûđ~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.listen.stop": [
+    {
+      "type": 0,
+      "value": "⟦Šţöþ ŕéåđîñĝ åļöûđ~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.listen.voice": [
+    {
+      "type": 0,
+      "value": "⟦Ṽöîçé~~⟧"
+    }
+  ],
+  "web.books.app.reader.listen.voiceDefault": [
+    {
+      "type": 0,
+      "value": "⟦Đéƒåûļţ ṽöîçé~~~~~~⟧"
+    }
+  ],
   "web.books.app.reader.loadFailed": [
     {
       "type": 0,

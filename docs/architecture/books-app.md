@@ -67,6 +67,21 @@ reader shows.
 - PDFs and comics open in the full site's reader (a button says so).
 - The screen stays on while reading where the browser offers a wake lock
   (not over plain http).
+- Text size reaches books that fix their body text in keywords or px/pt:
+  `bookFontSizes.ts` rewrites those sizes to rem as each section loads.
+- **Read aloud** (`readAloud.ts`, `useReadAloud.ts`): the headphones button
+  reads the book with the browser's own voices (Web Speech), from the first
+  sentence that begins on the page shown. foliate's `tts.js` gives each
+  block as SSML with a mark before every sentence; each sentence is one
+  utterance, highlighted (CSS Custom Highlight API, in the book's frame) as
+  it is said, and the page turns to keep it in view, on into the next
+  chapter. A small player has back and on a sentence, play/pause, speed and
+  voice (the book's language first). Pausing stops the speech and playing
+  again says the sentence over, which works alike in browsers that cannot
+  pause speech. Speed and voice are kept in `silo-books-app-read-aloud`.
+  Limits: speech stops when a phone locks or leaves the app, and there are
+  no lock-screen controls (speech is not media); a voice made on the server
+  would lift both.
 
 ## Installing
 
@@ -95,6 +110,6 @@ Its own files are `web/src/pages/booksApp/`, `web/src/lib/books/`,
 - `web/src/App.tsx`: the lazy `BooksApp` import and its route.
 - `internal/server/frontend.go`: the `booksShell` field and the three lines
   that call `booksAppShell`; its test in `frontend_test.go`.
-- `web/src/utils/storage.ts`: the four `BOOKS_APP_*` keys.
+- `web/src/utils/storage.ts`: the five `BOOKS_APP_*` keys.
 - `web/src/locales/*.json` and `keys.ts`: the `web.books.app.*` strings (from
   the translations catalog).

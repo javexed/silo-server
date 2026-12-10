@@ -1,5 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AArrowDown, AArrowUp, CaseSensitive, ChevronLeft, List, Type } from "lucide-react";
+import {
+  AArrowDown,
+  AArrowUp,
+  CaseSensitive,
+  Check,
+  ChevronLeft,
+  Headphones,
+  List,
+  Pause,
+  Play,
+  SkipBack,
+  SkipForward,
+  Speech,
+  Type,
+  X,
+} from "lucide-react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
 import type { FileVersion } from "@/api/types";
@@ -39,7 +54,9 @@ import {
   type BooksReaderSpacing,
 } from "./booksReaderSettings";
 import { makeFontSizesRelative } from "./bookFontSizes";
+import { nextSpeed } from "./readAloud";
 import { minutesLeft, movedTooFar, tapAction, tapZone } from "./readerTaps";
+import { READ_ALOUD_STYLE, useReadAloud, type ReadAloudView } from "./useReadAloud";
 
 /** Books laid out as pages of images; the full site's reader has the tools for them. */
 const FIXED_LAYOUT_FORMATS = new Set(["pdf", "cbz", "cbr"]);
@@ -120,7 +137,7 @@ export default function BooksReader() {
   const surfaceRef = useRef<HTMLDivElement>(null);
   const [settings, setSettings] = useState<ReaderSettings>(loadBooksReaderSettings);
   const [controls, setControls] = useState(true);
-  const [sheet, setSheet] = useState<"contents" | "settings" | null>(null);
+  const [sheet, setSheet] = useState<"contents" | "settings" | "voice" | null>(null);
   const [toc, setToc] = useState<TOCItem[]>([]);
   const [where, setWhere] = useState<Where>({
     fraction: null,
@@ -130,6 +147,12 @@ export default function BooksReader() {
   });
   const [scrub, setScrub] = useState<number | null>(null);
   const rtlRef = useRef(false);
+  const getView = useCallback(
+    () => surfaceRef.current?.querySelector<ReadAloudView>("foliate-view") ?? null,
+    [],
+  );
+  const readAloud = useReadAloud(getView);
+  const listening = readAloud.state !== "off";
   // Where a press on the page's margins started, to tell a tap from a swipe.
   const surfaceDownRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -193,6 +216,9 @@ export default function BooksReader() {
       const doc = (event as CustomEvent<{ doc?: Document }>).detail?.doc;
       if (!doc) return;
       makeFontSizesRelative(doc);
+      const highlightStyle = doc.createElement("style");
+      highlightStyle.textContent = READ_ALOUD_STYLE;
+      doc.head?.append(highlightStyle);
       let down: { x: number; y: number } | null = null;
       doc.addEventListener("pointerdown", (e) => {
         down = { x: e.clientX, y: e.clientY };
@@ -349,6 +375,20 @@ export default function BooksReader() {
         </button>
         <p className="min-w-0 flex-1 truncate text-center text-sm font-semibold">{item?.title}</p>
         <div className="flex">
+          {readAloud.supported && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!listening) readAloud.start();
+                setControls(false);
+              }}
+              aria-label={t("web.books.app.reader.listen.start")}
+              aria-pressed={listening}
+              className="books-reader-icon"
+            >
+              <Headphones aria-hidden="true" className="size-5" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setSheet("contents")}
@@ -399,11 +439,18 @@ export default function BooksReader() {
       </footer>
 
       {/* While the controls are away, a faint line at the foot of the page says where you are. */}
-      <p aria-hidden="true" className={cn("books-reader-whisper", shown && "opacity-0")}>
+      <p
+        aria-hidden="true"
+        className={cn("books-reader-whisper", (shown || listening) && "opacity-0")}
+      >
         {where.minutes !== null
           ? t("web.books.app.reader.minutesLeft", { minutes: where.minutes })
           : percent}
       </p>
+
+      {listening && (
+        <ReadAloudPlayer readAloud={readAloud} raised={shown} onVoice={() => setSheet("voice")} />
+      )}
 
       <BooksSheet
         open={sheet === "contents"}
@@ -415,6 +462,7 @@ export default function BooksReader() {
           toc={toc}
           current={where.chapterHref}
           onChoose={(href) => {
+            readAloud.stop();
             readerRef.current?.goTo(href);
             setSheet(null);
             setControls(false);
@@ -430,6 +478,22 @@ export default function BooksReader() {
       >
         <ReaderSettingsForm settings={settings} onChange={updateSettings} />
       </BooksSheet>
+
+      <BooksSheet
+        open={sheet === "voice"}
+        onOpenChange={(open) => setSheet(open ? "voice" : null)}
+        title={t("web.books.app.reader.listen.voice")}
+        action={<SheetDone onClick={() => setSheet(null)} />}
+      >
+        <VoiceList
+          voices={readAloud.voices}
+          chosen={readAloud.voice}
+          onChoose={(voice) => {
+            readAloud.setVoice(voice);
+            setSheet(null);
+          }}
+        />
+      </BooksSheet>
     </div>
   );
 
@@ -437,8 +501,128 @@ export default function BooksReader() {
     if (scrub === null) return;
     const target = scrub;
     setScrub(null);
+    readAloud.stop();
     void readerRef.current?.goToFraction(target);
   }
+}
+
+/** The small player while the book is read aloud: back, play or pause, on, speed, voice, stop. */
+function ReadAloudPlayer({
+  readAloud,
+  raised,
+  onVoice,
+}: {
+  readAloud: ReturnType<typeof useReadAloud>;
+  raised: boolean;
+  onVoice: () => void;
+}) {
+  const t = useT();
+  const playing = readAloud.state === "playing";
+  const speed = String(readAloud.rate);
+  return (
+    <div
+      role="region"
+      aria-label={t("web.books.app.reader.listen.start")}
+      className={cn("books-reader-player", raised && "is-raised")}
+    >
+      <button
+        type="button"
+        className="books-reader-icon"
+        onClick={() => readAloud.stop()}
+        aria-label={t("web.books.app.reader.listen.stop")}
+      >
+        <X aria-hidden="true" className="size-5" />
+      </button>
+      <button
+        type="button"
+        className="books-reader-icon"
+        onClick={() => readAloud.skip(-1)}
+        aria-label={t("web.books.app.reader.listen.previous")}
+      >
+        <SkipBack aria-hidden="true" className="size-5 rtl:rotate-180" />
+      </button>
+      <button
+        type="button"
+        className="books-reader-icon books-reader-play"
+        onClick={() => (playing ? readAloud.pause() : readAloud.resume())}
+        aria-label={
+          playing ? t("web.books.app.reader.listen.pause") : t("web.books.app.reader.listen.play")
+        }
+      >
+        {playing ? (
+          <Pause aria-hidden="true" className="size-6" fill="currentColor" />
+        ) : (
+          <Play aria-hidden="true" className="size-6" fill="currentColor" />
+        )}
+      </button>
+      <button
+        type="button"
+        className="books-reader-icon"
+        onClick={() => readAloud.skip(1)}
+        aria-label={t("web.books.app.reader.listen.next")}
+      >
+        <SkipForward aria-hidden="true" className="size-5 rtl:rotate-180" />
+      </button>
+      <button
+        type="button"
+        className="books-reader-icon books-reader-speed tabular-nums"
+        onClick={() => readAloud.setRate(nextSpeed(readAloud.rate))}
+        aria-label={t("web.books.app.reader.listen.speed", { speed })}
+      >
+        {t("web.books.app.reader.listen.speedValue", { speed })}
+      </button>
+      <button
+        type="button"
+        className="books-reader-icon"
+        onClick={onVoice}
+        aria-label={t("web.books.app.reader.listen.voice")}
+      >
+        <Speech aria-hidden="true" className="size-5" />
+      </button>
+    </div>
+  );
+}
+
+function VoiceList({
+  voices,
+  chosen,
+  onChoose,
+}: {
+  voices: SpeechSynthesisVoice[];
+  chosen: string | null;
+  onChoose: (voice: string | null) => void;
+}) {
+  const t = useT();
+  const options: { id: string | null; name: string; detail?: string }[] = [
+    { id: null, name: t("web.books.app.reader.listen.voiceDefault") },
+    ...voices.map((voice) => ({ id: voice.voiceURI, name: voice.name, detail: voice.lang })),
+  ];
+  return (
+    <ul className="grid list-none pb-4">
+      {options.map((option) => {
+        const here = option.id === chosen;
+        return (
+          <li key={option.id ?? ""}>
+            <button
+              type="button"
+              onClick={() => onChoose(option.id)}
+              aria-pressed={here}
+              className="border-border flex min-h-12 w-full items-center gap-3 border-b py-2 text-start text-[0.95rem]"
+            >
+              <span className="min-w-0 flex-1 truncate">{option.name}</span>
+              {option.detail && (
+                <span className="text-muted-foreground shrink-0 text-xs">{option.detail}</span>
+              )}
+              <Check
+                aria-hidden="true"
+                className={cn("text-primary size-4 shrink-0", !here && "invisible")}
+              />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 function SheetDone({ onClick }: { onClick: () => void }) {
