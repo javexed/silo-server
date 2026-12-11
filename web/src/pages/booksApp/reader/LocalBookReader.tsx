@@ -5,10 +5,11 @@ import {
   getLocalProgress,
   newerProgress,
   saveLocalProgress,
-  type DownloadedBook,
   type LocalProgress,
 } from "@/lib/books/offlineStore";
+import { RemoteBookFile } from "@/lib/books/remoteBookFile";
 import { sendProgress } from "../offline/sendProgress";
+import type { ReaderBook } from "./useStreamedBook";
 import {
   fetchEbookReaderProgress,
   normalizeReaderSettings,
@@ -97,7 +98,7 @@ function settlesWithin(promise: Promise<unknown>, ms: number): Promise<boolean> 
 const LocalBookReader = forwardRef<
   LocalBookReaderHandle,
   {
-    book: DownloadedBook;
+    book: ReaderBook;
     settings: ReaderSettings;
     onReady?: (state: { toc: TOCItem[] }) => void;
   }
@@ -167,9 +168,13 @@ const LocalBookReader = forwardRef<
 
     async function open() {
       try {
-        const file = new File([book.file], book.fileName, {
-          type: book.file.type || readerMimeType(book.format),
-        });
+        // A book read in pieces is handed over as it is: it reads like a File.
+        const remote = book.file instanceof RemoteBookFile ? book.file : null;
+        const file = remote
+          ? (remote as unknown as File)
+          : new File([book.file as Blob], book.fileName, {
+              type: book.file.type || readerMimeType(book.format),
+            });
         const [{ book: opened }, local, server] = await Promise.all([
           new DocumentLoader(file).open(),
           getLocalProgress(book.profileId, book.contentId).catch(() => undefined),
@@ -245,6 +250,8 @@ const LocalBookReader = forwardRef<
         if (cancelled) return;
         ready = true;
         setLoading(false);
+        // The rest of the book comes now, behind any page asked for.
+        remote?.fill();
       } catch {
         if (!cancelled) {
           setFailed(true);

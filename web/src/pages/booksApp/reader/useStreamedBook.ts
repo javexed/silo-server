@@ -2,27 +2,40 @@ import { useCallback, useEffect, useState } from "react";
 
 import { captureProfileRequestContext } from "@/api/client";
 import type { FileVersion } from "@/api/types";
-import { fetchBookFile, type FetchProgress } from "@/lib/books/bookFile";
+import {
+  fetchBookFile,
+  openRemoteBookFile,
+  RangesUnsupportedError,
+  type FetchProgress,
+} from "@/lib/books/bookFile";
 import { downloadKey, type DownloadedBook } from "@/lib/books/offlineStore";
+import type { RemoteBookFile } from "@/lib/books/remoteBookFile";
 import { readerFileFormat } from "@/reader/FoliateBookReader";
+
+/** A book for the reader: downloaded, fetched whole, or read in pieces from the server. */
+export type ReaderBook = Omit<DownloadedBook, "file"> & { file: Blob | RemoteBookFile };
+
+/** Formats read in byte ranges: a zip the engine reads entry by entry. */
+const RANGE_FORMATS = new Set(["epub"]);
 
 export type StreamedBookSource = { contentId: string; title: string; file: FileVersion };
 
 type Fetched = {
   id: string;
   progress: FetchProgress | null;
-  book: DownloadedBook | null;
+  book: ReaderBook | null;
   failed: boolean;
 };
 
 /**
  * A book that is not on the device, fetched for Silo Books' reader with its
  * progress shown, so a slow connection does not look like a reader that hangs.
- * It is read like a downloaded book but not kept.
+ * It is read like a downloaded book but not kept. An EPUB is read in byte
+ * ranges, so it opens without waiting for the whole file.
  */
 export function useStreamedBook(source: StreamedBookSource | null): {
   progress: FetchProgress | null;
-  book: DownloadedBook | null;
+  book: ReaderBook | null;
   failed: boolean;
   retry: () => void;
 } {
@@ -45,14 +58,26 @@ export function useStreamedBook(source: StreamedBookSource | null): {
       return () => controller.abort();
     }
     const format = readerFileFormat(file);
-    fetchBookFile(
-      contentId,
-      file.file_id,
-      context,
-      (progress) => update({ progress, book: null, failed: false }),
-      controller.signal,
-    ).then(
-      (blob) =>
+    const fileName = file.file_name || `${title}.${format || "ebook"}`;
+    const whole = () =>
+      fetchBookFile(
+        contentId,
+        file.file_id,
+        context,
+        (progress) => update({ progress, book: null, failed: false }),
+        controller.signal,
+      );
+    // An EPUB opens once its first chapter has come; the rest follows behind.
+    const opened: Promise<Blob | RemoteBookFile> = RANGE_FORMATS.has(format)
+      ? openRemoteBookFile(contentId, file.file_id, fileName, context, controller.signal).catch(
+          (error: unknown) => {
+            if (error instanceof RangesUnsupportedError) return whole();
+            throw error;
+          },
+        )
+      : whole();
+    opened.then(
+      (data) =>
         update({
           progress: null,
           failed: false,
@@ -64,10 +89,10 @@ export function useStreamedBook(source: StreamedBookSource | null): {
             authors: [],
             format,
             fileId: file.file_id,
-            fileName: file.file_name || `${title}.${format || "ebook"}`,
-            file: blob,
+            fileName,
+            file: data,
             cover: null,
-            size: blob.size,
+            size: data.size,
             downloadedAt: new Date().toISOString(),
           },
         }),

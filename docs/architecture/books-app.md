@@ -41,13 +41,26 @@ nothing of it, nor the full site's ebook reader: it only adds.
 
 ## Reader
 
-`pages/booksApp/reader/LocalBookReader.tsx` reads the book from a Blob, on
-the same engine and styles as the full site's reader
+`pages/booksApp/reader/LocalBookReader.tsx` reads the book from a Blob (or a
+stand-in for one, below), on the same engine and styles as the full site's reader
 (`reader/FoliateBookReader.tsx`, whose helpers it uses and which it does
 not change), and saves the same reading progress, so the place is the one
-the full site's reader shows. A book not on the device is fetched by
-`lib/books/bookFile.ts` with its progress shown ("Loading the book… 2.1 of
-7.3 MB"): on a slow connection a large book takes minutes. A saved place the
+the full site's reader shows. An EPUB not on the device is read in HTTP byte
+ranges (`lib/books/remoteBookFile.ts`, opened by `openRemoteBookFile` in
+`lib/books/bookFile.ts`): the engine reads a book only through `size`,
+`name`, `type` and `slice(…).arrayBuffer()`, so a stand-in that fetches the
+64 KB blocks a slice covers lets it open once the zip's directory, the
+package and the chapter shown have come, not the whole file. Reads that go
+on in order are read ahead, up to 512 KB. Once the page is shown the rest of
+the file comes in the background (`fill()`), behind anything the reader
+asks for, and is kept in memory, so the book then reads with no connection
+until it is closed (it is not kept: that is a download). Later ranges carry
+`If-Range` with the first response's ETag. A server that answers the first
+range with the whole file, and every other format (MOBI and FB2, which the
+server may convert or which are one document), are fetched whole with their
+progress shown ("Loading the book… 2.1 of 7.3 MB"). A chapter is still
+shown only once every picture it uses has come, so a heavily illustrated
+book opens slower than a plain one. A saved place the
 engine opens on nothing it can place (a cover drawn as an SVG with no
 height: no `relocate` follows and the page stays blank) is given up after a
 few seconds for the saved percentage.
