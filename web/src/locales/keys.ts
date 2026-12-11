@@ -10634,6 +10634,8 @@ export type MessageKey =
   | "web.books.app.reader.back"
   | "web.books.app.reader.contents"
   | "web.books.app.reader.done"
+  | "web.books.app.reader.fetching"
+  | "web.books.app.reader.fetchingUnknown"
   | "web.books.app.reader.fixedLayout"
   | "web.books.app.reader.font"
   | "web.books.app.reader.font.original"

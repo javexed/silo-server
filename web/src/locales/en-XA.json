@@ -109100,6 +109100,42 @@
       "value": "⟦Đöñé~~⟧"
     }
   ],
+  "web.books.app.reader.fetching": [
+    {
+      "type": 0,
+      "value": "⟦Ļöåđîñĝ ţĥé ƀööķ… "
+    },
+    {
+      "type": 1,
+      "value": "received"
+    },
+    {
+      "type": 0,
+      "value": " öƒ "
+    },
+    {
+      "type": 1,
+      "value": "total"
+    },
+    {
+      "type": 0,
+      "value": " ṀƁ~~~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.reader.fetchingUnknown": [
+    {
+      "type": 0,
+      "value": "⟦Ļöåđîñĝ ţĥé ƀööķ… "
+    },
+    {
+      "type": 1,
+      "value": "received"
+    },
+    {
+      "type": 0,
+      "value": " ṀƁ~~~~~~~~~⟧"
+    }
+  ],
   "web.books.app.reader.fixedLayout": [
     {
       "type": 0,

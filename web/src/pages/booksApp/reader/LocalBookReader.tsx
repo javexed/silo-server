@@ -26,6 +26,8 @@ type FoliateView = HTMLElement & {
   open: (book: BookDoc) => Promise<void>;
   close?: () => void;
   init: (options: { lastLocation: string }) => Promise<void>;
+  /** Set at each relocate; unset until the engine has placed a page. */
+  lastLocation?: unknown;
   goToFraction: (fraction: number) => Promise<void>;
   goTo?: (href: string) => void;
   next?: () => void;
@@ -56,6 +58,42 @@ async function serverProgress(contentId: string) {
  * this device at every page and sent to the server when it can be; it opens
  * at the newer of this device's place and the server's.
  */
+/** How long a saved place may take to open, and to be placed, before the percentage is used. */
+const RESTORE_WAIT_MS = 4000;
+const PLACED_WAIT_MS = 1500;
+
+/** Whether the engine has said where it is, or says so in time. */
+function placed(view: FoliateView, ms: number): Promise<boolean> {
+  if (view.lastLocation) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const done = (value: boolean) => {
+      window.clearTimeout(timer);
+      view.removeEventListener("relocate", onRelocate);
+      resolve(value);
+    };
+    const onRelocate = () => done(true);
+    const timer = window.setTimeout(() => done(Boolean(view.lastLocation)), ms);
+    view.addEventListener("relocate", onRelocate);
+  });
+}
+
+/** Whether the promise settles without error in time. */
+function settlesWithin(promise: Promise<unknown>, ms: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(() => resolve(false), ms);
+    promise.then(
+      () => {
+        window.clearTimeout(timer);
+        resolve(true);
+      },
+      () => {
+        window.clearTimeout(timer);
+        resolve(false);
+      },
+    );
+  });
+}
+
 const LocalBookReader = forwardRef<
   LocalBookReaderHandle,
   {
@@ -191,9 +229,19 @@ const LocalBookReader = forwardRef<
         const serverPlace = server && server.file_id === book.fileId ? server : null;
         const use = newerProgress(local && localPlace ? local : null, serverPlace);
         const target = restoreProgressTarget(use === "local" ? localPlace : serverPlace);
-        if (target?.type === "location") await view.init({ lastLocation: target.location });
-        else if (target?.type === "fraction") await view.goToFraction(target.fraction);
-        else await view.goToFraction(0);
+        const place = use === "local" ? localPlace : serverPlace;
+        // Some saved places open on nothing the engine can place (a cover
+        // drawn as an SVG with no height): it then never says where it is and
+        // the page stays blank. The book then opens at the saved percentage.
+        const restored =
+          target?.type === "location" &&
+          (await settlesWithin(view.init({ lastLocation: target.location }), RESTORE_WAIT_MS)) &&
+          (await placed(view, PLACED_WAIT_MS));
+        if (cancelled) return;
+        if (!restored) {
+          if (target?.type === "fraction") await view.goToFraction(target.fraction);
+          else await view.goToFraction(place?.progress ?? 0);
+        }
         if (cancelled) return;
         ready = true;
         setLoading(false);

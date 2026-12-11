@@ -100508,6 +100508,42 @@
       "value": "Done"
     }
   ],
+  "web.books.app.reader.fetching": [
+    {
+      "type": 0,
+      "value": "Loading the book… "
+    },
+    {
+      "type": 1,
+      "value": "received"
+    },
+    {
+      "type": 0,
+      "value": " of "
+    },
+    {
+      "type": 1,
+      "value": "total"
+    },
+    {
+      "type": 0,
+      "value": " MB"
+    }
+  ],
+  "web.books.app.reader.fetchingUnknown": [
+    {
+      "type": 0,
+      "value": "Loading the book… "
+    },
+    {
+      "type": 1,
+      "value": "received"
+    },
+    {
+      "type": 0,
+      "value": " MB"
+    }
+  ],
   "web.books.app.reader.fixedLayout": [
     {
       "type": 0,

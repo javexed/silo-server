@@ -41,10 +41,16 @@ nothing of it, nor the full site's ebook reader: it only adds.
 
 ## Reader
 
-Built on `reader/FoliateBookReader.tsx` through its props and handle, which
-it does not change: the component opens the file, applies the settings and
-saves the reading progress, so the progress is the same one the full site's
-reader shows.
+`pages/booksApp/reader/LocalBookReader.tsx` reads the book from a Blob, on
+the same engine and styles as the full site's reader
+(`reader/FoliateBookReader.tsx`, whose helpers it uses and which it does
+not change), and saves the same reading progress, so the place is the one
+the full site's reader shows. A book not on the device is fetched by
+`lib/books/bookFile.ts` with its progress shown ("Loading the book… 2.1 of
+7.3 MB"): on a slow connection a large book takes minutes. A saved place the
+engine opens on nothing it can place (a cover drawn as an SVG with no
+height: no `relocate` follows and the page stays blank) is given up after a
+few seconds for the saved percentage.
 
 - A tap on the outer thirds turns the page (mirrored for a right-to-left
   book), a tap in the middle shows or hides the controls; swipes are the
@@ -109,9 +115,8 @@ A book can be downloaded to the device and read with no connection.
   as bytes: WebKit can refuse Blobs there. It asks for persistent storage.
 - **Downloaded** (`/read/downloads`, a row on the Library page when there
   are any) lists them, newest first, with a way to remove each.
-- A downloaded book always opens in `reader/LocalBookReader.tsx`, online or
-  not: the same engine and styles as the full site's reader on the stored
-  file. The place reached is kept on the device at every page and sent to
+- A downloaded book opens from the device, online or not, in the same
+  reader. The place reached is kept on the device at every page and sent to
   the server when it can be (the server keeps the newer save, by
   `updated_at`); unsent saves go at the app's start and on `online`
   (`offline/progressSync.ts`). It opens at the newer of the device's place

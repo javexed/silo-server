@@ -105540,6 +105540,42 @@
       "value": "\u200F\u202EDone\u202C"
     }
   ],
+  "web.books.app.reader.fetching": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ELoading the book… \u202C"
+    },
+    {
+      "type": 1,
+      "value": "received"
+    },
+    {
+      "type": 0,
+      "value": "\u202E of \u202C"
+    },
+    {
+      "type": 1,
+      "value": "total"
+    },
+    {
+      "type": 0,
+      "value": "\u202E MB\u202C"
+    }
+  ],
+  "web.books.app.reader.fetchingUnknown": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ELoading the book… \u202C"
+    },
+    {
+      "type": 1,
+      "value": "received"
+    },
+    {
+      "type": 0,
+      "value": "\u202E MB\u202C"
+    }
+  ],
   "web.books.app.reader.fixedLayout": [
     {
       "type": 0,

@@ -26,7 +26,7 @@ import { useT, type MessageKey } from "@/i18n";
 import { BOOKS_APP_HOME, booksAppHref, booksBookHref } from "@/lib/books/app";
 import { hasEarlierEntry } from "@/lib/navigationHistory";
 import { cn } from "@/lib/utils";
-import FoliateBookReader, {
+import {
   formatReaderProgress,
   readerFileFormat,
   type FoliateBookReaderHandle,
@@ -53,7 +53,9 @@ import {
   type BooksReaderSpacing,
 } from "./booksReaderSettings";
 import { makeFontSizesRelative } from "./bookFontSizes";
-import { chooseFile, FIXED_LAYOUT_FORMATS } from "./booksFile";
+import { chooseFile, FIXED_LAYOUT_FORMATS, readsInBooks } from "./booksFile";
+import { megabytes } from "@/lib/books/bookFile";
+import { useStreamedBook } from "./useStreamedBook";
 import { useLocalBook } from "../offline/downloads";
 import LocalBookReader from "./LocalBookReader";
 import { nextSpeed } from "./readAloud";
@@ -130,6 +132,13 @@ export default function BooksReader({ offline = false }: { offline?: boolean }) 
   );
   const item = detail.data;
   const file = useMemo(() => chooseFile(item?.versions ?? []), [item?.versions]);
+  // Not on the device: fetched with its progress shown, then read the same way.
+  const streamed = useStreamedBook(
+    !local.book && local.state === "none" && item && readsInBooks(file)
+      ? { contentId, title: item.title, file }
+      : null,
+  );
+  const book = local.book ?? streamed.book;
   const title = local.book?.title ?? item?.title;
   useDocumentTitle(title ?? t("web.books.app.name"));
   useScreenWakeLock(true);
@@ -294,6 +303,15 @@ export default function BooksReader({ offline = false }: { offline?: boolean }) 
       </ReaderMessage>
     );
   }
+  if (!book && streamed.failed) {
+    return (
+      <ReaderMessage title={t("web.books.app.reader.loadFailed")} back={back}>
+        <Button variant="secondary" onClick={streamed.retry}>
+          {t("web.books.app.reader.retry")}
+        </Button>
+      </ReaderMessage>
+    );
+  }
   if (!local.book && item && (!file || FIXED_LAYOUT_FORMATS.has(format))) {
     return (
       <ReaderMessage
@@ -341,25 +359,10 @@ export default function BooksReader({ offline = false }: { offline?: boolean }) 
           if (!moved) tapAt(e.clientX);
         }}
       >
-        {local.book ? (
-          <LocalBookReader
-            ref={readerRef}
-            book={local.book}
-            settings={settings}
-            onReady={handleReady}
-          />
+        {book ? (
+          <LocalBookReader ref={readerRef} book={book} settings={settings} onReady={handleReady} />
         ) : (
-          item &&
-          file && (
-            <FoliateBookReader
-              ref={readerRef}
-              contentID={contentId}
-              file={file}
-              title={item.title}
-              settings={settings}
-              onReady={handleReady}
-            />
-          )
+          <BookFetching progress={streamed.progress} />
         )}
       </div>
 
@@ -650,6 +653,42 @@ function SheetDone({ onClick }: { onClick: () => void }) {
     >
       {t("web.books.app.reader.done")}
     </button>
+  );
+}
+
+/** The reader's page while the book comes from the server. */
+function BookFetching({
+  progress,
+}: {
+  progress: { received: number; total: number | null } | null;
+}) {
+  const t = useT();
+  const fraction = progress?.total ? Math.min(1, progress.received / progress.total) : null;
+  return (
+    <div
+      className="flex h-full w-full flex-col items-center justify-center gap-3 bg-white p-6 text-center text-sm text-neutral-500"
+      role="status"
+      aria-live="polite"
+    >
+      <span>
+        {!progress
+          ? t("web.reader.loading")
+          : progress.total
+            ? t("web.books.app.reader.fetching", {
+                received: megabytes(progress.received),
+                total: megabytes(progress.total),
+              })
+            : t("web.books.app.reader.fetchingUnknown", { received: megabytes(progress.received) })}
+      </span>
+      {fraction !== null && (
+        <span className="h-1 w-48 overflow-hidden rounded-full bg-neutral-200">
+          <span
+            className="block h-full rounded-full bg-neutral-500"
+            style={{ width: `${Math.round(fraction * 100)}%` }}
+          />
+        </span>
+      )}
+    </div>
   );
 }
 
