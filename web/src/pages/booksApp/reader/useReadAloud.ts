@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { storage } from "@/utils/storage";
-import { firstOnPage, READ_ALOUD_SPEEDS, ssmlToSpoken, voicesFor, type Spoken } from "./readAloud";
+import {
+  firstOnPage,
+  READ_ALOUD_SPEEDS,
+  ssmlToSpoken,
+  voicesFor,
+  wordIndexAt,
+  wordRanges,
+  type Spoken,
+} from "./readAloud";
 
 /** The parts of foliate's read-aloud module the reader uses (vendor/foliate-js/tts.js). */
 type FoliateTTS = {
@@ -54,10 +62,15 @@ function speechAvailable(): boolean {
   );
 }
 
+/** How long a sentence may be heard without the voice telling its words before the sentence is highlighted instead. */
+const WORDS_WAIT_MS = 800;
+
 /**
- * Speaks the book with the browser's own voices, a sentence at a time: the
- * sentence being read is highlighted and the page turns to keep it in view,
- * on into the next chapter. Pausing stops the speech and playing again starts
+ * Speaks the book with the browser's own voices (on the device, so offline
+ * too), a sentence at a time: the word being said is highlighted, as the
+ * voice tells where each starts, and the page turns to keep it in view, on
+ * into the next chapter. A voice that tells no words gets the sentence
+ * highlighted instead. Pausing stops the speech and playing again starts
  * the same sentence over, which works the same in every browser (some can't
  * pause speech, and a phone may drop it when the screen locks).
  */
@@ -66,6 +79,12 @@ class ReadAloudEngine {
   #block: { lang: string; parts: Spoken[] } = { lang: "", parts: [] };
   #index = 0;
   #view: ReadAloudView | null = null;
+  /** The sentence being said, and its words on the page once asked for. */
+  #sentence: Range | null = null;
+  #words: Range[] | null = null;
+  /** Whether the voice tells its words; assumed until a sentence passes without. */
+  #wordsTold = true;
+  #wordsTimer: number | null = null;
 
   constructor(
     private readonly getView: () => ReadAloudView | null,
@@ -77,10 +96,46 @@ class ReadAloudEngine {
     },
   ) {}
 
+  /** foliate's highlighter, given each sentence as its mark is set. */
   #highlight = (range: Range) => {
-    this.#paint(range);
-    void this.#view?.renderer?.scrollToAnchor?.(range, true);
+    this.#sentence = range;
+    this.#words = null;
+    this.#paint(this.#wordsTold ? null : range);
+    void this.#view?.renderer?.scrollToAnchor?.(range);
   };
+
+  #word(text: string, charIndex: number) {
+    const sentence = this.#sentence;
+    if (!sentence) return;
+    this.#words ??= wordRanges(sentence);
+    const word = this.#words[wordIndexAt(text, charIndex)];
+    if (!word) return;
+    this.#paint(word);
+    if (!this.#shown(word)) void this.#view?.renderer?.scrollToAnchor?.(word);
+  }
+
+  /** Whether a range of the book is on the page shown. */
+  #shown(range: Range): boolean {
+    const view = this.#view;
+    const rect = range.getClientRects()[0];
+    const frame = range.startContainer.ownerDocument?.defaultView?.frameElement;
+    if (!view || !rect || !frame) return true;
+    const at = frame.getBoundingClientRect();
+    const box = view.getBoundingClientRect();
+    const left = at.left + rect.left;
+    const top = at.top + rect.top;
+    return (
+      left >= box.left - 1 &&
+      left + rect.width <= box.right + 1 &&
+      top >= box.top - 1 &&
+      top + rect.height <= box.bottom + 1
+    );
+  }
+
+  #clearWordsTimer() {
+    if (this.#wordsTimer !== null) window.clearTimeout(this.#wordsTimer);
+    this.#wordsTimer = null;
+  }
 
   #paint(range: Range | null) {
     for (const { doc } of this.#view?.renderer?.getContents?.() ?? []) {
@@ -119,6 +174,23 @@ class ReadAloudEngine {
       utterance.voice = voice;
       utterance.lang = voice.lang;
     }
+    let told = false;
+    utterance.onstart = () => {
+      if (run !== this.#run || !this.#wordsTold) return;
+      this.#clearWordsTimer();
+      this.#wordsTimer = window.setTimeout(() => {
+        if (run !== this.#run || told) return;
+        // This voice tells no words: the sentence is highlighted instead.
+        this.#wordsTold = false;
+        if (this.#sentence) this.#paint(this.#sentence);
+      }, WORDS_WAIT_MS);
+    };
+    utterance.onboundary = (event) => {
+      if (run !== this.#run || (event.name && event.name !== "word")) return;
+      told = true;
+      if (!this.#wordsTold) this.#wordsTold = true;
+      this.#word(part.text, event.charIndex);
+    };
     utterance.onend = () => {
       if (run === this.#run) this.#speak(index + 1);
     };
@@ -220,8 +292,14 @@ class ReadAloudEngine {
     this.#speak(index);
   }
 
+  /** Another voice: whether it tells its words is found out again. */
+  voiceChanged() {
+    this.#wordsTold = true;
+  }
+
   stop() {
     this.#run++;
+    this.#clearWordsTimer();
     if (speechAvailable()) window.speechSynthesis.cancel();
     this.#paint(null);
     this.opts.onState("off");
@@ -268,6 +346,7 @@ export function useReadAloud(getView: () => ReadAloudView | null) {
       prefsRef.current = merged;
       setPrefs(merged);
       storage.set(storage.KEYS.BOOKS_APP_READ_ALOUD, JSON.stringify(merged));
+      if (next.voice !== undefined) engine().voiceChanged();
       // Say the sentence again in the new speed or voice.
       if (state === "playing") engine().resume();
     },

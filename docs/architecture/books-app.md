@@ -79,9 +79,13 @@ few seconds for the saved percentage.
   reads the book with the browser's own voices (Web Speech), from the first
   sentence that begins on the page shown. foliate's `tts.js` gives each
   block as SSML with a mark before every sentence; each sentence is one
-  utterance, highlighted (CSS Custom Highlight API, in the book's frame) as
-  it is said, and the page turns to keep it in view, on into the next
-  chapter. A small player has back and on a sentence, play/pause, speed and
+  utterance. The word being said is highlighted (CSS Custom Highlight API,
+  in the book's frame) from the voice's `boundary` events: the n-th word
+  said (`wordIndexAt`) is the n-th word of the sentence on the page
+  (`wordRanges`). A voice that tells no words within 0.8 s of a sentence's
+  start gets the sentence highlighted instead. The page turns to keep the
+  word in view, mid-sentence too, on into the next chapter. The voices are
+  the device's, so it reads offline. A small player has back and on a sentence, play/pause, speed and
   voice (the book's language first). Pausing stops the speech and playing
   again says the sentence over, which works alike in browsers that cannot
   pause speech. Speed and voice are kept in `silo-books-app-read-aloud`.
