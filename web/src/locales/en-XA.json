@@ -109050,6 +109050,12 @@
       "value": "⟦Ţĥîš ƀööķ îšñ'ţ đöŵñļöåđéđ.~~~~~~~~~~~⟧"
     }
   ],
+  "web.books.app.offline.notKept": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥéšé ƀööķš ɱåý ƀé ŕéɱöṽéđ ŵĥéñ ţĥé đéṽîçé ŕûñš ļöŵ öñ šþåçé.~~~~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
   "web.books.app.offline.offline": [
     {
       "type": 0,
@@ -109074,6 +109080,42 @@
     {
       "type": 0,
       "value": " ƒŕöɱ ţĥîš đéṽîçé~~~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.offline.space": [
+    {
+      "type": 0,
+      "value": "⟦"
+    },
+    {
+      "type": 1,
+      "value": "used"
+    },
+    {
+      "type": 0,
+      "value": " ûšéđ · "
+    },
+    {
+      "type": 1,
+      "value": "free"
+    },
+    {
+      "type": 0,
+      "value": " ƒŕéé~~~~~~⟧"
+    }
+  ],
+  "web.books.app.offline.spaceUsed": [
+    {
+      "type": 0,
+      "value": "⟦"
+    },
+    {
+      "type": 1,
+      "value": "used"
+    },
+    {
+      "type": 0,
+      "value": " ûšéđ~~⟧"
     }
   ],
   "web.books.app.reader.appearance": [

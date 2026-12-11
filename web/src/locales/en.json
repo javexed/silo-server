@@ -100458,6 +100458,12 @@
       "value": "This book isn't downloaded."
     }
   ],
+  "web.books.app.offline.notKept": [
+    {
+      "type": 0,
+      "value": "These books may be removed when the device runs low on space."
+    }
+  ],
   "web.books.app.offline.offline": [
     {
       "type": 0,
@@ -100482,6 +100488,34 @@
     {
       "type": 0,
       "value": " from this device"
+    }
+  ],
+  "web.books.app.offline.space": [
+    {
+      "type": 1,
+      "value": "used"
+    },
+    {
+      "type": 0,
+      "value": " used · "
+    },
+    {
+      "type": 1,
+      "value": "free"
+    },
+    {
+      "type": 0,
+      "value": " free"
+    }
+  ],
+  "web.books.app.offline.spaceUsed": [
+    {
+      "type": 1,
+      "value": "used"
+    },
+    {
+      "type": 0,
+      "value": " used"
     }
   ],
   "web.books.app.reader.appearance": [

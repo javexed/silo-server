@@ -136,6 +136,36 @@ export function useDownloadedBooks(): DownloadedBookSummary[] | undefined {
   return books;
 }
 
+/**
+ * The device's room for downloads: free space as the browser gives it, and
+ * whether it has agreed to keep them when space runs short (asked again here
+ * when it has not; a Home Screen app is usually granted it).
+ */
+export type DownloadRoom = { free: number | null; kept: boolean | null };
+
+export function useDownloadRoom(books: DownloadedBookSummary[] | undefined): DownloadRoom {
+  const [room, setRoom] = useState<DownloadRoom>({ free: null, kept: null });
+  const count = books?.length ?? 0;
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const manager = navigator.storage;
+      const estimate = await manager?.estimate?.().catch(() => undefined);
+      let kept = (await manager?.persisted?.().catch(() => undefined)) ?? null;
+      if (kept === false && count > 0) {
+        kept = (await manager?.persist?.().catch(() => undefined)) ?? false;
+      }
+      const free =
+        estimate?.quota !== undefined ? Math.max(0, estimate.quota - (estimate.usage ?? 0)) : null;
+      if (!cancelled) setRoom({ free, kept });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [count]);
+  return room;
+}
+
 export type DownloadState = "unknown" | "none" | "downloading" | "downloaded" | "failed";
 
 /** A book's download, and the means to start or remove it. */

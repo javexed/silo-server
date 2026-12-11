@@ -131,7 +131,11 @@ A book can be downloaded to the device and read with no connection.
   `books`, `files`, `progress`, keyed `profileId:contentId`). Files are kept
   as bytes: WebKit can refuse Blobs there. It asks for persistent storage.
 - **Downloaded** (`/read/downloads`, a row on the Library page when there
-  are any) lists them, newest first, with a way to remove each.
+  are any) lists them, newest first, with a way to remove each. Below the
+  list: the space they take and the space left (`navigator.storage
+  .estimate()`), and, only when the browser has not agreed to keep them
+  (`persisted()`, asked again there), that they may be removed when the
+  device runs low on space (`useDownloadRoom` in `offline/downloads.ts`).
 - A downloaded book opens from the device, online or not, in the same
   reader. The place reached is kept on the device at every page and sent to
   the server when it can be (the server keeps the newer save, by

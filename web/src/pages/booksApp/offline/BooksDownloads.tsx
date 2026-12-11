@@ -3,11 +3,11 @@ import { BookOpen, Trash2, WifiOff } from "lucide-react";
 import { Link } from "react-router";
 
 import { useT } from "@/i18n";
-import { formatLocale } from "@/lib/appLocale";
+import { formatFileSize } from "@/lib/mediaFormat";
 import { booksAppHref, booksReadHref } from "@/lib/books/app";
 import type { DownloadedBookSummary } from "@/lib/books/offlineStore";
 import BooksPage from "../BooksPage";
-import { removeDownload, useDownloadedBooks } from "./downloads";
+import { removeDownload, useDownloadedBooks, useDownloadRoom } from "./downloads";
 
 function Cover({ book }: { book: DownloadedBookSummary }) {
   const url = useMemo(() => (book.cover ? URL.createObjectURL(book.cover) : null), [book.cover]);
@@ -32,11 +32,8 @@ function Cover({ book }: { book: DownloadedBookSummary }) {
 export default function BooksDownloads({ offline = false }: { offline?: boolean }) {
   const t = useT();
   const books = useDownloadedBooks();
-  const size = new Intl.NumberFormat(formatLocale(), {
-    style: "unit",
-    unit: "megabyte",
-    maximumFractionDigits: 1,
-  });
+  const room = useDownloadRoom(books);
+  const used = books?.reduce((sum, book) => sum + book.size, 0) ?? 0;
   return (
     <BooksPage
       title={t("web.books.app.offline.downloaded")}
@@ -75,7 +72,7 @@ export default function BooksDownloads({ offline = false }: { offline?: boolean 
                     </span>
                   )}
                   <span className="text-muted-foreground text-xs tabular-nums">
-                    {size.format(book.size / 1_000_000)}
+                    {formatFileSize(book.size)}
                   </span>
                 </span>
               </Link>
@@ -90,6 +87,19 @@ export default function BooksDownloads({ offline = false }: { offline?: boolean 
             </li>
           ))}
         </ul>
+        {books && books.length > 0 && (
+          <div className="text-muted-foreground grid gap-1 pt-4 text-center text-xs">
+            <p className="tabular-nums">
+              {room.free !== null
+                ? t("web.books.app.offline.space", {
+                    used: formatFileSize(used),
+                    free: formatFileSize(room.free),
+                  })
+                : t("web.books.app.offline.spaceUsed", { used: formatFileSize(used) })}
+            </p>
+            {room.kept === false && <p>{t("web.books.app.offline.notKept")}</p>}
+          </div>
+        )}
       </div>
     </BooksPage>
   );

@@ -105490,6 +105490,12 @@
       "value": "\u200F\u202EThis book isn't downloaded.\u202C"
     }
   ],
+  "web.books.app.offline.notKept": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThese books may be removed when the device runs low on space.\u202C"
+    }
+  ],
   "web.books.app.offline.offline": [
     {
       "type": 0,
@@ -105514,6 +105520,42 @@
     {
       "type": 0,
       "value": "\u202E from this device\u202C"
+    }
+  ],
+  "web.books.app.offline.space": [
+    {
+      "type": 0,
+      "value": "\u200F"
+    },
+    {
+      "type": 1,
+      "value": "used"
+    },
+    {
+      "type": 0,
+      "value": "\u202E used · \u202C"
+    },
+    {
+      "type": 1,
+      "value": "free"
+    },
+    {
+      "type": 0,
+      "value": "\u202E free\u202C"
+    }
+  ],
+  "web.books.app.offline.spaceUsed": [
+    {
+      "type": 0,
+      "value": "\u200F"
+    },
+    {
+      "type": 1,
+      "value": "used"
+    },
+    {
+      "type": 0,
+      "value": "\u202E used\u202C"
     }
   ],
   "web.books.app.reader.appearance": [
