@@ -66022,6 +66022,18 @@
       "value": "second"
     }
   ],
+  "web.admin.settings.ai.jobs.readAloud": [
+    {
+      "type": 0,
+      "value": "Read aloud"
+    }
+  ],
+  "web.admin.settings.ai.jobs.readAloudFallback": [
+    {
+      "type": 0,
+      "value": "Read aloud (fallback)"
+    }
+  ],
   "web.admin.settings.ai.jobs.speech": [
     {
       "type": 0,
@@ -66524,6 +66536,76 @@
     {
       "type": 0,
       "value": ". Changes here take effect as soon as you save."
+    }
+  ],
+  "web.admin.settings.ai.readAloud.defaultAuto": [
+    {
+      "type": 0,
+      "value": "Automatic"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.defaultVoice": [
+    {
+      "type": 0,
+      "value": "Default voice"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.fallback": [
+    {
+      "type": 0,
+      "value": "Fallback"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.noProvider": [
+    {
+      "type": 0,
+      "value": "Add a provider that supports voice under Providers, such as Kokoro."
+    }
+  ],
+  "web.admin.settings.ai.readAloud.notSet": [
+    {
+      "type": 0,
+      "value": "Readers use their device's voices"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.play": [
+    {
+      "type": 0,
+      "value": "Play "
+    },
+    {
+      "type": 1,
+      "value": "voice"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.sampleFailed": [
+    {
+      "type": 0,
+      "value": "The voice could not be played."
+    }
+  ],
+  "web.admin.settings.ai.readAloud.tagline": [
+    {
+      "type": 0,
+      "value": "Reads books aloud in Silo Books"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.test": [
+    {
+      "type": 0,
+      "value": "Test voice"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.testing": [
+    {
+      "type": 0,
+      "value": "Testing voice..."
+    }
+  ],
+  "web.admin.settings.ai.readAloud.voices": [
+    {
+      "type": 0,
+      "value": "Voices offered"
     }
   ],
   "web.admin.settings.ai.speech.modelPlaceholder": [
@@ -69814,6 +69896,12 @@
     {
       "type": 0,
       "value": "Speech"
+    }
+  ],
+  "web.admin.settings.lib.aiProviders.capability.voice": [
+    {
+      "type": 0,
+      "value": "Voice"
     }
   ],
   "web.admin.settings.lib.aiProviders.option.cannotServe": [

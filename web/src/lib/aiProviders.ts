@@ -12,6 +12,9 @@ export const AI_CAPABILITY_LABELS: Readonly<Record<AICapability, string>> = {
   get speech() {
     return t("web.admin.settings.lib.aiProviders.capability.speech");
   },
+  get voice() {
+    return t("web.admin.settings.lib.aiProviders.capability.voice");
+  },
 };
 
 export function hostLabel(rawURL: string): string {

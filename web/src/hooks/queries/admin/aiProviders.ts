@@ -139,8 +139,29 @@ export function useCheckAIProvider() {
   return useMutation({
     mutationFn: ({ id, draft }: { id?: string; draft: AIProviderDraft }) =>
       v2("POST /api/v2/admin/ai/providers/check", {
-        body: { id, type: draft.type, base_url: draft.base_url, api_key: draft.api_key },
+        body: {
+          id,
+          type: draft.type,
+          base_url: draft.base_url,
+          api_key: draft.api_key,
+          capabilities: draft.type === "custom" ? draft.capabilities : undefined,
+        },
       }),
+    retry: false,
+  });
+}
+
+/** A stored voice provider saying a test sentence in one voice, as a playable URL. */
+export function useAIVoiceSample() {
+  return useMutation({
+    mutationFn: async ({ id, voice }: { id: string; voice: string }) => {
+      const sample = await v2("POST /api/v2/admin/ai/providers/{id}/voice-sample", {
+        path: { id },
+        body: { voice },
+      });
+      const bytes = Uint8Array.from(atob(sample.audio), (c) => c.charCodeAt(0));
+      return URL.createObjectURL(new Blob([bytes], { type: sample.content_type }));
+    },
     retry: false,
   });
 }

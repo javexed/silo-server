@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { AudioLines, Languages, Sparkles } from "lucide-react";
+import { AudioLines, BookAudio, Languages, Play, Sparkles, Square } from "lucide-react";
 import { toast } from "sonner";
 import { captureProfileRequestContext, isCapturedProfileAuthorityActive } from "@/api/client";
 
@@ -14,7 +14,9 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCheckAdminSettingsConnection } from "@/hooks/queries/admin/settings";
 import {
+  useAIProviderModels,
   useAIProviders,
+  useAIVoiceSample,
   useRefreshAIProviders,
   type AIProvider,
 } from "@/hooks/queries/admin/aiProviders";
@@ -30,7 +32,7 @@ import { providerOptions } from "@/lib/aiProviders";
 import { AIProvidersList } from "./AIProviders";
 import { ModelField } from "./AIModelField";
 import { FieldGroup } from "./FieldGroup";
-import { SettingField, SettingFieldStatus } from "./SettingField";
+import { SettingField, SettingFieldRow, SettingFieldStatus } from "./SettingField";
 import {
   useAdminAICapabilities,
   useChatGPTStatus,
@@ -50,6 +52,12 @@ const TEXT_AI_KEYS = [
   "ai.service_tier",
 ] as const;
 const SPEECH_AI_KEYS = ["ai.speech_provider_id", "ai.asr_model"] as const;
+const READ_ALOUD_KEYS = [
+  "ai.read_aloud_provider_id",
+  "ai.read_aloud_fallback_provider_id",
+  "ai.read_aloud_voices",
+  "ai.read_aloud_default_voice",
+] as const;
 /** Shown here, chosen on Recommendations next to the embedding lock. */
 const EMBEDDING_KEYS = ["recommendations.embedding_provider_id", "recommendations.embedding_model"];
 /**
@@ -79,6 +87,7 @@ const KEYS: string[] = Array.from(
   new Set([
     ...TEXT_AI_KEYS,
     ...SPEECH_AI_KEYS,
+    ...READ_ALOUD_KEYS,
     ...EMBEDDING_KEYS,
     ...LEGACY_AI_KEYS,
     ...AI_FEATURE_KEYS,
@@ -561,6 +570,232 @@ function SpeechModelTile({
   );
 }
 
+/** The default voice select's value for letting Silo pick; no voice name starts with an underscore. */
+const AUTO_VOICE = "__auto__";
+
+/** Comma-separated voice names, as ai.read_aloud_voices stores them. */
+function voiceList(raw: string): string[] {
+  return raw
+    .split(",")
+    .map((voice) => voice.trim())
+    .filter((voice, index, all) => voice !== "" && all.indexOf(voice) === index);
+}
+
+/**
+ * Silo Books' server voice: a provider, a fallback, the voices offered to
+ * readers (none chosen offers every voice) and the default, each voice
+ * playable before it is offered.
+ */
+function ReadAloudTile({
+  providerID,
+  fallbackID,
+  voices: rawVoices,
+  defaultVoice,
+  providers,
+  dirty,
+  onChange,
+  expanded,
+  onExpand,
+  onCollapse,
+}: {
+  providerID: string;
+  fallbackID: string;
+  voices: string;
+  defaultVoice: string;
+  providers: AIProvider[];
+  dirty: boolean;
+  onChange: (key: string, value: string) => void;
+  expanded: boolean;
+  onExpand: () => void;
+  onCollapse: () => void;
+}) {
+  const t = useT();
+  const provider = providers.find(
+    (candidate) => candidate.id === providerID && candidate.capabilities.includes("voice"),
+  );
+  const listing = useAIProviderModels(provider ? providerID : "");
+  const sample = useAIVoiceSample();
+  const [playing, setPlaying] = useState<string | null>(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => () => audio.current?.pause(), []);
+
+  const listed = listing.data?.voices ?? [];
+  const chosen = voiceList(rawVoices);
+  // Voices stored but no longer listed stay visible, so they can be unticked.
+  const all = [...listed, ...chosen.filter((voice) => !listed.includes(voice))];
+  const offered = chosen.length > 0 ? chosen : listed;
+  const ready = provider != null;
+  const failed = listing.data != null && !listing.data.success;
+  const state: ProviderTileState = expanded
+    ? "editing"
+    : failed
+      ? "error"
+      : ready
+        ? "connected"
+        : "not_connected";
+
+  function toggle(voice: string) {
+    const next = offered.includes(voice)
+      ? offered.filter((item) => item !== voice)
+      : all.filter((item) => item === voice || offered.includes(item));
+    // Every listed voice ticked is the same as none chosen: offer them all.
+    const everything = listed.length > 0 && listed.every((item) => next.includes(item));
+    onChange("ai.read_aloud_voices", everything ? "" : next.join(","));
+    if (defaultVoice && !next.includes(defaultVoice)) onChange("ai.read_aloud_default_voice", "");
+  }
+
+  async function play(voice: string) {
+    audio.current?.pause();
+    if (playing === voice) {
+      setPlaying(null);
+      return;
+    }
+    setPlaying(voice);
+    try {
+      const url = await sample.mutateAsync({ id: providerID, voice });
+      const element = new Audio(url);
+      audio.current = element;
+      element.onended = () => {
+        URL.revokeObjectURL(url);
+        setPlaying((current) => (current === voice ? null : current));
+      };
+      await element.play();
+    } catch (error) {
+      setPlaying(null);
+      toast.error(
+        error instanceof Error ? error.message : t("web.admin.settings.ai.readAloud.sampleFailed"),
+      );
+    }
+  }
+
+  const voiceProviders = providerOptions(providers, "voice", providerID);
+  return (
+    <ProviderTile
+      name={t("web.admin.settings.ai.jobs.readAloud")}
+      tagline={t("web.admin.settings.ai.readAloud.tagline")}
+      logo={<BookAudio className="text-muted-foreground size-4" aria-hidden="true" />}
+      state={state}
+      meta={
+        expanded
+          ? undefined
+          : failed
+            ? listing.data?.message
+            : ready
+              ? `${defaultVoice || offered[0] || ""} · ${provider.name}`
+              : t("web.admin.settings.ai.readAloud.notSet")
+      }
+      expanded={expanded}
+      primaryAction={{
+        label: ready
+          ? t("web.admin.settings.ai.tile.manage")
+          : t("web.admin.settings.ai.tile.setUp"),
+        onClick: onExpand,
+      }}
+    >
+      <SettingField
+        label={t("web.admin.settings.ai.provider.label")}
+        type="select"
+        value={providerID || NO_PROVIDER}
+        onChange={(next) => onChange("ai.read_aloud_provider_id", next === NO_PROVIDER ? "" : next)}
+        description={
+          voiceProviders.length > 0 ? undefined : t("web.admin.settings.ai.readAloud.noProvider")
+        }
+        options={[
+          { value: NO_PROVIDER, label: t("web.admin.settings.ai.provider.none") },
+          ...voiceProviders,
+        ]}
+      />
+      {ready ? (
+        <SettingField
+          label={t("web.admin.settings.ai.readAloud.fallback")}
+          type="select"
+          value={fallbackID || NO_PROVIDER}
+          onChange={(next) =>
+            onChange("ai.read_aloud_fallback_provider_id", next === NO_PROVIDER ? "" : next)
+          }
+          options={[
+            { value: NO_PROVIDER, label: t("web.admin.settings.ai.provider.none") },
+            ...providerOptions(providers, "voice", fallbackID).filter(
+              (option) => option.value !== providerID,
+            ),
+          ]}
+        />
+      ) : null}
+      {ready && all.length > 0 ? (
+        <>
+          <SettingField
+            label={t("web.admin.settings.ai.readAloud.defaultVoice")}
+            type="select"
+            value={offered.includes(defaultVoice) ? defaultVoice : AUTO_VOICE}
+            onChange={(next) =>
+              onChange("ai.read_aloud_default_voice", next === AUTO_VOICE ? "" : next)
+            }
+            options={[
+              { value: AUTO_VOICE, label: t("web.admin.settings.ai.readAloud.defaultAuto") },
+              ...offered.map((voice) => ({ value: voice, label: voice })),
+            ]}
+          />
+          <SettingFieldRow label={t("web.admin.settings.ai.readAloud.voices")}>
+            <ul
+              className="border-border max-h-72 divide-y overflow-y-auto rounded-md border"
+              aria-label={t("web.admin.settings.ai.readAloud.voices")}
+            >
+              {all.map((voice) => (
+                <li key={voice} className="flex items-center gap-2 px-2 py-1">
+                  <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={offered.includes(voice)}
+                      onChange={() => toggle(voice)}
+                    />
+                    <span className="truncate font-mono text-xs">{voice}</span>
+                  </label>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="size-7"
+                    aria-label={t("web.admin.settings.ai.readAloud.play", { voice })}
+                    disabled={sample.isPending && playing !== voice}
+                    onClick={() => void play(voice)}
+                  >
+                    {playing === voice ? (
+                      <Square className="size-3.5" aria-hidden="true" />
+                    ) : (
+                      <Play className="size-3.5" aria-hidden="true" />
+                    )}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </SettingFieldRow>
+        </>
+      ) : null}
+      {ready && listing.data ? (
+        <p
+          className={cn(
+            "py-2 text-xs",
+            listing.data.success ? "text-muted-foreground" : "text-amber-600 dark:text-amber-400",
+          )}
+        >
+          {listing.data.message}
+        </p>
+      ) : null}
+      <ModelPanelActions
+        testLabel={t("web.admin.settings.ai.readAloud.test")}
+        pendingLabel={t("web.admin.settings.ai.readAloud.testing")}
+        onTest={() => void listing.refetch()}
+        isTesting={listing.isFetching}
+        testDisabled={!ready}
+        onCollapse={onCollapse}
+        canCollapse={!dirty}
+        test={undefined}
+      />
+      <PendingSaveNote dirty={dirty} />
+    </ProviderTile>
+  );
+}
+
 /**
  * Recommendation embeddings as a read-only row. Changing the provider or model
  * can require resetting every stored embedding, so the choice is made on
@@ -761,6 +996,7 @@ export default function AISettings() {
     !capabilities.data.reasoning_levels.includes(reasoningEffort);
   const textDirty = TEXT_AI_KEYS.some((key) => form.isDirty(key));
   const speechDirty = SPEECH_AI_KEYS.some((key) => form.isDirty(key));
+  const readAloudDirty = READ_ALOUD_KEYS.some((key) => form.isDirty(key));
   const advancedChangedCount = AI_ADVANCED_KEYS.filter((key) => form.isDirty(key)).length;
 
   function setValue(key: string, nextValue: string) {
@@ -989,6 +1225,18 @@ export default function AISettings() {
               test={speechResult}
               expanded={expandedTile === "speech" || speechDirty}
               onExpand={() => setExpandedTile("speech")}
+              onCollapse={() => setExpandedTile(null)}
+            />
+            <ReadAloudTile
+              providerID={value("ai.read_aloud_provider_id")}
+              fallbackID={value("ai.read_aloud_fallback_provider_id")}
+              voices={value("ai.read_aloud_voices")}
+              defaultVoice={value("ai.read_aloud_default_voice")}
+              providers={providers}
+              dirty={readAloudDirty}
+              onChange={setValue}
+              expanded={expandedTile === "readAloud" || readAloudDirty}
+              onExpand={() => setExpandedTile("readAloud")}
               onCollapse={() => setExpandedTile(null)}
             />
             <EmbeddingsSummaryRow

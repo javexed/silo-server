@@ -60,6 +60,14 @@ type AdminAIProviderCheckInput struct {
 	Type    string
 	BaseURL string
 	APIKey  *string
+	// Capabilities is a custom draft's; only [voice] changes the check.
+	Capabilities []string
+}
+
+// AdminAIVoiceSample is a test sentence said by a voice provider.
+type AdminAIVoiceSample struct {
+	ContentType string
+	Audio       []byte
 }
 
 // AdminAIProviderCheckResult reports whether the provider answered and the
@@ -304,8 +312,12 @@ func (h *AdminHandler) CheckAIProvider(ctx context.Context, in AdminAIProviderCh
 		}
 	}
 	if spec, ok := config.LookupAIProviderType(draft.Type); ok && spec.Capabilities == nil {
-		// A custom draft's capabilities do not change how it is reached.
+		// A custom draft's capabilities do not change how it is reached,
+		// except a voice, which is checked by its voices.
 		draft.Capabilities = []config.AICapability{config.AICapabilityChat}
+		if len(in.Capabilities) == 1 && in.Capabilities[0] == string(config.AICapabilityVoice) {
+			draft.Capabilities = []config.AICapability{config.AICapabilityVoice}
+		}
 	}
 	normalized, err := config.NormalizeAIProvider(draft)
 	if err != nil {
@@ -321,6 +333,24 @@ func (h *AdminHandler) AIProviderModels(ctx context.Context, id string) (AdminAI
 		return AdminAIProviderCheckResult{}, err
 	}
 	return listAIProviderModels(ctx, provider), nil
+}
+
+// AIProviderVoiceSample has a stored voice provider say the check sentence.
+func (h *AdminHandler) AIProviderVoiceSample(ctx context.Context, id, voice string) (AdminAIVoiceSample, error) {
+	provider, err := h.storedAIProvider(ctx, id)
+	if err != nil {
+		return AdminAIVoiceSample{}, err
+	}
+	if !provider.Supports(config.AICapabilityVoice) {
+		return AdminAIVoiceSample{}, fmt.Errorf("%w: %s is not a voice provider", ErrAIProviderInvalid, provider.Name)
+	}
+	sayCtx, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
+	said, err := llm.Synthesize(sayCtx, provider.Endpoint(config.AICapabilityVoice), provider.APIKey, llm.VoiceRequest{Voice: voice, Text: voiceCheckPhrase})
+	if err != nil {
+		return AdminAIVoiceSample{}, fmt.Errorf("%w: %s", ErrAIProviderInvalid, aiProviderCheckFailureMessage(err))
+	}
+	return AdminAIVoiceSample{ContentType: said.ContentType, Audio: said.Audio}, nil
 }
 
 func (h *AdminHandler) storedAIProvider(ctx context.Context, id string) (config.AIProvider, error) {

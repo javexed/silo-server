@@ -18,6 +18,7 @@ type AdminAIProviderService interface {
 	DeleteAIProvider(context.Context, string) error
 	CheckAIProvider(context.Context, handlers.AdminAIProviderCheckInput) (handlers.AdminAIProviderCheckResult, error)
 	AIProviderModels(context.Context, string) (handlers.AdminAIProviderCheckResult, error)
+	AIProviderVoiceSample(ctx context.Context, id, voice string) (handlers.AdminAIVoiceSample, error)
 }
 
 type AdminAIProvider struct {
@@ -90,7 +91,24 @@ type AdminAIProviderCheckInput struct {
 		Type    string  `json:"type" enum:"openai,gemini,openrouter,groq,ollama,whisper,kokoro,custom"`
 		BaseURL string  `json:"base_url" format:"uri" minLength:"1" maxLength:"2048"`
 		APIKey  *string `json:"api_key,omitempty" maxLength:"4096" writeOnly:"true"`
+		// Capabilities tells what a custom draft serves; a voice-only draft is
+		// checked as a voice. Other types serve what their type says.
+		Capabilities []string `json:"capabilities,omitempty" enum:"chat,embeddings,speech,voice" maxItems:"4" doc:"A custom draft's capabilities; only [voice] changes the check."`
 	}
+}
+
+type AdminAIVoiceSampleInput struct {
+	ID   string `path:"id" minLength:"1" maxLength:"64"`
+	Body struct {
+		Voice string `json:"voice" minLength:"1" maxLength:"80"`
+	}
+}
+type AdminAIVoiceSample struct {
+	ContentType string `json:"content_type"`
+	Audio       []byte `json:"audio" doc:"A test sentence in the voice, base64."`
+}
+type AdminAIVoiceSampleOutput struct {
+	Body AdminAIVoiceSample
 }
 
 func adminAIProviderOf(view handlers.AdminAIProviderView) AdminAIProvider {
@@ -227,7 +245,7 @@ func registerAdminAIProviders(reg *Registry) {
 			return nil, err
 		}
 		b := in.Body
-		result, err := svc.CheckAIProvider(ctx, handlers.AdminAIProviderCheckInput{ID: b.ID, Type: b.Type, BaseURL: b.BaseURL, APIKey: b.APIKey})
+		result, err := svc.CheckAIProvider(ctx, handlers.AdminAIProviderCheckInput{ID: b.ID, Type: b.Type, BaseURL: b.BaseURL, APIKey: b.APIKey, Capabilities: b.Capabilities})
 		if err != nil {
 			return nil, adminAIProviderProblem(err, "check")
 		}
@@ -244,5 +262,17 @@ func registerAdminAIProviders(reg *Registry) {
 			return nil, adminAIProviderProblem(err, "model list")
 		}
 		return &AdminAIProviderCheckOutput{Body: adminAIProviderCheckOf(result)}, nil
+	})
+
+	Register(reg, op("POST", "/admin/ai/providers/{id}/voice-sample", "sampleAdminAIProviderVoice", "Have a stored voice provider say a test sentence in one of its voices, to hear it before offering it to readers."), func(ctx context.Context, in *AdminAIVoiceSampleInput) (*AdminAIVoiceSampleOutput, error) {
+		svc, err := service()
+		if err != nil {
+			return nil, err
+		}
+		sample, err := svc.AIProviderVoiceSample(ctx, in.ID, in.Body.Voice)
+		if err != nil {
+			return nil, adminAIProviderProblem(err, "voice sample")
+		}
+		return &AdminAIVoiceSampleOutput{Body: AdminAIVoiceSample{ContentType: sample.ContentType, Audio: sample.Audio}}, nil
 	})
 }

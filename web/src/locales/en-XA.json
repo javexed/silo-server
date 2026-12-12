@@ -72074,6 +72074,18 @@
       "value": "~~⟧"
     }
   ],
+  "web.admin.settings.ai.jobs.readAloud": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéåđ åļöûđ~~~~⟧"
+    }
+  ],
+  "web.admin.settings.ai.jobs.readAloudFallback": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéåđ åļöûđ (ƒåļļƀåçķ)~~~~~~~~~⟧"
+    }
+  ],
   "web.admin.settings.ai.jobs.speech": [
     {
       "type": 0,
@@ -72608,6 +72620,80 @@
     {
       "type": 0,
       "value": ". Çĥåñĝéš ĥéŕé ţåķé éƒƒéçţ åš šööñ åš ýöû šåṽé.~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.defaultAuto": [
+    {
+      "type": 0,
+      "value": "⟦Åûţöɱåţîç~~~~⟧"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.defaultVoice": [
+    {
+      "type": 0,
+      "value": "⟦Đéƒåûļţ ṽöîçé~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.fallback": [
+    {
+      "type": 0,
+      "value": "⟦Ƒåļļƀåçķ~~~~⟧"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.noProvider": [
+    {
+      "type": 0,
+      "value": "⟦Åđđ å þŕöṽîđéŕ ţĥåţ šûþþöŕţš ṽöîçé ûñđéŕ Þŕöṽîđéŕš, šûçĥ åš Ķöķöŕö.~~~~~~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.notSet": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéåđéŕš ûšé ţĥéîŕ đéṽîçé'š ṽöîçéš~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.play": [
+    {
+      "type": 0,
+      "value": "⟦Þļåý "
+    },
+    {
+      "type": 1,
+      "value": "voice"
+    },
+    {
+      "type": 0,
+      "value": "~~⟧"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.sampleFailed": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥé ṽöîçé çöûļđ ñöţ ƀé þļåýéđ.~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.tagline": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéåđš ƀööķš åļöûđ îñ Šîļö Ɓööķš~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.test": [
+    {
+      "type": 0,
+      "value": "⟦Ţéšţ ṽöîçé~~~~⟧"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.testing": [
+    {
+      "type": 0,
+      "value": "⟦Ţéšţîñĝ ṽöîçé...~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.voices": [
+    {
+      "type": 0,
+      "value": "⟦Ṽöîçéš öƒƒéŕéđ~~~~~~⟧"
     }
   ],
   "web.admin.settings.ai.speech.modelPlaceholder": [
@@ -76050,6 +76136,12 @@
     {
       "type": 0,
       "value": "⟦Šþééçĥ~~~⟧"
+    }
+  ],
+  "web.admin.settings.lib.aiProviders.capability.voice": [
+    {
+      "type": 0,
+      "value": "⟦Ṽöîçé~~⟧"
     }
   ],
   "web.admin.settings.lib.aiProviders.option.cannotServe": [

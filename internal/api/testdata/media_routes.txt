@@ -109,6 +109,7 @@ POST /api/v2/admin/ai/providers/check	non-media
 DELETE /api/v2/admin/ai/providers/{id}	non-media
 PATCH /api/v2/admin/ai/providers/{id}	non-media
 GET /api/v2/admin/ai/providers/{id}/models	non-media
+POST /api/v2/admin/ai/providers/{id}/voice-sample	non-media
 GET /api/v2/admin/api-keys	non-media
 POST /api/v2/admin/api-keys	non-media
 GET /api/v2/admin/api-keys/capabilities	non-media
@@ -1308,6 +1309,7 @@ POST /api/v2/admin/ai/providers/check	non-media
 DELETE /api/v2/admin/ai/providers/{id}	non-media
 PATCH /api/v2/admin/ai/providers/{id}	non-media
 GET /api/v2/admin/ai/providers/{id}/models	non-media
+POST /api/v2/admin/ai/providers/{id}/voice-sample	non-media
 GET /api/v2/admin/api-keys	non-media
 POST /api/v2/admin/api-keys	non-media
 GET /api/v2/admin/api-keys/capabilities	non-media

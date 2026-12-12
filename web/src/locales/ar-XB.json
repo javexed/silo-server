@@ -69742,6 +69742,18 @@
       "value": "second"
     }
   ],
+  "web.admin.settings.ai.jobs.readAloud": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERead aloud\u202C"
+    }
+  ],
+  "web.admin.settings.ai.jobs.readAloudFallback": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERead aloud (fallback)\u202C"
+    }
+  ],
   "web.admin.settings.ai.jobs.speech": [
     {
       "type": 0,
@@ -70268,6 +70280,76 @@
     {
       "type": 0,
       "value": "\u202E. Changes here take effect as soon as you save.\u202C"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.defaultAuto": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EAutomatic\u202C"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.defaultVoice": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EDefault voice\u202C"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.fallback": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFallback\u202C"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.noProvider": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EAdd a provider that supports voice under Providers, such as Kokoro.\u202C"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.notSet": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EReaders use their device's voices\u202C"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.play": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPlay \u202C"
+    },
+    {
+      "type": 1,
+      "value": "voice"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.sampleFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThe voice could not be played.\u202C"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.tagline": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EReads books aloud in Silo Books\u202C"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.test": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ETest voice\u202C"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.testing": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ETesting voice...\u202C"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.voices": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EVoices offered\u202C"
     }
   ],
   "web.admin.settings.ai.speech.modelPlaceholder": [
@@ -73630,6 +73712,12 @@
     {
       "type": 0,
       "value": "\u200F\u202ESpeech\u202C"
+    }
+  ],
+  "web.admin.settings.lib.aiProviders.capability.voice": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EVoice\u202C"
     }
   ],
   "web.admin.settings.lib.aiProviders.option.cannotServe": [

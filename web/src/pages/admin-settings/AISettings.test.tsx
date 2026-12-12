@@ -46,6 +46,7 @@ vi.mock("@/hooks/queries/admin/aiProviders", () => ({
   }),
   useRefreshAIProviders: () => vi.fn(),
   useAIProviderModels: () => ({ data: { models: [] } }),
+  useAIVoiceSample: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useAIProviderCreatePending: () => false,
 }));
 vi.mock("@/hooks/queries/admin/chatgpt", () => ({

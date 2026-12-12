@@ -41,13 +41,15 @@ import { SettingField, SettingFieldRow, SettingFieldStatus } from "./SettingFiel
 // Shared labels
 // ---------------------------------------------------------------------------
 
-const ALL_CAPABILITIES: AICapability[] = ["chat", "embeddings", "speech"];
+const ALL_CAPABILITIES: AICapability[] = ["chat", "embeddings", "speech", "voice"];
 
 /** Jobs a provider can be used by, as `used_by` names them. */
 const JOB_LABELS: Record<string, MessageKey> = {
   text: "web.admin.settings.ai.jobs.text",
   speech: "web.admin.settings.ai.jobs.speech",
   embeddings: "web.admin.settings.ai.jobs.embeddings",
+  read_aloud: "web.admin.settings.ai.jobs.readAloud",
+  read_aloud_fallback: "web.admin.settings.ai.jobs.readAloudFallback",
 };
 
 const TYPE_MONOGRAMS: Record<AIProviderType["type"], [string, string]> = {
@@ -57,6 +59,7 @@ const TYPE_MONOGRAMS: Record<AIProviderType["type"], [string, string]> = {
   groq: ["GQ", "bg-orange-500/15 text-orange-600 dark:text-orange-300"],
   ollama: ["OL", "bg-muted text-foreground"],
   whisper: ["WH", "bg-slate-500/15 text-slate-600 dark:text-slate-300"],
+  kokoro: ["KO", "bg-rose-500/15 text-rose-600 dark:text-rose-300"],
   custom: ["{ }", "bg-muted text-muted-foreground"],
 };
 
@@ -568,7 +571,7 @@ function ProviderPanel({
         description={
           custom
             ? t("web.admin.settings.ai.providers.baseUrlCustom")
-            : type.type === "ollama" || type.type === "whisper"
+            : type.type === "ollama" || type.type === "whisper" || type.type === "kokoro"
               ? t("web.admin.settings.ai.providers.baseUrlLocal")
               : t("web.admin.settings.ai.providers.baseUrlProxy")
         }
