@@ -10652,6 +10652,7 @@ export type MessageKey =
   | "web.books.app.reader.listen.play"
   | "web.books.app.reader.listen.premium"
   | "web.books.app.reader.listen.previous"
+  | "web.books.app.reader.listen.silentHint"
   | "web.books.app.reader.listen.speed"
   | "web.books.app.reader.listen.speedValue"
   | "web.books.app.reader.listen.start"

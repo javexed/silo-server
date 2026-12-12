@@ -428,6 +428,23 @@
     transform: translateX(-50%);
     transition: bottom var(--duration-fast, 150ms) ease;
   }
+  .books-reader-player-hint {
+    position: absolute;
+    bottom: calc(100% + 0.5rem);
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    padding: 0.375rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.8125rem;
+    text-align: center;
+    background: color-mix(in srgb, var(--books-reader-page, transparent) 82%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    border: 0.5px solid color-mix(in srgb, currentColor 15%, transparent);
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
+  }
   .books-reader-player.is-raised {
     bottom: calc(max(env(safe-area-inset-bottom, 0px), 0.75rem) + 5.25rem);
   }

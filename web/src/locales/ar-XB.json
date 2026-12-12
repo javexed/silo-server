@@ -105696,6 +105696,12 @@
       "value": "\u200F\u202EPrevious sentence\u202C"
     }
   ],
+  "web.books.app.reader.listen.silentHint": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENo sound? Turn off Silent mode.\u202C"
+    }
+  ],
   "web.books.app.reader.listen.speed": [
     {
       "type": 0,

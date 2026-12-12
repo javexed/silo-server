@@ -232,7 +232,9 @@ class ReadAloudEngine {
     if (!view?.initTTS) return;
     this.#view = view;
     const run = ++this.#run;
-    // Speak at once, inside the tap: iOS only lets a page speak after a tap.
+    // Sound as a player does, in Silent mode too; then speak at once, inside
+    // the tap: iOS only lets a page speak after a tap.
+    setAudioSession("playback");
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(new SpeechSynthesisUtterance(""));
     this.opts.onState("playing");
@@ -303,9 +305,34 @@ class ReadAloudEngine {
     this.#run++;
     this.#clearWordsTimer();
     if (speechAvailable()) window.speechSynthesis.cancel();
+    setAudioSession("auto");
     this.#paint(null);
     this.opts.onState("off");
   }
+}
+
+/**
+ * Safari's Audio Session API: "playback" is how music and video sound, past
+ * the silent switch; the page's default leaves speech silent in Silent mode.
+ */
+type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
+
+function setAudioSession(type: "playback" | "auto") {
+  const session = (navigator as AudioSessionNavigator).audioSession;
+  if (!session) return;
+  try {
+    session.type = type;
+  } catch {
+    // not settable here
+  }
+}
+
+/** An iPhone or iPad (iPadOS says it is a Mac, with touch). */
+export function isAppleTouchDevice(): boolean {
+  return (
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+  );
 }
 
 export function useReadAloud(getView: () => ReadAloudView | null) {

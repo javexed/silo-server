@@ -23,6 +23,7 @@ import { useCatalogItemDetail } from "@/hooks/queries/catalogRead";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useScreenWakeLock } from "@/hooks/useScreenWakeLock";
 import { useT, type MessageKey } from "@/i18n";
+import { storage } from "@/utils/storage";
 import { BOOKS_APP_HOME, booksAppHref, booksBookHref } from "@/lib/books/app";
 import { hasEarlierEntry } from "@/lib/navigationHistory";
 import { cn } from "@/lib/utils";
@@ -60,7 +61,12 @@ import { useLocalBook } from "../offline/downloads";
 import LocalBookReader from "./LocalBookReader";
 import { nextSpeed, voiceName, voiceQuality } from "./readAloud";
 import { minutesLeft, movedTooFar, tapAction, tapZone } from "./readerTaps";
-import { READ_ALOUD_STYLE, useReadAloud, type ReadAloudView } from "./useReadAloud";
+import {
+  isAppleTouchDevice,
+  READ_ALOUD_STYLE,
+  useReadAloud,
+  type ReadAloudView,
+} from "./useReadAloud";
 
 /** Only a page of the app may be where the reader goes back to. */
 function backTarget(param: string | null, fallback: string): string {
@@ -524,6 +530,29 @@ export default function BooksReader({ offline = false }: { offline?: boolean }) 
   }
 }
 
+const SILENT_HINT_MS = 6000;
+
+/**
+ * On an iPhone or iPad, the first time the book is read aloud: a word that
+ * the silent switch silences it (a page cannot tell where the switch is).
+ */
+function useSilentHint(playing: boolean): boolean {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!playing || !isAppleTouchDevice() || storage.get(storage.KEYS.BOOKS_APP_SILENT_HINT)) {
+      return;
+    }
+    storage.set(storage.KEYS.BOOKS_APP_SILENT_HINT, "1");
+    const show = window.setTimeout(() => setShown(true), 0);
+    const hide = window.setTimeout(() => setShown(false), SILENT_HINT_MS);
+    return () => {
+      window.clearTimeout(show);
+      window.clearTimeout(hide);
+    };
+  }, [playing]);
+  return shown;
+}
+
 /** The small player while the book is read aloud: back, play or pause, on, speed, voice, stop. */
 function ReadAloudPlayer({
   readAloud,
@@ -537,12 +566,18 @@ function ReadAloudPlayer({
   const t = useT();
   const playing = readAloud.state === "playing";
   const speed = String(readAloud.rate);
+  const silentHint = useSilentHint(playing);
   return (
     <div
       role="region"
       aria-label={t("web.books.app.reader.listen.start")}
       className={cn("books-reader-player", raised && "is-raised")}
     >
+      {silentHint && (
+        <p role="status" className="books-reader-player-hint">
+          {t("web.books.app.reader.listen.silentHint")}
+        </p>
+      )}
       <button
         type="button"
         className="books-reader-icon"
