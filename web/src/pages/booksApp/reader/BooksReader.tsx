@@ -65,6 +65,8 @@ import {
   isAppleTouchDevice,
   READ_ALOUD_STYLE,
   useReadAloud,
+  type ReadAloudBook,
+  type ServerVoiceOption,
   type ReadAloudView,
 } from "./useReadAloud";
 
@@ -167,7 +169,20 @@ export default function BooksReader({ offline = false }: { offline?: boolean }) 
     () => surfaceRef.current?.querySelector<ReadAloudView>("foliate-view") ?? null,
     [],
   );
-  const readAloud = useReadAloud(getView);
+  const readAloudBook = useMemo<ReadAloudBook | null>(
+    () =>
+      book
+        ? {
+            contentId: book.contentId,
+            fileId: book.fileId,
+            title: book.title,
+            authors: book.authors,
+            cover: book.cover,
+          }
+        : null,
+    [book],
+  );
+  const readAloud = useReadAloud(getView, readAloudBook);
   const listening = readAloud.state !== "off";
   // Where a press on the page's margins started, to tell a tap from a swipe.
   const surfaceDownRef = useRef<{ x: number; y: number } | null>(null);
@@ -510,6 +525,7 @@ export default function BooksReader({ offline = false }: { offline?: boolean }) 
         action={<SheetDone onClick={() => setSheet(null)} />}
       >
         <VoiceList
+          serverVoices={readAloud.serverVoices}
           voices={readAloud.voices}
           chosen={readAloud.voice}
           onChoose={(voice) => {
@@ -566,7 +582,7 @@ function ReadAloudPlayer({
   const t = useT();
   const playing = readAloud.state === "playing";
   const speed = String(readAloud.rate);
-  const silentHint = useSilentHint(playing);
+  const silentHint = useSilentHint(playing && !readAloud.serverVoice);
   return (
     <div
       role="region"
@@ -636,11 +652,23 @@ function ReadAloudPlayer({
   );
 }
 
+/** A language tag's name in the reader's language: en-GB is British English. */
+function languageName(tag: string): string {
+  if (!tag) return "";
+  try {
+    return new Intl.DisplayNames([navigator.language], { type: "language" }).of(tag) ?? tag;
+  } catch {
+    return tag;
+  }
+}
+
 function VoiceList({
+  serverVoices,
   voices,
   chosen,
   onChoose,
 }: {
+  serverVoices: ServerVoiceOption[];
   voices: SpeechSynthesisVoice[];
   chosen: string | null;
   onChoose: (voice: string | null) => void;
@@ -648,6 +676,14 @@ function VoiceList({
   const t = useT();
   const options: { id: string | null; name: string; detail?: string }[] = [
     { id: null, name: t("web.books.app.reader.listen.voiceBest") },
+    // Silo's voices first: they play on with the screen locked and in Silent mode.
+    ...serverVoices.map((voice) => ({
+      id: voice.id,
+      name: voice.name,
+      detail: [t("web.books.app.reader.listen.siloVoice"), languageName(voice.lang)]
+        .filter(Boolean)
+        .join(" · "),
+    })),
     ...voices.map((voice) => {
       const quality = voiceQuality(voice);
       const label =

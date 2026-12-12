@@ -109354,6 +109354,12 @@
       "value": "⟦Ñö šöûñđ? Ţûŕñ öƒƒ Šîļéñţ ɱöđé.~~~~~~~~~~~~~⟧"
     }
   ],
+  "web.books.app.reader.listen.siloVoice": [
+    {
+      "type": 0,
+      "value": "⟦Šîļö~~⟧"
+    }
+  ],
   "web.books.app.reader.listen.speed": [
     {
       "type": 0,

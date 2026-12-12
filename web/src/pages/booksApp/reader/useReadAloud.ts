@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+
+import { v2 } from "@/api/v2/request";
 
 import { storage } from "@/utils/storage";
+import { paintRange, showWord } from "./pageHighlight";
+import { ServerVoiceEngine } from "./serverVoice";
 import {
   firstOnPage,
   READ_ALOUD_SPEEDS,
@@ -39,9 +44,7 @@ export type ReadAloudView = HTMLElement & {
 export type ReadAloudState = "off" | "playing" | "paused";
 type Prefs = { rate: number; voice: string | null };
 
-/** The highlight's name; booksApp.css can't reach the book's frames, so its look is in READ_ALOUD_STYLE. */
-const HIGHLIGHT = "silo-read-aloud";
-export const READ_ALOUD_STYLE = `::highlight(${HIGHLIGHT}) { background-color: rgb(250 204 21 / 0.35); color: inherit; }`;
+export { READ_ALOUD_STYLE } from "./pageHighlight";
 
 function loadPrefs(): Prefs {
   try {
@@ -111,26 +114,7 @@ class ReadAloudEngine {
     this.#words ??= wordRanges(sentence);
     const word = this.#words[wordIndexAt(text, charIndex)];
     if (!word) return;
-    this.#paint(word);
-    if (!this.#shown(word)) void this.#view?.renderer?.scrollToAnchor?.(word);
-  }
-
-  /** Whether a range of the book is on the page shown. */
-  #shown(range: Range): boolean {
-    const view = this.#view;
-    const rect = range.getClientRects()[0];
-    const frame = range.startContainer.ownerDocument?.defaultView?.frameElement;
-    if (!view || !rect || !frame) return true;
-    const at = frame.getBoundingClientRect();
-    const box = view.getBoundingClientRect();
-    const left = at.left + rect.left;
-    const top = at.top + rect.top;
-    return (
-      left >= box.left - 1 &&
-      left + rect.width <= box.right + 1 &&
-      top >= box.top - 1 &&
-      top + rect.height <= box.bottom + 1
-    );
+    showWord(this.#view, word);
   }
 
   #clearWordsTimer() {
@@ -139,15 +123,7 @@ class ReadAloudEngine {
   }
 
   #paint(range: Range | null) {
-    for (const { doc } of this.#view?.renderer?.getContents?.() ?? []) {
-      doc.defaultView?.CSS?.highlights?.delete(HIGHLIGHT);
-    }
-    if (!range) return;
-    const win = range.startContainer.ownerDocument?.defaultView as
-      | (Window & typeof globalThis)
-      | null;
-    if (win?.CSS?.highlights && win.Highlight)
-      win.CSS.highlights.set(HIGHLIGHT, new win.Highlight(range));
+    paintRange(this.#view, range);
   }
 
   #useBlock(ssml: string | undefined) {
@@ -316,59 +292,176 @@ export function isAppleTouchDevice(): boolean {
   );
 }
 
-export function useReadAloud(getView: () => ReadAloudView | null) {
-  const supported = useMemo(speechAvailable, []);
+/** A Silo voice's id in the saved choice, apart from the device's voices. */
+export const SERVER_VOICE_PREFIX = "silo:";
+
+/** What read-aloud needs of the book: the server voice says only a book the reader can open. */
+export type ReadAloudBook = {
+  contentId: string;
+  fileId: number;
+  title: string;
+  authors: string[];
+  cover: Blob | null;
+};
+
+function useServerVoices() {
+  const online = useOnline();
+  const query = useQuery({
+    queryKey: ["books", "voices"],
+    queryFn: ({ signal }) => v2("GET /api/v2/ebooks/voices", { signal }),
+    enabled: online,
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+  return online && query.data?.available ? query.data : null;
+}
+
+function useOnline(): boolean {
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+  return online;
+}
+
+/**
+ * Read-aloud with Silo's voice when the server has one and the device is
+ * online (it plays with the screen locked and in Silent mode), else the
+ * device's own voices. The reader chooses either in the voice list; a Silo
+ * voice that stops answering hands over to the device's for the rest of the
+ * book.
+ */
+export function useReadAloud(getView: () => ReadAloudView | null, book: ReadAloudBook | null) {
+  const deviceSupported = useMemo(speechAvailable, []);
+  const server = useServerVoices();
+  const [serverFailed, setServerFailed] = useState(false);
   const [state, setState] = useState<ReadAloudState>("off");
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
   const [allVoices, setAllVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [lang, setLang] = useState("");
   const prefsRef = useRef(prefs);
   const voicesRef = useRef(allVoices);
+  const bookRef = useRef(book);
+  const serverRef = useRef(server);
   useEffect(() => {
     prefsRef.current = prefs;
     voicesRef.current = allVoices;
-  }, [prefs, allVoices]);
+    bookRef.current = book;
+    serverRef.current = server;
+  }, [prefs, allVoices, book, server]);
 
-  const engineRef = useRef<ReadAloudEngine | null>(null);
-  const engine = useCallback(() => {
-    engineRef.current ??= new ReadAloudEngine(getView, {
-      prefs: () => prefsRef.current,
+  /** The Silo voice to use, or null for the device's. */
+  const serverVoiceFor = useCallback(
+    (voice: string | null): string | null => {
+      const offered = serverRef.current;
+      if (!offered || serverFailed || !bookRef.current) return null;
+      if (voice === null) return offered.default_voice || offered.voices[0] || null;
+      if (!voice.startsWith(SERVER_VOICE_PREFIX)) return null;
+      const name = voice.slice(SERVER_VOICE_PREFIX.length);
+      return offered.voices.includes(name) ? name : offered.default_voice || null;
+    },
+    [serverFailed],
+  );
+  const usesServer = serverVoiceFor(prefs.voice) !== null;
+
+  const deviceRef = useRef<ReadAloudEngine | null>(null);
+  const device = useCallback(() => {
+    deviceRef.current ??= new ReadAloudEngine(getView, {
+      prefs: () => {
+        // A Silo voice chosen but not usable: the best device voice.
+        const current = prefsRef.current;
+        return current.voice?.startsWith(SERVER_VOICE_PREFIX)
+          ? { ...current, voice: null }
+          : current;
+      },
       voices: () => voicesRef.current,
       onState: setState,
       onLang: setLang,
     });
-    return engineRef.current;
+    return deviceRef.current;
   }, [getView]);
+  const serverEngineRef = useRef<ServerVoiceEngine | null>(null);
+  const serverEngine = useCallback(() => {
+    serverEngineRef.current ??= new ServerVoiceEngine(getView, {
+      book: () => bookRef.current,
+      voice: () => serverVoiceFor(prefsRef.current.voice) ?? "",
+      rate: () => prefsRef.current.rate,
+      onState: setState,
+      onLang: setLang,
+      onFail: () => {
+        setServerFailed(true);
+        if (deviceSupported) void device().start();
+      },
+    });
+    return serverEngineRef.current;
+  }, [getView, serverVoiceFor, device, deviceSupported]);
+  const engine = useCallback(
+    () => (usesServer ? serverEngine() : device()),
+    [usesServer, serverEngine, device],
+  );
 
   useEffect(() => {
-    if (!supported) return;
+    if (!deviceSupported) return;
     const load = () => setAllVoices(window.speechSynthesis.getVoices());
     load();
     window.speechSynthesis.addEventListener("voiceschanged", load);
     return () => window.speechSynthesis.removeEventListener("voiceschanged", load);
-  }, [supported]);
+  }, [deviceSupported]);
 
-  useEffect(() => () => engineRef.current?.stop(), []);
+  useEffect(
+    () => () => {
+      deviceRef.current?.stop();
+      serverEngineRef.current?.stop();
+    },
+    [],
+  );
+
+  useMediaSession(book, state, engine);
 
   const choose = useCallback(
     (next: Partial<Prefs>) => {
+      const before = serverVoiceFor(prefsRef.current.voice) !== null;
       const merged = { ...prefsRef.current, ...next };
       prefsRef.current = merged;
       setPrefs(merged);
       storage.set(storage.KEYS.BOOKS_APP_READ_ALOUD, JSON.stringify(merged));
-      if (next.voice !== undefined) engine().voiceChanged();
+      const after = serverVoiceFor(merged.voice) !== null;
+      if (state !== "off" && before !== after) {
+        // From one kind of voice to the other: the other one reads on.
+        (before ? serverEngine() : device()).stop();
+        void (after ? serverEngine() : device()).start();
+        return;
+      }
+      const current = after ? serverEngine() : device();
+      if (next.voice !== undefined) current.voiceChanged();
+      if (after && next.voice === undefined)
+        return current instanceof ServerVoiceEngine ? current.rateChanged() : undefined;
       // Say the sentence again in the new speed or voice.
-      if (state === "playing") engine().resume();
+      if (state === "playing") current.resume();
     },
-    [engine, state],
+    [serverVoiceFor, serverEngine, device, state],
+  );
+
+  const serverVoices = useMemo(
+    () => (server && !serverFailed ? serverVoicesFor(server.voices, lang) : []),
+    [server, serverFailed, lang],
   );
 
   return {
-    supported,
+    supported: deviceSupported || (server !== null && book !== null),
     state,
+    /** Whether Silo's voice reads, which Silent mode doesn't mute. */
+    serverVoice: usesServer,
     rate: prefs.rate,
     voice: prefs.voice,
     voices: useMemo(() => voicesFor(allVoices, lang), [allVoices, lang]),
+    serverVoices,
     start: () => void engine().start(),
     pause: () => engine().pause(),
     resume: () => engine().resume(),
@@ -377,4 +470,89 @@ export function useReadAloud(getView: () => ReadAloudView | null) {
     setRate: (rate: number) => choose({ rate }),
     setVoice: (voice: string | null) => choose({ voice }),
   };
+}
+
+/** Kokoro's voice names start with their language: af_heart is American English. */
+const KOKORO_LANGS: Record<string, string> = {
+  a: "en-US",
+  b: "en-GB",
+  e: "es",
+  f: "fr",
+  h: "hi",
+  i: "it",
+  j: "ja",
+  p: "pt-BR",
+  z: "zh",
+};
+
+export type ServerVoiceOption = { id: string; name: string; lang: string };
+
+/** Silo's voices for the book's language (all when either is unknown), named readably. */
+export function serverVoicesFor(voices: readonly string[], lang: string): ServerVoiceOption[] {
+  const primary = lang.split("-")[0]?.toLowerCase() ?? "";
+  return voices
+    .map((voice) => {
+      const kokoro = /^([a-z])[fm]_([a-z0-9_]+)$/.exec(voice);
+      const voiceLang = kokoro ? (KOKORO_LANGS[kokoro[1]!] ?? "") : "";
+      const name = kokoro
+        ? kokoro[2]!
+            .split("_")
+            .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+            .join(" ")
+        : voice;
+      return { id: SERVER_VOICE_PREFIX + voice, name, lang: voiceLang };
+    })
+    .filter((voice) => !primary || !voice.lang || voice.lang.split("-")[0] === primary);
+}
+
+/** The lock screen's and headphones' controls, and what they show, while reading aloud. */
+function useMediaSession(
+  book: ReadAloudBook | null,
+  state: ReadAloudState,
+  engine: () => { pause(): void; resume(): void; skip(direction: -1 | 1): void; stop(): void },
+) {
+  const engineRef = useRef(engine);
+  useEffect(() => {
+    engineRef.current = engine;
+  }, [engine]);
+  useEffect(() => {
+    const session = typeof navigator !== "undefined" ? navigator.mediaSession : undefined;
+    if (!session || state === "off" || !book) return;
+    const cover = book.cover ? URL.createObjectURL(book.cover) : null;
+    session.metadata = new MediaMetadata({
+      title: book.title,
+      artist: book.authors.join(", "),
+      artwork: cover ? [{ src: cover, type: book.cover?.type }] : [],
+    });
+    const actions: [MediaSessionAction, () => void][] = [
+      ["play", () => engineRef.current().resume()],
+      ["pause", () => engineRef.current().pause()],
+      ["previoustrack", () => engineRef.current().skip(-1)],
+      ["nexttrack", () => engineRef.current().skip(1)],
+      ["stop", () => engineRef.current().stop()],
+    ];
+    for (const [action, handler] of actions) {
+      try {
+        session.setActionHandler(action, handler);
+      } catch {
+        // An action this browser does not offer.
+      }
+    }
+    return () => {
+      for (const [action] of actions) {
+        try {
+          session.setActionHandler(action, null);
+        } catch {
+          // As above.
+        }
+      }
+      session.metadata = null;
+      if (cover) URL.revokeObjectURL(cover);
+    };
+  }, [book, state === "off"]); // eslint-disable-line react-hooks/exhaustive-deps -- set once per listening, not per pause
+  useEffect(() => {
+    if (typeof navigator !== "undefined" && navigator.mediaSession)
+      navigator.mediaSession.playbackState =
+        state === "playing" ? "playing" : state === "paused" ? "paused" : "none";
+  }, [state]);
 }

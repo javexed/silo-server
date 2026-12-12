@@ -111,10 +111,27 @@ few seconds for the saved percentage.
   session (`navigator.audioSession` "playback", tried) nor anything else a
   page can do changes that or tells where the switch is, so on an iPhone or
   iPad the first read shows "No sound? Turn off Silent mode." above the
-  player for 6 s (`silo-books-app-silent-hint`).
-  Limits: speech stops when a phone locks or leaves the app, and there are
-  no lock-screen controls (speech is not media); a voice made on the server
-  would lift both.
+  player for 6 s (`silo-books-app-silent-hint`, shown only for the
+  device's voices). Device speech stops when a phone locks or leaves the
+  app; Silo's voice does not.
+- **Silo's voice** (`reader/serverVoice.ts`): when an administrator has set
+  a read-aloud voice provider (AI Services: Kokoro, or any server with the
+  OpenAI speech API, plus a fallback; `ai.read_aloud_*`), `GET
+  /api/v2/ebooks/voices` lists the voices offered and the voice list shows
+  them first ("Silo · British English"); with none chosen the server's
+  default reads. Each sentence is sent to `POST
+  /api/v2/ebooks/{content_id}/voice` (the profile must be able to open the
+  book; the server keeps each sentence's audio, `internal/booksvoice`, up to
+  2 GB) and comes back as AAC with each word's times. Sentences are asked for
+  three ahead, one request at a time, across paragraphs: a paragraph's
+  sentence ranges are copied when it is loaded, as foliate forgets them at
+  the next. The audio plays in one `<audio>` element unlocked by a silent
+  clip inside the tap, so it goes on with the screen locked and in Silent
+  mode; the word is highlighted from the times (`placeWords` finds each said
+  word in the text) and speed is the element's `playbackRate`. Media Session
+  gives the lock screen the book, its cover and play, pause and sentence
+  back and on. Offline, or when the voice fails, the device's voices read
+  instead (from the page shown) for the rest of the book.
 
 ## Installing
 
@@ -180,5 +197,9 @@ those and:
 - `internal/server/frontend.go`: the `booksShell` field and the three lines
   that call `booksAppShell`; its test in `frontend_test.go`.
 - `web/src/utils/storage.ts`: the five `BOOKS_APP_*` keys.
+- Silo's voice: `internal/booksvoice/`, `internal/apiv2/ebook_voice.go` and its
+  two lines in `document.go`, `router.go` (apiv2 and api); the voice
+  provider pieces (`llm/voice.go`, the Kokoro type, the read-aloud jobs and
+  admin tile) also serve any later voice feature.
 - `web/src/locales/*.json` and `keys.ts`: the `web.books.app.*` strings (from
   the translations catalog).
