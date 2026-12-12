@@ -567,7 +567,8 @@
             "enum": [
               "chat",
               "embeddings",
-              "speech"
+              "speech",
+              "voice"
             ],
             "type": "string"
           }
@@ -590,7 +591,8 @@
               "enum": [
                 "chat",
                 "embeddings",
-                "speech"
+                "speech",
+                "voice"
               ],
               "type": "string"
             },
@@ -617,6 +619,7 @@
               "groq",
               "ollama",
               "whisper",
+              "kokoro",
               "custom"
             ],
             "type": "string"
@@ -627,7 +630,9 @@
               "enum": [
                 "text",
                 "speech",
-                "embeddings"
+                "embeddings",
+                "read_aloud",
+                "read_aloud_fallback"
               ],
               "type": "string"
             },
@@ -657,14 +662,33 @@
             },
             "type": "array"
           },
+          "speed": {
+            "description": "How many times faster than real time the voice provider said a test sentence; 0 when not measured.",
+            "format": "double",
+            "type": "number"
+          },
           "success": {
+            "type": "boolean"
+          },
+          "voices": {
+            "description": "A voice provider's voices; empty for other providers.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "word_times": {
+            "description": "Whether the voice provider tells when each word is said, which Silo Books follows word by word.",
             "type": "boolean"
           }
         },
         "required": [
           "success",
           "message",
-          "models"
+          "models",
+          "voices",
+          "word_times",
+          "speed"
         ],
         "type": "object"
       },
@@ -695,6 +719,7 @@
               "groq",
               "ollama",
               "whisper",
+              "kokoro",
               "custom"
             ],
             "type": "string"
@@ -726,11 +751,12 @@
               "enum": [
                 "chat",
                 "embeddings",
-                "speech"
+                "speech",
+                "voice"
               ],
               "type": "string"
             },
-            "maxItems": 3,
+            "maxItems": 4,
             "type": "array"
           },
           "name": {
@@ -746,6 +772,7 @@
               "groq",
               "ollama",
               "whisper",
+              "kokoro",
               "custom"
             ],
             "type": "string"
@@ -787,7 +814,8 @@
               "enum": [
                 "chat",
                 "embeddings",
-                "speech"
+                "speech",
+                "voice"
               ],
               "type": "string"
             },
@@ -811,6 +839,7 @@
               "groq",
               "ollama",
               "whisper",
+              "kokoro",
               "custom"
             ],
             "type": "string"
@@ -846,11 +875,12 @@
               "enum": [
                 "chat",
                 "embeddings",
-                "speech"
+                "speech",
+                "voice"
               ],
               "type": "string"
             },
-            "maxItems": 3,
+            "maxItems": 4,
             "type": "array"
           },
           "name": {
@@ -42378,6 +42408,118 @@
             "description": "Absent when this profile has no saved position."
           }
         },
+        "type": "object"
+      },
+      "EbookVoiceInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "file_id": {
+            "description": "The ebook file read; the profile must be able to read it.",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "text": {
+            "description": "One paragraph of the book, at most 4000 characters.",
+            "maxLength": 16000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "voice": {
+            "description": "One of the offered voices; the default when omitted.",
+            "maxLength": 80,
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "EbookVoiceSaid": {
+        "additionalProperties": false,
+        "properties": {
+          "audio": {
+            "contentEncoding": "base64",
+            "description": "The audio, base64.",
+            "type": "string"
+          },
+          "content_type": {
+            "description": "The audio's media type, such as audio/aac.",
+            "type": "string"
+          },
+          "duration": {
+            "description": "Seconds, from the word times; 0 when the provider tells none.",
+            "format": "double",
+            "type": "number"
+          },
+          "voice": {
+            "type": "string"
+          },
+          "words": {
+            "description": "Each word said with its times; empty when the provider tells none (readers then follow sentences).",
+            "items": {
+              "$ref": "#/components/schemas/EbookVoiceWord"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "voice",
+          "content_type",
+          "audio",
+          "duration",
+          "words"
+        ],
+        "type": "object"
+      },
+      "EbookVoiceWord": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "format": "double",
+            "type": "number"
+          },
+          "start": {
+            "description": "Seconds from the start of the audio.",
+            "format": "double",
+            "type": "number"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "start",
+          "end"
+        ],
+        "type": "object"
+      },
+      "EbookVoices": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "description": "Whether a read-aloud voice provider is set up; when false, readers use their device's voices.",
+            "type": "boolean"
+          },
+          "default_voice": {
+            "description": "The voice used when a reader has chosen none.",
+            "type": "string"
+          },
+          "voices": {
+            "description": "The voices offered to readers.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "available",
+          "voices"
+        ],
         "type": "object"
       },
       "EffectivePolicy": {
@@ -208148,6 +208290,156 @@
         "x-silo-service-backed": true
       }
     },
+    "/api/v2/ebooks/voices": {
+      "get": {
+        "operationId": "listEbookVoices",
+        "parameters": [
+          {
+            "description": "The household profile acting for this request; it must belong to the authenticated account.",
+            "in": "header",
+            "name": "X-Profile-Id",
+            "required": true,
+            "schema": {
+              "examples": [
+                "1"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Verification proof for a PIN-locked profile, issued by POST /api/v2/profiles/{id}/verify-pin; required only when the declared profile is locked",
+            "in": "header",
+            "name": "X-Profile-Token",
+            "schema": {
+              "examples": [
+                "pvt_5f3a9c1e7b2d4e8fa0c6"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EbookVoices"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "406": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Acceptable"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The read-aloud voices offered to readers, when a voice provider is set up.",
+        "tags": [
+          "ebooks"
+        ],
+        "x-silo-class": "profile_scoped",
+        "x-silo-service-backed": true
+      }
+    },
     "/api/v2/ebooks/{content_id}/annotations": {
       "get": {
         "operationId": "listEbookAnnotations",
@@ -210720,6 +211012,206 @@
         ],
         "x-silo-class": "profile_scoped",
         "x-silo-guarded": true,
+        "x-silo-retry-safety": "natural_idempotent",
+        "x-silo-service-backed": true
+      }
+    },
+    "/api/v2/ebooks/{content_id}/voice": {
+      "post": {
+        "operationId": "sayEbookText",
+        "parameters": [
+          {
+            "description": "The household profile acting for this request; it must belong to the authenticated account.",
+            "in": "header",
+            "name": "X-Profile-Id",
+            "required": true,
+            "schema": {
+              "examples": [
+                "1"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Verification proof for a PIN-locked profile, issued by POST /api/v2/profiles/{id}/verify-pin; required only when the declared profile is locked",
+            "in": "header",
+            "name": "X-Profile-Token",
+            "schema": {
+              "examples": [
+                "pvt_5f3a9c1e7b2d4e8fa0c6"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "content_id",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EbookVoiceInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EbookVoiceSaid"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "406": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Acceptable"
+          },
+          "408": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Request Timeout"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "A paragraph of an ebook the profile can read, said by the read-aloud voice, with each word's times. The same paragraph and voice are made once and kept.",
+        "tags": [
+          "ebooks"
+        ],
+        "x-silo-class": "profile_scoped",
         "x-silo-retry-safety": "natural_idempotent",
         "x-silo-service-backed": true
       }

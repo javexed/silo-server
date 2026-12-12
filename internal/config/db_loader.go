@@ -529,6 +529,16 @@ func LoadFromDB(m map[string]string) (*Config, error) {
 	cfg.AI.SpeechProviderID = strings.TrimSpace(m[AISpeechProviderSettingKey])
 	cfg.AI.ASRBaseURL, cfg.AI.ASRAPIKey, _ = aiProviders.Resolve(cfg.AI.SpeechProviderID, AICapabilitySpeech)
 	cfg.AI.ASRModel = stringOr(m, "ai.asr_model", "whisper-1")
+	cfg.AI.ReadAloud = ReadAloudConfig{
+		Voices:       ReadAloudVoiceList(m[ReadAloudVoicesSettingKey]),
+		DefaultVoice: strings.TrimSpace(m[ReadAloudDefaultVoiceSettingKey]),
+	}
+	for _, key := range []string{AIReadAloudProviderSettingKey, AIReadAloudFallbackProviderSettingKey} {
+		id := strings.TrimSpace(m[key])
+		if baseURL, apiKey, ok := aiProviders.Resolve(id, AICapabilityVoice); ok {
+			cfg.AI.ReadAloud.Providers = append(cfg.AI.ReadAloud.Providers, ReadAloudProvider{ID: id, BaseURL: baseURL, APIKey: apiKey})
+		}
+	}
 	aiMaxConcurrent, err := intOr(m, "ai.max_concurrent_jobs", 0)
 	if err != nil {
 		return nil, err

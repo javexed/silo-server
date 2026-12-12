@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"slices"
 	"strings"
 	"time"
@@ -67,6 +68,12 @@ type AdminAIProviderCheckResult struct {
 	Success bool
 	Message string
 	Models  []llm.ListedModel
+	// Voices, WordTimes and Speed are a voice provider's: the voices it
+	// offers, whether it tells when each word is said, and how many times
+	// faster than real time it spoke a test phrase (0 when not measured).
+	Voices    []string
+	WordTimes bool
+	Speed     float64
 }
 
 func aiProviderInvalid(err error) error {
@@ -338,6 +345,9 @@ func (h *AdminHandler) storedAIProvider(ctx context.Context, id string) (config.
 // listAIProviderModels reports in messages authored here, never in provider
 // text, which can echo keys or addresses.
 func listAIProviderModels(ctx context.Context, provider config.AIProvider) AdminAIProviderCheckResult {
+	if provider.Supports(config.AICapabilityVoice) && len(provider.Capabilities) == 1 {
+		return checkVoiceProvider(ctx, provider)
+	}
 	listing, baseURL := llm.ModelListingOpenAI, provider.Endpoint(config.AICapabilityChat)
 	switch provider.Type {
 	case config.AIProviderGemini:
@@ -355,6 +365,49 @@ func listAIProviderModels(ctx context.Context, provider config.AIProvider) Admin
 		return AdminAIProviderCheckResult{Message: aiProviderCheckFailureMessage(err)}
 	}
 	return AdminAIProviderCheckResult{Success: true, Message: fmt.Sprintf("Connected. The provider lists %d models.", len(models)), Models: models}
+}
+
+// voiceCheckPhrase is said once by the check to time the provider.
+const voiceCheckPhrase = "It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife."
+
+// checkVoiceProvider lists a voice provider's voices and has the first
+// (Kokoro's best, af_heart, when offered) say a sentence, timed.
+func checkVoiceProvider(ctx context.Context, provider config.AIProvider) AdminAIProviderCheckResult {
+	checkCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+	baseURL := provider.Endpoint(config.AICapabilityVoice)
+	voices, err := llm.ListVoices(checkCtx, baseURL, provider.APIKey)
+	if errors.Is(err, llm.ErrVoiceListingUnsupported) {
+		return AdminAIProviderCheckResult{Success: true, Message: "The provider answered but does not list its voices. Type voice names by hand."}
+	}
+	if err != nil {
+		return AdminAIProviderCheckResult{Message: aiProviderCheckFailureMessage(err)}
+	}
+	if len(voices) == 0 {
+		return AdminAIProviderCheckResult{Message: "The provider answered but offers no voices."}
+	}
+	voice := voices[0]
+	if slices.Contains(voices, "af_heart") {
+		voice = "af_heart"
+	}
+	started := time.Now()
+	said, err := llm.Synthesize(checkCtx, baseURL, provider.APIKey, llm.VoiceRequest{Voice: voice, Text: voiceCheckPhrase})
+	if err != nil {
+		return AdminAIProviderCheckResult{Voices: voices, Message: fmt.Sprintf("The provider lists %d voices but could not say a test sentence. %s", len(voices), aiProviderCheckFailureMessage(err))}
+	}
+	result := AdminAIProviderCheckResult{Success: true, Voices: voices, WordTimes: len(said.Words) > 0}
+	if took := time.Since(started).Seconds(); result.WordTimes && took > 0 {
+		result.Speed = math.Round(said.Words[len(said.Words)-1].End/took*10) / 10
+	}
+	switch {
+	case !result.WordTimes:
+		result.Message = fmt.Sprintf("Connected. The provider offers %d voices but does not tell word times, so readers see each sentence highlighted, not each word.", len(voices))
+	case result.Speed > 0 && result.Speed < 1.2:
+		result.Message = fmt.Sprintf("Connected. The provider offers %d voices with word times, but speaks only %.1f times faster than real time: reading aloud may pause between sentences.", len(voices), result.Speed)
+	default:
+		result.Message = fmt.Sprintf("Connected. The provider offers %d voices with word times and speaks %.1f times faster than real time.", len(voices), result.Speed)
+	}
+	return result
 }
 
 func aiProviderCheckFailureMessage(err error) string {

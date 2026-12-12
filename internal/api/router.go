@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/Silo-Server/silo-server/internal/booksvoice"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -2909,6 +2910,8 @@ func newChiRouter(deps Dependencies) chi.Router {
 		v2deps.EbookConfig = ebookReaderHandler
 		v2deps.EbookFiles = ebookReaderHandler
 		v2deps.EbookAnnotations = ebookReaderHandler
+		// Silo Books' read-aloud voice (ai.read_aloud_provider_id).
+		v2deps.BooksVoice = &booksvoice.Service{Config: deps.CurrentConfig}
 	}
 	if diagnosticsHandler != nil {
 		v2deps.DiagnosticsIngress = diagnosticsHandler

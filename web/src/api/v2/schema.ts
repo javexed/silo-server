@@ -16206,27 +16206,44 @@ export interface components {
        * @description Which job can use the model, from the provider or the model's name. Omitted for a model no job uses.
        * @enum {string}
        */
-      kind?: "chat" | "embeddings" | "speech";
+      kind?: "chat" | "embeddings" | "speech" | "voice";
     };
     AdminAIProvider: {
       /** Format: uri */
       base_url: string;
       /** @description What the provider serves. */
-      capabilities: ("chat" | "embeddings" | "speech")[];
+      capabilities: ("chat" | "embeddings" | "speech" | "voice")[];
       has_api_key: boolean;
       id: string;
       /** @description The variable in the server's environment that declares this provider, such as SILO_CONFIG_FILE, when the deployment declares it. Updating or deleting such a provider is 422 validation_failed with code managed_by_environment. */
       managed_by_env_var?: string;
       name: string;
       /** @enum {string} */
-      type: "openai" | "gemini" | "openrouter" | "groq" | "ollama" | "whisper" | "custom";
+      type:
+        | "openai"
+        | "gemini"
+        | "openrouter"
+        | "groq"
+        | "ollama"
+        | "whisper"
+        | "kokoro"
+        | "custom";
       /** @description Jobs currently sending requests to the provider. A provider in use cannot be deleted. */
-      used_by: ("text" | "speech" | "embeddings")[];
+      used_by: ("text" | "speech" | "embeddings" | "read_aloud" | "read_aloud_fallback")[];
     };
     AdminAIProviderCheck: {
       message: string;
       models: components["schemas"]["AdminAIModel"][];
+      /**
+       * Format: double
+       * @description How many times faster than real time the voice provider said a test sentence; 0 when not measured.
+       */
+      speed: number;
       success: boolean;
+      /** @description A voice provider's voices; empty for other providers. */
+      voices: string[];
+      /** @description Whether the voice provider tells when each word is said, which Silo Books follows word by word. */
+      word_times: boolean;
     };
     AdminAIProviderCheckInputBody: {
       api_key?: string;
@@ -16235,7 +16252,15 @@ export interface components {
       /** @description The stored provider this draft edits. Its key is reused only for the same address. */
       id?: string;
       /** @enum {string} */
-      type: "openai" | "gemini" | "openrouter" | "groq" | "ollama" | "whisper" | "custom";
+      type:
+        | "openai"
+        | "gemini"
+        | "openrouter"
+        | "groq"
+        | "ollama"
+        | "whisper"
+        | "kokoro"
+        | "custom";
     };
     AdminAIProviderCreateInputBody: {
       api_key?: string;
@@ -16245,11 +16270,19 @@ export interface components {
        */
       base_url?: string;
       /** @description Required for a custom provider; ignored for known types. */
-      capabilities?: ("chat" | "embeddings" | "speech")[];
+      capabilities?: ("chat" | "embeddings" | "speech" | "voice")[];
       /** @description Defaults to the type's label. */
       name?: string;
       /** @enum {string} */
-      type: "openai" | "gemini" | "openrouter" | "groq" | "ollama" | "whisper" | "custom";
+      type:
+        | "openai"
+        | "gemini"
+        | "openrouter"
+        | "groq"
+        | "ollama"
+        | "whisper"
+        | "kokoro"
+        | "custom";
     };
     AdminAIProviderList: {
       providers: components["schemas"]["AdminAIProvider"][];
@@ -16257,13 +16290,21 @@ export interface components {
     };
     AdminAIProviderType: {
       /** @description Fixed capabilities of a known type; empty when the administrator declares them. */
-      capabilities: ("chat" | "embeddings" | "speech")[];
+      capabilities: ("chat" | "embeddings" | "speech" | "voice")[];
       /** @description Prefills a new provider; empty for a custom endpoint, so not validated as a URI. */
       default_base_url: string;
       key_required: boolean;
       label: string;
       /** @enum {string} */
-      type: "openai" | "gemini" | "openrouter" | "groq" | "ollama" | "whisper" | "custom";
+      type:
+        | "openai"
+        | "gemini"
+        | "openrouter"
+        | "groq"
+        | "ollama"
+        | "whisper"
+        | "kokoro"
+        | "custom";
     };
     AdminAIProviderUpdateInputBody: {
       /** @description Omit to keep the stored key; an empty string clears it. */
@@ -16274,7 +16315,7 @@ export interface components {
        */
       base_url?: string;
       /** @description Custom providers only. */
-      capabilities?: ("chat" | "embeddings" | "speech")[];
+      capabilities?: ("chat" | "embeddings" | "speech" | "voice")[];
       name?: string;
     };
     AdminAPIClient: {

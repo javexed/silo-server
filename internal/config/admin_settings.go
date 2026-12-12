@@ -564,6 +564,8 @@ var adminSettingDefaults = map[string]string{
 	AIServiceTierSettingKey:               "",
 	"ai.chat_model":                       "gpt-6-luna",
 	"ai.asr_model":                        "whisper-1",
+	ReadAloudVoicesSettingKey:             "",
+	ReadAloudDefaultVoiceSettingKey:       "",
 	"ai.max_concurrent_jobs":              "2",
 	"subtitle_ai.enabled":                 "false",
 	"subtitle_ai.transcribe_enabled":      "false",
@@ -1070,8 +1072,13 @@ func NormalizeAdminSetting(key, raw string) (string, error) {
 	case legacyEmbeddingURLSetting, legacyEmbeddingTokenSetting, legacyOpenAIEmbeddingModel,
 		legacyOpenAIEmbeddingToken, legacyEmbeddingProviderSetting:
 		return "", fmt.Errorf("%s was replaced by AI providers; choose the embedding provider on Recommendations", key)
-	case AITextProviderSettingKey, AISpeechProviderSettingKey, EmbeddingProviderSettingKey:
+	case AITextProviderSettingKey, AISpeechProviderSettingKey, EmbeddingProviderSettingKey,
+		AIReadAloudProviderSettingKey, AIReadAloudFallbackProviderSettingKey:
 		return value, nil
+	case ReadAloudVoicesSettingKey:
+		return normalizeReadAloudVoices(value)
+	case ReadAloudDefaultVoiceSettingKey:
+		return normalizeReadAloudDefaultVoice(value)
 
 	case "server.public_url", "jellyfin_compat.public_url",
 		"s3.public_endpoint", "s3.public_read_endpoint", "s3.private_endpoint",

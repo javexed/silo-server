@@ -351,6 +351,24 @@ type AIConfig struct {
 	ASRAPIKey         string `yaml:"-"`
 	ASRModel          string `yaml:"-"`
 	MaxConcurrentJobs int    `yaml:"-"` // one shared bound across all AI job services
+	// ReadAloud is Silo Books' voice: the providers tried in order, the
+	// voices offered to readers (empty: every voice the first lists), and the
+	// voice used when a reader has chosen none.
+	ReadAloud ReadAloudConfig `yaml:"-"`
+}
+
+// ReadAloudConfig is the resolved read-aloud voice configuration.
+type ReadAloudConfig struct {
+	Providers    []ReadAloudProvider
+	Voices       []string
+	DefaultVoice string
+}
+
+// ReadAloudProvider is one voice provider's resolved endpoint and key.
+type ReadAloudProvider struct {
+	ID      string
+	BaseURL string
+	APIKey  string
 }
 
 // SubtitleAIConfig holds the subtitle-AI feature toggles and tuning. The

@@ -22,20 +22,20 @@ type AdminAIProviderService interface {
 
 type AdminAIProvider struct {
 	ID              string   `json:"id"`
-	Type            string   `json:"type" enum:"openai,gemini,openrouter,groq,ollama,whisper,custom"`
+	Type            string   `json:"type" enum:"openai,gemini,openrouter,groq,ollama,whisper,kokoro,custom"`
 	Name            string   `json:"name"`
 	BaseURL         string   `json:"base_url" format:"uri"`
 	HasAPIKey       bool     `json:"has_api_key"`
-	Capabilities    []string `json:"capabilities" enum:"chat,embeddings,speech" doc:"What the provider serves."`
-	UsedBy          []string `json:"used_by" enum:"text,speech,embeddings" doc:"Jobs currently sending requests to the provider. A provider in use cannot be deleted."`
+	Capabilities    []string `json:"capabilities" enum:"chat,embeddings,speech,voice" doc:"What the provider serves."`
+	UsedBy          []string `json:"used_by" enum:"text,speech,embeddings,read_aloud,read_aloud_fallback" doc:"Jobs currently sending requests to the provider. A provider in use cannot be deleted."`
 	ManagedByEnvVar string   `json:"managed_by_env_var,omitempty" doc:"The variable in the server's environment that declares this provider, such as SILO_CONFIG_FILE, when the deployment declares it. Updating or deleting such a provider is 422 validation_failed with code managed_by_environment."`
 }
 
 type AdminAIProviderType struct {
-	Type           string   `json:"type" enum:"openai,gemini,openrouter,groq,ollama,whisper,custom"`
+	Type           string   `json:"type" enum:"openai,gemini,openrouter,groq,ollama,whisper,kokoro,custom"`
 	Label          string   `json:"label"`
 	DefaultBaseURL string   `json:"default_base_url" doc:"Prefills a new provider; empty for a custom endpoint, so not validated as a URI."`
-	Capabilities   []string `json:"capabilities" enum:"chat,embeddings,speech" doc:"Fixed capabilities of a known type; empty when the administrator declares them."`
+	Capabilities   []string `json:"capabilities" enum:"chat,embeddings,speech,voice" doc:"Fixed capabilities of a known type; empty when the administrator declares them."`
 	KeyRequired    bool     `json:"key_required"`
 }
 
@@ -50,11 +50,11 @@ type AdminAIProviderListOutput struct {
 
 type AdminAIProviderCreateInput struct {
 	Body struct {
-		Type         string   `json:"type" enum:"openai,gemini,openrouter,groq,ollama,whisper,custom"`
+		Type         string   `json:"type" enum:"openai,gemini,openrouter,groq,ollama,whisper,kokoro,custom"`
 		Name         *string  `json:"name,omitempty" maxLength:"80" doc:"Defaults to the type's label."`
 		BaseURL      *string  `json:"base_url,omitempty" format:"uri" maxLength:"2048" doc:"Defaults to the type's default address."`
 		APIKey       *string  `json:"api_key,omitempty" maxLength:"4096" writeOnly:"true"`
-		Capabilities []string `json:"capabilities,omitempty" enum:"chat,embeddings,speech" maxItems:"3" doc:"Required for a custom provider; ignored for known types."`
+		Capabilities []string `json:"capabilities,omitempty" enum:"chat,embeddings,speech,voice" maxItems:"4" doc:"Required for a custom provider; ignored for known types."`
 	}
 }
 type AdminAIProviderUpdateInput struct {
@@ -63,7 +63,7 @@ type AdminAIProviderUpdateInput struct {
 		Name         *string  `json:"name,omitempty" maxLength:"80"`
 		BaseURL      *string  `json:"base_url,omitempty" format:"uri" maxLength:"2048" doc:"A different host needs api_key in the same request."`
 		APIKey       *string  `json:"api_key,omitempty" maxLength:"4096" writeOnly:"true" doc:"Omit to keep the stored key; an empty string clears it."`
-		Capabilities []string `json:"capabilities,omitempty" enum:"chat,embeddings,speech" maxItems:"3" doc:"Custom providers only."`
+		Capabilities []string `json:"capabilities,omitempty" enum:"chat,embeddings,speech,voice" maxItems:"4" doc:"Custom providers only."`
 	}
 }
 type AdminAIProviderOutput struct{ Body AdminAIProvider }
@@ -73,18 +73,21 @@ type AdminAIProviderIDInput struct {
 
 type AdminAIModel struct {
 	ID   string `json:"id"`
-	Kind string `json:"kind,omitempty" enum:"chat,embeddings,speech" doc:"Which job can use the model, from the provider or the model's name. Omitted for a model no job uses."`
+	Kind string `json:"kind,omitempty" enum:"chat,embeddings,speech,voice" doc:"Which job can use the model, from the provider or the model's name. Omitted for a model no job uses."`
 }
 type AdminAIProviderCheck struct {
-	Success bool           `json:"success"`
-	Message string         `json:"message"`
-	Models  []AdminAIModel `json:"models"`
+	Success   bool           `json:"success"`
+	Message   string         `json:"message"`
+	Models    []AdminAIModel `json:"models"`
+	Voices    []string       `json:"voices" doc:"A voice provider's voices; empty for other providers."`
+	WordTimes bool           `json:"word_times" doc:"Whether the voice provider tells when each word is said, which Silo Books follows word by word."`
+	Speed     float64        `json:"speed" doc:"How many times faster than real time the voice provider said a test sentence; 0 when not measured."`
 }
 type AdminAIProviderCheckOutput struct{ Body AdminAIProviderCheck }
 type AdminAIProviderCheckInput struct {
 	Body struct {
 		ID      string  `json:"id,omitempty" maxLength:"64" doc:"The stored provider this draft edits. Its key is reused only for the same address."`
-		Type    string  `json:"type" enum:"openai,gemini,openrouter,groq,ollama,whisper,custom"`
+		Type    string  `json:"type" enum:"openai,gemini,openrouter,groq,ollama,whisper,kokoro,custom"`
 		BaseURL string  `json:"base_url" format:"uri" minLength:"1" maxLength:"2048"`
 		APIKey  *string `json:"api_key,omitempty" maxLength:"4096" writeOnly:"true"`
 	}
@@ -103,7 +106,10 @@ func adminAIProviderCheckOf(result handlers.AdminAIProviderCheckResult) AdminAIP
 	for i, model := range result.Models {
 		models[i] = AdminAIModel{ID: model.ID, Kind: model.Kind}
 	}
-	return AdminAIProviderCheck{Success: result.Success, Message: result.Message, Models: models}
+	return AdminAIProviderCheck{
+		Success: result.Success, Message: result.Message, Models: models,
+		Voices: nonNilStrings(result.Voices), WordTimes: result.WordTimes, Speed: result.Speed,
+	}
 }
 
 func adminAIProviderTypes() []AdminAIProviderType {

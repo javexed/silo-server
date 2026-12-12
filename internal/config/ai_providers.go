@@ -28,6 +28,16 @@ const (
 	AITextProviderSettingKey   = "ai.text_provider_id"
 	AIServiceTierSettingKey    = "ai.service_tier"
 	AISpeechProviderSettingKey = "ai.speech_provider_id"
+	// AIReadAloudProviderSettingKey selects the voice Silo Books reads aloud
+	// with, and AIReadAloudFallbackProviderSettingKey the one tried when the
+	// first does not answer (a desktop's GPU first, an always-on host second).
+	AIReadAloudProviderSettingKey         = "ai.read_aloud_provider_id"
+	AIReadAloudFallbackProviderSettingKey = "ai.read_aloud_fallback_provider_id"
+	// ReadAloudVoicesSettingKey lists the voices offered to readers, comma
+	// separated (empty: every voice the provider lists);
+	// ReadAloudDefaultVoiceSettingKey is the one used when a reader chose none.
+	ReadAloudVoicesSettingKey       = "ai.read_aloud_voices"
+	ReadAloudDefaultVoiceSettingKey = "ai.read_aloud_default_voice"
 	// EmbeddingProviderSettingKey is read once at startup, like every
 	// recommendations.* setting: the engine and its embedding lock are built
 	// then.
@@ -42,6 +52,7 @@ const (
 	groqBaseURL       = "https://api.groq.com/openai"
 	ollamaBaseURL     = "http://ollama:11434"
 	speachesBaseURL   = "http://speaches:8000"
+	kokoroBaseURL     = "http://kokoro:8880"
 )
 
 // aiAuthModeChatGPT is the ai.auth_mode that serves text from a ChatGPT plan.
@@ -68,10 +79,13 @@ const (
 	AICapabilityChat       AICapability = "chat"
 	AICapabilityEmbeddings AICapability = "embeddings"
 	AICapabilitySpeech     AICapability = "speech"
+	// AICapabilityVoice is text to speech, OpenAI-compatible
+	// (/v1/audio/speech); "speech" is speech to text.
+	AICapabilityVoice AICapability = "voice"
 )
 
 // AICapabilities lists every capability in display order.
-var AICapabilities = []AICapability{AICapabilityChat, AICapabilityEmbeddings, AICapabilitySpeech}
+var AICapabilities = []AICapability{AICapabilityChat, AICapabilityEmbeddings, AICapabilitySpeech, AICapabilityVoice}
 
 // AIProviderType names a kind of provider. Known types fix their capabilities
 // and know where each capability is served; a custom provider is any
@@ -85,6 +99,7 @@ const (
 	AIProviderGroq       AIProviderType = "groq"
 	AIProviderOllama     AIProviderType = "ollama"
 	AIProviderWhisper    AIProviderType = "whisper"
+	AIProviderKokoro     AIProviderType = "kokoro"
 	AIProviderCustom     AIProviderType = "custom"
 )
 
@@ -128,6 +143,12 @@ var AIProviderTypes = []AIProviderTypeSpec{
 	{
 		Type: AIProviderWhisper, Label: "Self-hosted Whisper", DefaultBaseURL: speachesBaseURL,
 		Capabilities: []AICapability{AICapabilitySpeech},
+	},
+	{
+		// Kokoro-FastAPI: OpenAI-compatible speech, its voices built in, and
+		// word times from /dev/captioned_speech.
+		Type: AIProviderKokoro, Label: "Kokoro", DefaultBaseURL: kokoroBaseURL,
+		Capabilities: []AICapability{AICapabilityVoice},
 	},
 	{Type: AIProviderCustom, Label: "OpenAI-compatible"},
 }
@@ -361,6 +382,10 @@ const (
 	AIJobText       AIJob = "text"
 	AIJobSpeech     AIJob = "speech"
 	AIJobEmbeddings AIJob = "embeddings"
+	// AIJobReadAloud and AIJobReadAloudFallback are Silo Books' voice, in
+	// the order tried.
+	AIJobReadAloud         AIJob = "read_aloud"
+	AIJobReadAloudFallback AIJob = "read_aloud_fallback"
 )
 
 // aiProviderBindings maps each job to its binding setting and the capability
@@ -374,6 +399,8 @@ var aiProviderBindings = []struct {
 	{AIJobText, AITextProviderSettingKey, AICapabilityChat, "text model"},
 	{AIJobSpeech, AISpeechProviderSettingKey, AICapabilitySpeech, "speech-to-text"},
 	{AIJobEmbeddings, EmbeddingProviderSettingKey, AICapabilityEmbeddings, "recommendation embeddings"},
+	{AIJobReadAloud, AIReadAloudProviderSettingKey, AICapabilityVoice, "read-aloud voice"},
+	{AIJobReadAloudFallback, AIReadAloudFallbackProviderSettingKey, AICapabilityVoice, "read-aloud fallback voice"},
 }
 
 // Label names the job in messages.
@@ -724,4 +751,44 @@ func detectAIProviderType(baseURL, apiKey string, capability AICapability) (AIPr
 		return AIProviderOllama, baseURL
 	}
 	return AIProviderCustom, baseURL
+}
+
+// maxReadAloudVoices bounds the voices offered to readers.
+const maxReadAloudVoices = 64
+
+var readAloudVoicePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.:()+-]{0,79}$`)
+
+// ReadAloudVoiceList reads ai.read_aloud_voices: names, trimmed, without
+// repeats, in the order given.
+func ReadAloudVoiceList(raw string) []string {
+	var voices []string
+	for _, part := range strings.Split(raw, ",") {
+		if part = strings.TrimSpace(part); part != "" && !slices.Contains(voices, part) {
+			voices = append(voices, part)
+		}
+	}
+	return voices
+}
+
+// normalizeReadAloudVoices checks ai.read_aloud_voices and stores it tidy.
+func normalizeReadAloudVoices(raw string) (string, error) {
+	voices := ReadAloudVoiceList(raw)
+	if len(voices) > maxReadAloudVoices {
+		return "", fmt.Errorf("%s offers at most %d voices", ReadAloudVoicesSettingKey, maxReadAloudVoices)
+	}
+	for _, voice := range voices {
+		if !readAloudVoicePattern.MatchString(voice) {
+			return "", fmt.Errorf("%s: %q is not a voice name", ReadAloudVoicesSettingKey, voice)
+		}
+	}
+	return strings.Join(voices, ","), nil
+}
+
+// normalizeReadAloudDefaultVoice checks ai.read_aloud_default_voice.
+func normalizeReadAloudDefaultVoice(raw string) (string, error) {
+	voice := strings.TrimSpace(raw)
+	if voice != "" && !readAloudVoicePattern.MatchString(voice) {
+		return "", fmt.Errorf("%s: %q is not a voice name", ReadAloudDefaultVoiceSettingKey, voice)
+	}
+	return voice, nil
 }
