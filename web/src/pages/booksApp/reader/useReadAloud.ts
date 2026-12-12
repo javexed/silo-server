@@ -232,9 +232,7 @@ class ReadAloudEngine {
     if (!view?.initTTS) return;
     this.#view = view;
     const run = ++this.#run;
-    // Sound as a player does, in Silent mode too; then speak at once, inside
-    // the tap: iOS only lets a page speak after a tap.
-    setAudioSession("playback");
+    // Speak at once, inside the tap: iOS only lets a page speak after a tap.
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(new SpeechSynthesisUtterance(""));
     this.opts.onState("playing");
@@ -305,25 +303,8 @@ class ReadAloudEngine {
     this.#run++;
     this.#clearWordsTimer();
     if (speechAvailable()) window.speechSynthesis.cancel();
-    setAudioSession("auto");
     this.#paint(null);
     this.opts.onState("off");
-  }
-}
-
-/**
- * Safari's Audio Session API: "playback" is how music and video sound, past
- * the silent switch; the page's default leaves speech silent in Silent mode.
- */
-type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
-
-function setAudioSession(type: "playback" | "auto") {
-  const session = (navigator as AudioSessionNavigator).audioSession;
-  if (!session) return;
-  try {
-    session.type = type;
-  } catch {
-    // not settable here
   }
 }
 

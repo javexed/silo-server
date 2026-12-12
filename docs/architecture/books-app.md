@@ -106,13 +106,12 @@ few seconds for the saved percentage.
   voice") the best one reads when it is Premium or Enhanced, else the
   device's default (`bestVoice`). Pausing stops the speech and playing
   again says the sentence over, which works alike in browsers that cannot
-  pause speech. Speed and voice are kept in `silo-books-app-read-aloud`. While it reads, the page's
-  audio session (Safari's `navigator.audioSession`) is "playback", as a
-  music player's, so the silent switch does not silence it where the
-  browser applies that to speech; on stop it is "auto" again. A page cannot
-  tell where the silent switch is, so on an iPhone or iPad the first read
-  shows "No sound? Turn off Silent mode." above the player for 6 s
-  (`silo-books-app-silent-hint`).
+  pause speech. Speed and voice are kept in `silo-books-app-read-aloud`.
+  iOS's silent switch silences the voices, and neither the page's audio
+  session (`navigator.audioSession` "playback", tried) nor anything else a
+  page can do changes that or tells where the switch is, so on an iPhone or
+  iPad the first read shows "No sound? Turn off Silent mode." above the
+  player for 6 s (`silo-books-app-silent-hint`).
   Limits: speech stops when a phone locks or leaves the app, and there are
   no lock-screen controls (speech is not media); a voice made on the server
   would lift both.
