@@ -4,6 +4,9 @@ import {
   firstOnPage,
   nextSpeed,
   ssmlToSpoken,
+  bestVoice,
+  voiceName,
+  voiceQuality,
   voicesFor,
   wordIndexAt,
   wordRanges,
@@ -55,6 +58,32 @@ describe("read aloud", () => {
     expect(voicesFor(voices, "en-GB").map((v) => v.name)).toEqual(["Daniel", "Karen", "Samantha"]);
     expect(voicesFor(voices, "de").map((v) => v.name)).toHaveLength(4);
     expect(voicesFor(voices, "")).toHaveLength(4);
+  });
+
+  it("puts the most natural voices first and leaves out the ones made for effect", () => {
+    const voices = [
+      { name: "Albert", lang: "en-US", voiceURI: "com.apple.speech.synthesis.voice.Albert" },
+      { name: "Fred", lang: "en-US", voiceURI: "com.apple.speech.synthesis.voice.Fred" },
+      { name: "Eddy", lang: "en-US", voiceURI: "com.apple.eloquence.en-US.Eddy" },
+      { name: "Samantha", lang: "en-US", voiceURI: "com.apple.voice.compact.en-US.Samantha" },
+      { name: "Daniel", lang: "en-GB", voiceURI: "com.apple.voice.compact.en-GB.Daniel" },
+      { name: "Evan (Enhanced)", lang: "en-US", voiceURI: "com.apple.voice.enhanced.en-US.Evan" },
+      { name: "Ava", lang: "en-US", voiceURI: "com.apple.voice.premium.en-US.Ava" },
+    ];
+    expect(voicesFor(voices, "en-GB").map(voiceName)).toEqual([
+      "Ava",
+      "Evan",
+      "Daniel",
+      "Samantha",
+      "Eddy",
+      "Fred",
+    ]);
+    expect(voiceQuality(voices[6]!)).toBe("premium");
+    expect(voiceQuality(voices[5]!)).toBe("enhanced");
+    expect(voiceQuality(voices[2]!)).toBe("basic");
+    expect(bestVoice(voices, "en-US")?.name).toBe("Ava");
+    // With only compact voices, the device's own default is kept.
+    expect(bestVoice(voices.slice(0, 5), "en-US")).toBeUndefined();
   });
 
   it("starts at the first sentence that begins on the page shown", () => {

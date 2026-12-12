@@ -109220,6 +109220,12 @@
       "value": "⟦Ļîñé šþåçîñĝ~~~~~⟧"
     }
   ],
+  "web.books.app.reader.listen.enhanced": [
+    {
+      "type": 0,
+      "value": "⟦Éñĥåñçéđ~~~~⟧"
+    }
+  ],
   "web.books.app.reader.listen.next": [
     {
       "type": 0,
@@ -109236,6 +109242,12 @@
     {
       "type": 0,
       "value": "⟦Þļåý~~⟧"
+    }
+  ],
+  "web.books.app.reader.listen.premium": [
+    {
+      "type": 0,
+      "value": "⟦Þŕéɱîûɱ~~~⟧"
     }
   ],
   "web.books.app.reader.listen.previous": [
@@ -109288,6 +109300,12 @@
     {
       "type": 0,
       "value": "⟦Ṽöîçé~~⟧"
+    }
+  ],
+  "web.books.app.reader.listen.voiceBest": [
+    {
+      "type": 0,
+      "value": "⟦Ɓéšţ ṽöîçé~~~~⟧"
     }
   ],
   "web.books.app.reader.listen.voiceDefault": [

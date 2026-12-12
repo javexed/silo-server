@@ -58,7 +58,7 @@ import { megabytes } from "@/lib/books/bookFile";
 import { useStreamedBook } from "./useStreamedBook";
 import { useLocalBook } from "../offline/downloads";
 import LocalBookReader from "./LocalBookReader";
-import { nextSpeed } from "./readAloud";
+import { nextSpeed, voiceName, voiceQuality } from "./readAloud";
 import { minutesLeft, movedTooFar, tapAction, tapZone } from "./readerTaps";
 import { READ_ALOUD_STYLE, useReadAloud, type ReadAloudView } from "./useReadAloud";
 
@@ -612,8 +612,21 @@ function VoiceList({
 }) {
   const t = useT();
   const options: { id: string | null; name: string; detail?: string }[] = [
-    { id: null, name: t("web.books.app.reader.listen.voiceDefault") },
-    ...voices.map((voice) => ({ id: voice.voiceURI, name: voice.name, detail: voice.lang })),
+    { id: null, name: t("web.books.app.reader.listen.voiceBest") },
+    ...voices.map((voice) => {
+      const quality = voiceQuality(voice);
+      const label =
+        quality === "premium"
+          ? t("web.books.app.reader.listen.premium")
+          : quality === "enhanced"
+            ? t("web.books.app.reader.listen.enhanced")
+            : null;
+      return {
+        id: voice.voiceURI,
+        name: voiceName(voice),
+        detail: label ? `${label} · ${voice.lang}` : voice.lang,
+      };
+    }),
   ];
   return (
     <ul className="grid list-none pb-4">

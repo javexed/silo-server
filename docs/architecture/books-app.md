@@ -99,7 +99,12 @@ few seconds for the saved percentage.
   start gets the sentence highlighted instead. The page turns to keep the
   word in view, mid-sentence too, on into the next chapter. The voices are
   the device's, so it reads offline. A small player has back and on a sentence, play/pause, speed and
-  voice (the book's language first). Pausing stops the speech and playing
+  voice (the book's language; the most natural first, from the voice's URI
+  or name: Apple's Premium, then Enhanced and other neural voices, then the
+  compact ones, the old synthesized ones last; voices made for effect, such
+  as Bubbles, are left out: `voicesFor`). With no voice chosen ("Best
+  voice") the best one reads when it is Premium or Enhanced, else the
+  device's default (`bestVoice`). Pausing stops the speech and playing
   again says the sentence over, which works alike in browsers that cannot
   pause speech. Speed and voice are kept in `silo-books-app-read-aloud`.
   Limits: speech stops when a phone locks or leaves the app, and there are

@@ -5,6 +5,7 @@ import {
   firstOnPage,
   READ_ALOUD_SPEEDS,
   ssmlToSpoken,
+  bestVoice,
   voicesFor,
   wordIndexAt,
   wordRanges,
@@ -167,9 +168,10 @@ class ReadAloudEngine {
     const prefs = this.opts.prefs();
     utterance.rate = prefs.rate;
     if (this.#block.lang) utterance.lang = this.#block.lang;
+    // Unchosen, the most natural voice installed for the language, if there is one.
     const voice = prefs.voice
       ? this.opts.voices().find((v) => v.voiceURI === prefs.voice)
-      : undefined;
+      : bestVoice(this.opts.voices(), this.#block.lang || navigator.language);
     if (voice) {
       utterance.voice = voice;
       utterance.lang = voice.lang;

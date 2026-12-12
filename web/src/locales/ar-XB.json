@@ -105660,6 +105660,12 @@
       "value": "\u200F\u202ELine spacing\u202C"
     }
   ],
+  "web.books.app.reader.listen.enhanced": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EEnhanced\u202C"
+    }
+  ],
   "web.books.app.reader.listen.next": [
     {
       "type": 0,
@@ -105676,6 +105682,12 @@
     {
       "type": 0,
       "value": "\u200F\u202EPlay\u202C"
+    }
+  ],
+  "web.books.app.reader.listen.premium": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPremium\u202C"
     }
   ],
   "web.books.app.reader.listen.previous": [
@@ -105728,6 +105740,12 @@
     {
       "type": 0,
       "value": "\u200F\u202EVoice\u202C"
+    }
+  ],
+  "web.books.app.reader.listen.voiceBest": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EBest voice\u202C"
     }
   ],
   "web.books.app.reader.listen.voiceDefault": [

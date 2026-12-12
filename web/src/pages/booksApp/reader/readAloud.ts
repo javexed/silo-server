@@ -74,19 +74,82 @@ export function nextSpeed(rate: number): number {
 
 type VoiceLike = { lang: string; name: string; voiceURI: string; default?: boolean };
 
-/** The voices for the book's language, best first; all voices when none match. */
+/**
+ * How natural a voice sounds, as its name or URI says: Apple's downloadable
+ * Premium and Enhanced voices (and other browsers' neural ones) first, the
+ * small compact voices next, the old synthesized ones last.
+ */
+export type VoiceQuality = "premium" | "enhanced" | "standard" | "basic";
+
+const QUALITY_RANK: Record<VoiceQuality, number> = {
+  premium: 3,
+  enhanced: 2,
+  standard: 1,
+  basic: 0,
+};
+
+/** Apple's voices made for effect (singing, whispering, robots), not for reading. */
+const NOVELTY_VOICES = new Set([
+  "albert",
+  "bad news",
+  "bahh",
+  "bells",
+  "boing",
+  "bubbles",
+  "cellos",
+  "good news",
+  "jester",
+  "organ",
+  "superstar",
+  "trinoids",
+  "whisper",
+  "wobble",
+  "zarvox",
+]);
+
+export function voiceQuality(voice: VoiceLike): VoiceQuality {
+  const id = `${voice.voiceURI} ${voice.name}`.toLowerCase();
+  if (id.includes("premium")) return "premium";
+  if (/enhanced|neural|\(natural\)/.test(id)) return "enhanced";
+  if (/eloquence|speech\.synthesis\.voice/.test(id)) return "basic";
+  return "standard";
+}
+
+/** A voice's name without the quality some browsers add to it ("Ava (Premium)"). */
+export function voiceName(voice: VoiceLike): string {
+  return voice.name.replace(/\s*\((premium|enhanced)\)\s*$/i, "");
+}
+
+/**
+ * The voices for the book's language, best first: the most natural, then the
+ * exact dialect, then the device's default; all voices when none match.
+ * Voices made for effect are left out.
+ */
 export function voicesFor<V extends VoiceLike>(voices: readonly V[], lang: string): V[] {
+  const readable = voices.filter((voice) => !NOVELTY_VOICES.has(voiceName(voice).toLowerCase()));
   const base = lang.toLowerCase().split(/[-_]/)[0] ?? "";
   const matching = base
-    ? voices.filter((voice) => voice.lang.toLowerCase().split(/[-_]/)[0] === base)
+    ? readable.filter((voice) => voice.lang.toLowerCase().split(/[-_]/)[0] === base)
     : [];
-  const list = matching.length > 0 ? matching : [...voices];
+  const list = matching.length > 0 ? matching : [...readable];
   const exact = lang.toLowerCase().replace("_", "-");
+  const dialect = (voice: V) => voice.lang.toLowerCase().replace("_", "-") === exact;
   return list.sort(
     (a, b) =>
-      Number(b.lang.toLowerCase() === exact) - Number(a.lang.toLowerCase() === exact) ||
+      QUALITY_RANK[voiceQuality(b)] - QUALITY_RANK[voiceQuality(a)] ||
+      Number(dialect(b)) - Number(dialect(a)) ||
+      Number(!!b.default) - Number(!!a.default) ||
       a.name.localeCompare(b.name),
   );
+}
+
+/**
+ * The voice used when none is chosen: the best for the language when it is a
+ * Premium or Enhanced one; otherwise the device's own default (undefined).
+ */
+export function bestVoice<V extends VoiceLike>(voices: readonly V[], lang: string): V | undefined {
+  const best = voicesFor(voices, lang)[0];
+  return best && QUALITY_RANK[voiceQuality(best)] >= QUALITY_RANK.enhanced ? best : undefined;
 }
 
 /**

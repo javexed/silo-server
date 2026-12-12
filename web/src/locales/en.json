@@ -100620,6 +100620,12 @@
       "value": "Line spacing"
     }
   ],
+  "web.books.app.reader.listen.enhanced": [
+    {
+      "type": 0,
+      "value": "Enhanced"
+    }
+  ],
   "web.books.app.reader.listen.next": [
     {
       "type": 0,
@@ -100636,6 +100642,12 @@
     {
       "type": 0,
       "value": "Play"
+    }
+  ],
+  "web.books.app.reader.listen.premium": [
+    {
+      "type": 0,
+      "value": "Premium"
     }
   ],
   "web.books.app.reader.listen.previous": [
@@ -100684,6 +100696,12 @@
     {
       "type": 0,
       "value": "Voice"
+    }
+  ],
+  "web.books.app.reader.listen.voiceBest": [
+    {
+      "type": 0,
+      "value": "Best voice"
     }
   ],
   "web.books.app.reader.listen.voiceDefault": [
