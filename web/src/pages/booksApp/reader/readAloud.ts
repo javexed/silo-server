@@ -64,6 +64,13 @@ export function firstOnPage(parts: readonly Spoken[], pageText: string): number 
   });
 }
 
+/** The part that is this sentence, else the first one on the page it is part of. */
+export function partAt(parts: readonly Spoken[], sentence: string): number {
+  const said = words(sentence);
+  const exact = said ? parts.findIndex((part) => words(part.text) === said) : -1;
+  return exact >= 0 ? exact : firstOnPage(parts, sentence);
+}
+
 export const READ_ALOUD_SPEEDS = [0.75, 1, 1.25, 1.5, 2] as const;
 
 /** The next speed of the speed button, round to the slowest after the fastest. */

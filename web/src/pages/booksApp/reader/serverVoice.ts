@@ -107,8 +107,8 @@ export class ServerVoiceEngine {
       rate: () => number;
       onState: (state: State) => void;
       onLang: (lang: string) => void;
-      /** The voice did not answer: the device's voices take over. */
-      onFail: () => void;
+      /** The voice did not answer: the device's voices take over at the sentence it failed in. */
+      onFail: (at: Range | null) => void;
     },
   ) {}
 
@@ -188,7 +188,7 @@ export class ServerVoiceEngine {
     } catch {
       if (run !== this.#run) return;
       this.stop();
-      return this.opts.onFail();
+      return this.opts.onFail(line.range);
     }
     if (run !== this.#run) return;
     const audio = this.#element();
@@ -203,7 +203,7 @@ export class ServerVoiceEngine {
     } catch {
       if (run !== this.#run) return;
       this.stop();
-      return this.opts.onFail();
+      return this.opts.onFail(line.range);
     }
     if (run !== this.#run) return;
     this.#followWords(run, line, clip);

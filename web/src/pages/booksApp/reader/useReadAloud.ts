@@ -8,6 +8,7 @@ import { paintRange, showWord } from "./pageHighlight";
 import { ServerVoiceEngine } from "./serverVoice";
 import {
   firstOnPage,
+  partAt,
   READ_ALOUD_SPEEDS,
   ssmlToSpoken,
   bestVoice,
@@ -202,8 +203,8 @@ class ReadAloudEngine {
     this.#speak(0);
   }
 
-  /** Starts reading at the top of the page shown. */
-  async start() {
+  /** Starts reading at the top of the page shown, or at sentence `at`. */
+  async start(at?: Range | null) {
     const view = this.getView();
     if (!view?.initTTS) return;
     this.#view = view;
@@ -218,7 +219,7 @@ class ReadAloudEngine {
       return this.stop();
     }
     if (run !== this.#run || !view.tts) return;
-    const range = view.lastLocation?.range;
+    const range = at ?? view.lastLocation?.range;
     let ssml: string | undefined;
     try {
       ssml = range ? view.tts.from(range) : view.tts.start();
@@ -226,7 +227,8 @@ class ReadAloudEngine {
       ssml = view.tts.start();
     }
     this.#useBlock(ssml);
-    let index = firstOnPage(this.#block.parts, range?.toString() ?? "");
+    const text = range?.toString() ?? "";
+    let index = at ? partAt(this.#block.parts, text) : firstOnPage(this.#block.parts, text);
     if (index < 0) {
       const after = view.tts.next();
       if (after !== undefined) this.#useBlock(after);
@@ -402,9 +404,9 @@ export function useReadAloud(getView: () => ReadAloudView | null, book: ReadAlou
       rate: () => prefsRef.current.rate,
       onState: setState,
       onLang: setLang,
-      onFail: () => {
+      onFail: (at) => {
         setServerFailed(true);
-        if (deviceSupported) void device().start();
+        if (deviceSupported) void device().start(at);
       },
     });
     return serverEngineRef.current;

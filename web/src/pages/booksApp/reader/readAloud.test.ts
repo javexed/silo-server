@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   firstOnPage,
+  partAt,
   nextSpeed,
   ssmlToSpoken,
   bestVoice,
@@ -98,6 +99,17 @@ describe("read aloud", () => {
     ).toBe(2);
     expect(firstOnPage(parts, "a stupider person. Next page.")).toBe(-1);
     expect(firstOnPage(parts, "")).toBe(0);
+  });
+
+  it("takes over at the very sentence, even one a shorter one fits inside", () => {
+    const parts = [
+      { mark: "0", text: "Yes." },
+      { mark: "1", text: "Oh yes." },
+      { mark: "2", text: "Oh yes. Yes." },
+    ];
+    expect(partAt(parts, "Oh yes. Yes.")).toBe(2);
+    expect(partAt(parts, "Oh yes.")).toBe(1);
+    expect(partAt(parts, "Nothing like it.")).toBe(-1);
   });
 
   it("finds the word the voice is at", () => {
