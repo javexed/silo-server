@@ -111,3 +111,21 @@ func TestVoices(t *testing.T) {
 		t.Fatalf("chosen = %+v", v)
 	}
 }
+
+func TestFallbackSaysItInItsOwnVoiceAndTheDownProviderRests(t *testing.T) {
+	var calls atomic.Int32
+	down := kokoro(t, &calls, true)
+	up := kokoro(t, &calls, false)
+	s := service(t, config.ReadAloudConfig{Providers: []config.ReadAloudProvider{{ID: "gpu", BaseURL: down.URL}, {ID: "cpu", BaseURL: up.URL}}})
+	said, err := s.Say(context.Background(), "chatterbox", "Hi")
+	if err != nil || said.Voice != "af_heart" || string(said.Audio) != "af_heart:Hi" {
+		t.Fatalf("said = %+v, %v", said, err)
+	}
+	if !s.resting(down.URL) || s.resting(up.URL) {
+		t.Fatal("the provider that failed should rest, the other not")
+	}
+	// Kept under the voice said, so the first provider is asked again later.
+	if _, ok := s.cached(cacheKey("chatterbox", "Hi")); ok {
+		t.Fatal("the fallback's audio was kept under the voice asked for")
+	}
+}

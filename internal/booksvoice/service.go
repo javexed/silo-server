@@ -80,6 +80,8 @@ type Service struct {
 	inflight  map[string]*call
 	listed    map[string]listedVoices
 	lastPrune time.Time
+	// restingUntil passes over a provider that could not be reached.
+	restingUntil map[string]time.Time
 }
 
 type call struct {
@@ -224,24 +226,72 @@ func (s *Service) Say(ctx context.Context, voice, text string) (Said, error) {
 func (s *Service) make(ctx context.Context, providers []config.ReadAloudProvider, voice, text, key string) (Said, error) {
 	var lastErr error
 	for _, provider := range providers {
-		sayCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-		result, err := llm.Synthesize(sayCtx, provider.BaseURL, provider.APIKey, llm.VoiceRequest{Voice: voice, Text: text, Format: format})
-		cancel()
-		if err != nil {
+		if s.resting(provider.BaseURL) {
+			continue
+		}
+		// A provider without the voice (a fallback with other voices) says
+		// it in its own default, kept under that voice, not the one asked.
+		use, useKey := voice, key
+		if listed, err := s.providerVoices(ctx, provider); err == nil && len(listed) > 0 && !slices.Contains(listed, voice) {
+			use = fallbackVoice
+			if !slices.Contains(listed, use) {
+				use = listed[0]
+			}
+			useKey = cacheKey(use, text)
+			if said, ok := s.cached(useKey); ok {
+				return said, nil
+			}
+		} else if err != nil && !errors.Is(err, llm.ErrVoiceListingUnsupported) && isUnreachable(err) {
+			s.rest(provider.BaseURL)
 			lastErr = err
 			continue
 		}
-		said := Said{Voice: voice, ContentType: result.ContentType, Audio: result.Audio, Words: make([]Word, len(result.Words))}
+		sayCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+		result, err := llm.Synthesize(sayCtx, provider.BaseURL, provider.APIKey, llm.VoiceRequest{Voice: use, Text: text, Format: format})
+		cancel()
+		if err != nil {
+			if isUnreachable(err) {
+				s.rest(provider.BaseURL)
+			}
+			lastErr = err
+			continue
+		}
+		said := Said{Voice: use, ContentType: result.ContentType, Audio: result.Audio, Words: make([]Word, len(result.Words))}
 		for i, word := range result.Words {
 			said.Words[i] = Word{Text: word.Text, Start: word.Start, End: word.End}
 		}
 		if n := len(said.Words); n > 0 {
 			said.Duration = said.Words[n-1].End
 		}
-		s.keep(key, said)
+		s.keep(useKey, said)
 		return said, nil
 	}
 	return Said{}, fmt.Errorf("%w: %v", ErrProvider, lastErr)
+}
+
+// restFor is how long a provider that could not be reached is passed over.
+const restFor = time.Minute
+
+// isUnreachable is a provider not answering at all (off, asleep, no route),
+// rather than answering with an error.
+func isUnreachable(err error) bool {
+	var status *llm.HTTPError
+	return !errors.As(err, &status) || status.StatusCode >= 500
+}
+
+func (s *Service) rest(baseURL string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.restingUntil == nil {
+		s.restingUntil = map[string]time.Time{}
+	}
+	s.restingUntil[baseURL] = time.Now().Add(restFor)
+}
+
+func (s *Service) resting(baseURL string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return time.Now().Before(s.restingUntil[baseURL])
 }
 
 func cacheKey(voice, text string) string {
