@@ -77,7 +77,7 @@ function backTarget(param: string | null, fallback: string): string {
 
 /** The parts of foliate's `<foliate-view>` the reader listens to (vendor/foliate-js/view.js). */
 type FoliateView = HTMLElement & {
-  book?: { dir?: string };
+  book?: { dir?: string; metadata?: { language?: string | string[] } };
   renderer?: HTMLElement;
 };
 type RelocateDetail = {
@@ -165,6 +165,7 @@ export default function BooksReader({ offline = false }: { offline?: boolean }) 
   });
   const [scrub, setScrub] = useState<number | null>(null);
   const rtlRef = useRef(false);
+  const [bookLang, setBookLang] = useState("");
   const getView = useCallback(
     () => surfaceRef.current?.querySelector<ReadAloudView>("foliate-view") ?? null,
     [],
@@ -178,9 +179,10 @@ export default function BooksReader({ offline = false }: { offline?: boolean }) 
             title: book.title,
             authors: book.authors,
             cover: book.cover,
+            lang: bookLang,
           }
         : null,
-    [book],
+    [book, bookLang],
   );
   const readAloud = useReadAloud(getView, readAloudBook);
   const listening = readAloud.state !== "off";
@@ -230,6 +232,8 @@ export default function BooksReader({ offline = false }: { offline?: boolean }) 
     const view = surfaceRef.current?.querySelector<FoliateView>("foliate-view");
     if (!view) return;
     rtlRef.current = view.book?.dir === "rtl";
+    const language = view.book?.metadata?.language;
+    setBookLang((Array.isArray(language) ? language[0] : language) ?? "");
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       // Pages slide as they turn, following the finger on a swipe.
       view.renderer?.setAttribute("animated", "");

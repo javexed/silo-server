@@ -47,6 +47,15 @@ describe("serverVoicesFor", () => {
     ]);
   });
 
+  it("names Chatterbox and offers it for English books only", () => {
+    expect(serverVoicesFor(["chatterbox"], "en-US")).toEqual([
+      { id: "silo:chatterbox", name: "Chatterbox", lang: "en" },
+    ]);
+    expect(serverVoicesFor(["chatterbox", "ff_siwis"], "fr")).toEqual([
+      { id: "silo:ff_siwis", name: "Siwis", lang: "fr" },
+    ]);
+  });
+
   it("offers every voice when the book's language is unknown", () => {
     expect(serverVoicesFor(["af_heart", "ff_siwis"], "")).toHaveLength(2);
   });

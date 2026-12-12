@@ -302,6 +302,8 @@ export type ReadAloudBook = {
   title: string;
   authors: string[];
   cover: Blob | null;
+  /** The book's language from its metadata, "" when it names none. */
+  lang: string;
 };
 
 function useServerVoices() {
@@ -356,15 +358,21 @@ export function useReadAloud(getView: () => ReadAloudView | null, book: ReadAlou
     serverRef.current = server;
   }, [prefs, allVoices, book, server]);
 
-  /** The Silo voice to use, or null for the device's. */
+  /** The Silo voice to use, or null for the device's: only one that speaks the book's language. */
   const serverVoiceFor = useCallback(
     (voice: string | null): string | null => {
       const offered = serverRef.current;
-      if (!offered || serverFailed || !bookRef.current) return null;
-      if (voice === null) return offered.default_voice || offered.voices[0] || null;
+      const current = bookRef.current;
+      if (!offered || serverFailed || !current) return null;
+      const fitting = serverVoicesFor(offered.voices, current.lang).map((option) =>
+        option.id.slice(SERVER_VOICE_PREFIX.length),
+      );
+      const preferred = offered.default_voice ?? "";
+      const fallback = fitting.includes(preferred) ? preferred : (fitting[0] ?? null);
+      if (voice === null) return fallback;
       if (!voice.startsWith(SERVER_VOICE_PREFIX)) return null;
       const name = voice.slice(SERVER_VOICE_PREFIX.length);
-      return offered.voices.includes(name) ? name : offered.default_voice || null;
+      return fitting.includes(name) ? name : fallback;
     },
     [serverFailed],
   );
@@ -449,8 +457,8 @@ export function useReadAloud(getView: () => ReadAloudView | null, book: ReadAlou
   );
 
   const serverVoices = useMemo(
-    () => (server && !serverFailed ? serverVoicesFor(server.voices, lang) : []),
-    [server, serverFailed, lang],
+    () => (server && !serverFailed ? serverVoicesFor(server.voices, book?.lang || lang) : []),
+    [server, serverFailed, book?.lang, lang],
   );
 
   return {
@@ -485,6 +493,11 @@ const KOKORO_LANGS: Record<string, string> = {
   z: "zh",
 };
 
+/** Voices of other engines Silo may offer, by the name their server lists. */
+const KNOWN_VOICES: Record<string, { name: string; lang: string }> = {
+  chatterbox: { name: "Chatterbox", lang: "en" },
+};
+
 export type ServerVoiceOption = { id: string; name: string; lang: string };
 
 /** Silo's voices for the book's language (all when either is unknown), named readably. */
@@ -492,6 +505,8 @@ export function serverVoicesFor(voices: readonly string[], lang: string): Server
   const primary = lang.split("-")[0]?.toLowerCase() ?? "";
   return voices
     .map((voice) => {
+      const known = KNOWN_VOICES[voice];
+      if (known) return { id: SERVER_VOICE_PREFIX + voice, ...known };
       const kokoro = /^([a-z])[fm]_([a-z0-9_]+)$/.exec(voice);
       const voiceLang = kokoro ? (KOKORO_LANGS[kokoro[1]!] ?? "") : "";
       const name = kokoro
