@@ -17,6 +17,7 @@ import { formatLocale } from "@/lib/appLocale";
 import { booksAppHref, booksBookHref, booksReadHref } from "@/lib/books/app";
 import { useSectionTitle } from "@/lib/sectionTitle";
 import { BOOK_SHELF_CARD_CLASS, BookCard, BookShelf, type BookCardBook } from "./BookParts";
+import { useBookLinkState } from "./bookSheet";
 import { BooksAccountButton } from "./BooksAccount";
 import BooksPage from "./BooksPage";
 import { useBooksAppLibraryId } from "./booksLibraryChoice";
@@ -85,6 +86,7 @@ function ReadingNow({
 }) {
   const t = useT();
   const headingId = useId();
+  const sheetState = useBookLinkState();
   const book = bookOf(item);
   const read = book.progress ?? 0;
   const percent = new Intl.NumberFormat(formatLocale(), { style: "percent" }).format(read);
@@ -93,6 +95,7 @@ function ReadingNow({
       <div className="books-hero">
         <Link
           to={booksBookHref(item.content_id, libraryId)}
+          state={sheetState}
           className="books-cover w-28 shrink-0 sm:w-32"
           tabIndex={-1}
           aria-hidden="true"
@@ -111,7 +114,9 @@ function ReadingNow({
             {title}
           </p>
           <h2 id={headingId} dir="auto" className="line-clamp-3 text-lg leading-snug font-bold">
-            <Link to={booksBookHref(item.content_id, libraryId)}>{item.title}</Link>
+            <Link to={booksBookHref(item.content_id, libraryId)} state={sheetState}>
+              {item.title}
+            </Link>
           </h2>
           <div
             className="bg-foreground/15 h-1 overflow-hidden rounded-full"

@@ -8,6 +8,8 @@ import { useT } from "@/i18n";
 import { BOOKS_APP_HOME, BOOKS_APP_PATH, linkBooksAppManifest } from "@/lib/books/app";
 import { refreshBooksAppOffline } from "@/lib/books/offlineApp";
 import BooksAppHome from "./BooksAppHome";
+import BookSheet from "./BookSheet";
+import { bookSheetOver } from "./bookSheet";
 import { useBooksAppLibraries } from "./booksLibraryChoice";
 import BooksAppShell from "./BooksAppShell";
 import { useOfflineProgressSync } from "./offline/progressSync";
@@ -74,20 +76,39 @@ export default function BooksApp() {
 function BooksAppPages() {
   const { libraries, library } = useBooksAppLibraries();
   const none = libraries !== undefined && library === null;
+  const location = useLocation();
+  // A book opened from a shelf: the shelf stays up, the book's page rises over it.
+  const over = bookSheetOver(location);
   return (
     <BooksAppShell>
       {none ? (
         <NoEbookLibrary />
       ) : (
-        <Routes>
-          <Route index element={<BooksAppHome />} />
-          <Route path="search" element={<BooksAppSearch />} />
-          <Route path="library" element={<BooksAppLibrary />} />
-          <Route path="downloads" element={<BooksDownloads />} />
-          <Route path="books/:id" element={<BooksAppBook />} />
-          <Route path="authors/:id" element={<BooksAppAuthor />} />
-          <Route path="*" element={<Navigate to={BOOKS_APP_HOME} replace />} />
-        </Routes>
+        <>
+          <Routes location={over ?? location}>
+            <Route index element={<BooksAppHome />} />
+            <Route path="search" element={<BooksAppSearch />} />
+            <Route path="library" element={<BooksAppLibrary />} />
+            <Route path="downloads" element={<BooksDownloads />} />
+            <Route path="books/:id" element={<BooksAppBook />} />
+            <Route path="authors/:id" element={<BooksAppAuthor />} />
+            <Route path="*" element={<Navigate to={BOOKS_APP_HOME} replace />} />
+          </Routes>
+          {over && (
+            <Routes>
+              <Route
+                path="books/:id"
+                element={
+                  <BookSheet>
+                    <Suspense fallback={null}>
+                      <BooksAppBook />
+                    </Suspense>
+                  </BookSheet>
+                }
+              />
+            </Routes>
+          )}
+        </>
       )}
     </BooksAppShell>
   );

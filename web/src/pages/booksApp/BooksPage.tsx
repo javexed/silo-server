@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, X } from "lucide-react";
 import { useNavigate } from "react-router";
 
 import { useT } from "@/i18n";
 import { BOOKS_APP_HOME } from "@/lib/books/app";
 import { hasEarlierEntry } from "@/lib/navigationHistory";
 import { cn } from "@/lib/utils";
+import { useBookSheet } from "./bookSheet";
 
 /**
  * A page of Silo Books as an iOS screen: a bar along the top that turns
@@ -37,6 +38,10 @@ export default function BooksPage({
 }) {
   const t = useT();
   const navigate = useNavigate();
+  // In a book's sheet: closed with a button at the end of the bar, not left with a way back.
+  const sheet = useBookSheet();
+  const sheetScroller = sheet?.scroller ?? null;
+  const inSheet = sheet !== null;
   const sentinelRef = useRef<HTMLDivElement>(null);
   // The page has scrolled under the bar; with a large title, the title has gone under it.
   const [under, setUnder] = useState(false);
@@ -47,11 +52,15 @@ export default function BooksPage({
     const observer = new IntersectionObserver(
       ([entry]) => setUnder(entry ? !entry.isIntersecting : false),
       // The bar's height: the sentinel counts as gone once it is behind the bar.
-      { rootMargin: "-56px 0px 0px 0px", threshold: 0 },
+      {
+        root: sheetScroller,
+        rootMargin: inSheet ? "-44px 0px 0px 0px" : "-56px 0px 0px 0px",
+        threshold: 0,
+      },
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, []);
+  }, [inSheet, sheetScroller]);
 
   const goBack = () => {
     if (hasEarlierEntry()) void navigate(-1);
@@ -63,7 +72,7 @@ export default function BooksPage({
       <div className={cn("books-nav", under && "is-under")}>
         <div className="books-nav-row">
           <div className="books-nav-side">
-            {back !== undefined && (
+            {back !== undefined && !sheet && (
               <button
                 type="button"
                 onClick={goBack}
@@ -78,7 +87,19 @@ export default function BooksPage({
           <p dir="auto" aria-hidden="true" className={cn("books-nav-title", !under && "opacity-0")}>
             {title}
           </p>
-          <div className="books-nav-side justify-end">{!large && trailing}</div>
+          <div className="books-nav-side justify-end">
+            {!large && trailing}
+            {sheet && (
+              <button
+                type="button"
+                onClick={sheet.close}
+                className="books-nav-close"
+                aria-label={t("web.ui.close")}
+              >
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
       {large ? (

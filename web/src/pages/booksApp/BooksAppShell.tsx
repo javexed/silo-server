@@ -8,6 +8,8 @@ import { BOOKS_APP_HOME, booksAppHref, isBooksAppPath } from "@/lib/books/app";
 import { cn } from "@/lib/utils";
 import { storage } from "@/utils/storage";
 import { BooksAccountButton } from "./BooksAccount";
+import { bookSheetOver } from "./bookSheet";
+import { takeSwipedBack, useEdgeSwipeBack } from "./edgeSwipe";
 import BooksAppSearchBox from "./BooksAppSearchBox";
 import {
   BooksAppLibraryContext,
@@ -69,6 +71,7 @@ function usePageMotion() {
   const location = useLocation();
   const type = useNavigationType();
   const stack = useRef<string[]>([]);
+  const wasSheet = useRef(false);
   useLayoutEffect(() => {
     const keys = stack.current;
     let motion: "push" | "pop" | null = null;
@@ -87,11 +90,16 @@ function usePageMotion() {
       }
     }
     const tab = (location.state as { booksTab?: boolean } | null)?.booksTab === true;
+    // A book's sheet rising or going leaves the page under it where it is.
+    const sheet = bookSheetOver(location) !== null;
+    const sheetBefore = wasSheet.current;
+    wasSheet.current = sheet;
     const element = page.current;
     if (!element) return;
-    if (motion && !tab) element.dataset.motion = motion;
+    const swiped = motion === "pop" && takeSwipedBack();
+    if (motion && !tab && !sheet && !sheetBefore && !swiped) element.dataset.motion = motion;
     else delete element.dataset.motion;
-  }, [location.key, location.state, type]);
+  }, [location, type]);
   return page;
 }
 
@@ -102,12 +110,15 @@ function usePageMotion() {
  */
 export default function BooksAppShell({ children }: { children: ReactNode }) {
   const t = useT();
-  const { pathname } = useLocation();
+  // Under a book's sheet, the page it was opened from is the one on screen.
+  const location = useLocation();
+  const { pathname } = bookSheetOver(location) ?? location;
   const { libraries, library } = useBooksAppLibraries();
   const section = sectionOf(pathname);
   const backToSilo = library ? `/library/${library.id}` : "/";
   useLastBooksAppRoute();
   const pageRef = usePageMotion();
+  useEdgeSwipeBack(pageRef);
 
   return (
     <BooksAppLibraryContext.Provider value={library?.id ?? 0}>

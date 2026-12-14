@@ -102,6 +102,24 @@
     min-height: 2.75rem;
     color: var(--primary-text, var(--primary));
   }
+  /* In a book's sheet the bar sits at the sheet's top, also on a wide window, and closes it. */
+  .books-book-sheet .books-nav {
+    position: sticky;
+    padding-top: 0;
+  }
+  .books-book-sheet-body {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .books-nav-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.875rem;
+    height: 1.875rem;
+    margin: 0.4375rem;
+    border-radius: 9999px;
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
   .books-large-title {
     display: flex;
     align-items: flex-end;

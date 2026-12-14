@@ -6,6 +6,7 @@ import MediaCardArtwork from "@/components/MediaCardArtwork";
 import WatchProgressBar from "@/components/WatchProgressBar";
 import { useT } from "@/i18n";
 import { booksBookHref } from "@/lib/books/app";
+import { useBookLinkState } from "./bookSheet";
 import { cn } from "@/lib/utils";
 
 /** What a book's card shows. */
@@ -33,10 +34,12 @@ export function BookCard({
   className?: string;
 }) {
   const t = useT();
+  const sheetState = useBookLinkState();
   const reading = !book.played && book.progress !== undefined && book.progress > 0;
   return (
     <Link
       to={booksBookHref(book.content_id, libraryId)}
+      state={sheetState}
       className={cn("books-card group/book grid min-w-0 content-start gap-0.5", className)}
     >
       <span className="books-cover">
