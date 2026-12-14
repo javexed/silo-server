@@ -15,8 +15,7 @@ import { SiloBrand } from "@/components/SiloBrand";
 import { findLibraryType } from "@/components/admin/libraries/libraryTypes";
 import { useAuth } from "@/hooks/useAuth";
 import { useT } from "@/i18n";
-import OpenInBooksAppLink from "@/components/books/OpenInBooksAppLink";
-import { isEbookLibraryType } from "@/pages/libraryPageSearchParams";
+import BooksSidebarLink from "@/components/books/BooksSidebarLink";
 import { useSidebarEntrance, type SidebarSwap } from "@/hooks/useSidebarSwap";
 import { useCurrentProfile } from "@/hooks/useCurrentProfile";
 import { useIsActingAdmin } from "@/hooks/useIsActingAdmin";
@@ -840,13 +839,6 @@ export default function AppSidebar({ onNavigate, collapsed = false, swap }: AppS
                             })}
                           </div>
                         )}
-                        {showLabels && isEbookLibraryType(lib.type) && (
-                          <OpenInBooksAppLink
-                            libraryId={lib.id}
-                            onNavigate={onNavigate}
-                            className="ms-3 px-3"
-                          />
-                        )}
                       </li>
                     );
                   })}
@@ -854,6 +846,8 @@ export default function AppSidebar({ onNavigate, collapsed = false, swap }: AppS
               )}
             </div>
           )}
+
+          <BooksSidebarLink libraries={libraries} show={showLabels} onNavigate={onNavigate} />
 
           {/* Discover. A customized primary menu drops For You and Calendar, so
               the section can be left with nothing to show. */}

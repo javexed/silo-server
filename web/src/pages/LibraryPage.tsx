@@ -12,6 +12,7 @@ import { useT } from "@/i18n";
 import LibraryRecommended from "./LibraryRecommended";
 import LibraryBrowse from "./LibraryBrowse";
 import LibraryCollections from "./LibraryCollections";
+import OpenInBooksAppLink from "@/components/books/OpenInBooksAppLink";
 import {
   libraryPageStateWriteRetryDelay,
   useLibraryPageStatePreference,
@@ -19,6 +20,7 @@ import {
 import {
   applySavedLibraryPageSearchParams,
   hasLibraryPageSearchParams,
+  isEbookLibraryType,
   isShuffleLibraryType,
   parseLibraryPageState,
   serializeLibraryPageSearchParams,
@@ -465,6 +467,11 @@ export default function LibraryPage() {
           shuffleDisabled={isStartingShuffle}
         />
         <TabsContent value="recommended" className="mt-0">
+          {isEbookLibraryType(libraryType) && (
+            <div className="flex justify-end px-4 pt-4 sm:px-6 sm:pt-6 lg:px-10 xl:px-12">
+              <OpenInBooksAppLink libraryId={id} />
+            </div>
+          )}
           <LibraryRecommended
             libraryId={id}
             libraryType={libraryType}
