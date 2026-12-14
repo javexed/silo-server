@@ -15,6 +15,8 @@ import { SiloBrand } from "@/components/SiloBrand";
 import { findLibraryType } from "@/components/admin/libraries/libraryTypes";
 import { useAuth } from "@/hooks/useAuth";
 import { useT } from "@/i18n";
+import OpenInBooksAppLink from "@/components/books/OpenInBooksAppLink";
+import { isEbookLibraryType } from "@/pages/libraryPageSearchParams";
 import { useSidebarEntrance, type SidebarSwap } from "@/hooks/useSidebarSwap";
 import { useCurrentProfile } from "@/hooks/useCurrentProfile";
 import { useIsActingAdmin } from "@/hooks/useIsActingAdmin";
@@ -837,6 +839,13 @@ export default function AppSidebar({ onNavigate, collapsed = false, swap }: AppS
                               );
                             })}
                           </div>
+                        )}
+                        {showLabels && isEbookLibraryType(lib.type) && (
+                          <OpenInBooksAppLink
+                            libraryId={lib.id}
+                            onNavigate={onNavigate}
+                            className="ms-3 px-3"
+                          />
                         )}
                       </li>
                     );

@@ -105646,6 +105646,12 @@
       "value": "\u202E used\u202C"
     }
   ],
+  "web.books.app.open": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EOpen in Silo Books\u202C"
+    }
+  ],
   "web.books.app.reader.appearance": [
     {
       "type": 0,

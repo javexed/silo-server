@@ -10647,6 +10647,7 @@ export type MessageKey =
   | "web.books.app.offline.removeBook"
   | "web.books.app.offline.space"
   | "web.books.app.offline.spaceUsed"
+  | "web.books.app.open"
   | "web.books.app.reader.appearance"
   | "web.books.app.reader.back"
   | "web.books.app.reader.contents"
