@@ -368,7 +368,7 @@ export default function BooksReader({ offline = false }: { offline?: boolean }) 
     >
       <div
         ref={surfaceRef}
-        className="books-reader-surface min-h-0 flex-1"
+        className={cn("books-reader-surface min-h-0 flex-1", listening && "is-listening")}
         style={
           {
             "--books-reader-bg": page.background,

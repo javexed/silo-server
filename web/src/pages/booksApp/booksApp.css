@@ -316,6 +316,10 @@
     padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.75rem);
     padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
   }
+  /* While the book is read aloud, the page ends above the player, so the line being said is never under it. */
+  .books-reader-surface.is-listening {
+    padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), 0.5rem) + 4.5rem);
+  }
   /* The engine's frame paints its loading and error screens white; in the reader they take the page's colours. */
   .books-reader-surface .bg-white {
     background: var(--books-reader-bg) !important;
