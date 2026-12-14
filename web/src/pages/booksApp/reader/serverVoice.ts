@@ -27,6 +27,9 @@ type Line = { text: string; range: Range | null; clip?: Promise<Clip> };
 /** A sentence's audio, and when each word starts, by its place in the text. */
 type Clip = { url: string; words: { at: number; start: number }[] };
 
+/** A sentence's audio kept on this device (offline/voicePack.ts). */
+type KeptClip = { voice: string; audio: Blob; words: readonly { text: string; start: number }[] };
+
 /** Sentences asked for ahead of the one heard, so the next is ready when it ends. */
 const AHEAD = 3;
 /** Sentences behind the one heard whose audio is kept, for skipping back. */
@@ -104,6 +107,8 @@ export class ServerVoiceEngine {
     private readonly opts: {
       book: () => { contentId: string; fileId: number } | null;
       voice: () => string;
+      /** The sentence's audio kept on this device with the book, if it is. */
+      kept?: (text: string) => Promise<KeptClip | undefined>;
       rate: () => number;
       onState: (state: State) => void;
       onLang: (lang: string) => void;
@@ -147,16 +152,29 @@ export class ServerVoiceEngine {
     const book = this.opts.book();
     const voice = this.opts.voice();
     const clip = this.#queue.then(async () => {
-      if (!book) throw new Error("no book");
-      const said = await v2("POST /api/v2/ebooks/{content_id}/voice", {
-        path: { content_id: book.contentId },
-        body: { file_id: book.fileId, voice, text: line.text },
+      // Audio kept with the book plays when it is in the voice chosen, or
+      // when the server cannot be reached.
+      const kept = await this.opts.kept?.(line.text).catch(() => undefined);
+      const fromKept = (k: KeptClip) => ({
+        url: URL.createObjectURL(k.audio),
+        words: placeWords(line.text, k.words),
       });
-      const bytes = Uint8Array.from(atob(said.audio), (c) => c.charCodeAt(0));
-      return {
-        url: URL.createObjectURL(new Blob([bytes], { type: said.content_type })),
-        words: placeWords(line.text, said.words),
-      };
+      if (kept && (kept.voice === voice || !navigator.onLine)) return fromKept(kept);
+      if (!book) throw new Error("no book");
+      try {
+        const said = await v2("POST /api/v2/ebooks/{content_id}/voice", {
+          path: { content_id: book.contentId },
+          body: { file_id: book.fileId, voice, text: line.text },
+        });
+        const bytes = Uint8Array.from(atob(said.audio), (c) => c.charCodeAt(0));
+        return {
+          url: URL.createObjectURL(new Blob([bytes], { type: said.content_type })),
+          words: placeWords(line.text, said.words),
+        };
+      } catch (error) {
+        if (kept) return fromKept(kept);
+        throw error;
+      }
     });
     line.clip = clip;
     this.#queue = clip.catch(() => {});

@@ -6,6 +6,7 @@ import { offlineAppAvailable } from "@/lib/books/offlineApp";
 import type { FileVersion } from "@/api/types";
 import { chooseFile, readsInBooks } from "../reader/booksFile";
 import { useBookDownload, type BookToDownload } from "./downloads";
+import VoiceDownload from "./VoiceDownload";
 
 /**
  * Under the Read button: keeps the book on this device to read with no
@@ -25,18 +26,21 @@ export default function DownloadButton({
 
   if (state === "downloaded") {
     return (
-      <div className="flex min-h-11 items-center justify-center gap-3 text-sm">
-        <span className="text-muted-foreground flex items-center gap-1.5">
-          <CircleCheck aria-hidden="true" className="text-primary size-4" />
-          {t("web.books.app.offline.downloaded")}
-        </span>
-        <button
-          type="button"
-          onClick={() => void remove()}
-          className="text-primary min-h-11 px-1 font-medium"
-        >
-          {t("web.books.app.offline.remove")}
-        </button>
+      <div className="grid">
+        <div className="flex min-h-11 items-center justify-center gap-3 text-sm">
+          <span className="text-muted-foreground flex items-center gap-1.5">
+            <CircleCheck aria-hidden="true" className="text-primary size-4" />
+            {t("web.books.app.offline.downloaded")}
+          </span>
+          <button
+            type="button"
+            onClick={() => void remove()}
+            className="text-primary min-h-11 px-1 font-medium"
+          >
+            {t("web.books.app.offline.remove")}
+          </button>
+        </div>
+        <VoiceDownload contentId={book.contentId} />
       </div>
     );
   }

@@ -57,7 +57,9 @@ const READ_ALOUD_KEYS = [
   "ai.read_aloud_fallback_provider_id",
   "ai.read_aloud_voices",
   "ai.read_aloud_default_voice",
+  "ai.read_aloud_offline_voice",
 ] as const;
+const OFFLINE_VOICES = ["primary_pause", "primary_fallback", "fallback"] as const;
 /** Shown here, chosen on Recommendations next to the embedding lock. */
 const EMBEDDING_KEYS = ["recommendations.embedding_provider_id", "recommendations.embedding_model"];
 /**
@@ -591,6 +593,7 @@ function ReadAloudTile({
   fallbackID,
   voices: rawVoices,
   defaultVoice,
+  offlineVoice,
   providers,
   dirty,
   onChange,
@@ -602,6 +605,7 @@ function ReadAloudTile({
   fallbackID: string;
   voices: string;
   defaultVoice: string;
+  offlineVoice: string;
   providers: AIProvider[];
   dirty: boolean;
   onChange: (key: string, value: string) => void;
@@ -718,6 +722,25 @@ function ReadAloudTile({
             ...providerOptions(providers, "voice", fallbackID).filter(
               (option) => option.value !== providerID,
             ),
+          ]}
+        />
+      ) : null}
+      {ready && fallbackID ? (
+        <SettingField
+          label={t("web.admin.settings.ai.readAloud.offline")}
+          type="select"
+          value={OFFLINE_VOICES.find((option) => option === offlineVoice) ?? "primary_pause"}
+          onChange={(next) => onChange("ai.read_aloud_offline_voice", next)}
+          options={[
+            {
+              value: "primary_pause",
+              label: t("web.admin.settings.ai.readAloud.offline.primaryPause"),
+            },
+            {
+              value: "primary_fallback",
+              label: t("web.admin.settings.ai.readAloud.offline.primaryFallback"),
+            },
+            { value: "fallback", label: t("web.admin.settings.ai.readAloud.offline.fallback") },
           ]}
         />
       ) : null}
@@ -1232,6 +1255,7 @@ export default function AISettings() {
               fallbackID={value("ai.read_aloud_fallback_provider_id")}
               voices={value("ai.read_aloud_voices")}
               defaultVoice={value("ai.read_aloud_default_voice")}
+              offlineVoice={value("ai.read_aloud_offline_voice")}
               providers={providers}
               dirty={readAloudDirty}
               onChange={setValue}

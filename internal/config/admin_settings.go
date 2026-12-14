@@ -566,6 +566,7 @@ var adminSettingDefaults = map[string]string{
 	"ai.asr_model":                        "whisper-1",
 	ReadAloudVoicesSettingKey:             "",
 	ReadAloudDefaultVoiceSettingKey:       "",
+	ReadAloudOfflineVoiceSettingKey:       ReadAloudOfflinePrimaryPause,
 	"ai.max_concurrent_jobs":              "2",
 	"subtitle_ai.enabled":                 "false",
 	"subtitle_ai.transcribe_enabled":      "false",
@@ -1079,6 +1080,8 @@ func NormalizeAdminSetting(key, raw string) (string, error) {
 		return normalizeReadAloudVoices(value)
 	case ReadAloudDefaultVoiceSettingKey:
 		return normalizeReadAloudDefaultVoice(value)
+	case ReadAloudOfflineVoiceSettingKey:
+		return normalizeReadAloudOfflineVoice(value)
 
 	case "server.public_url", "jellyfin_compat.public_url",
 		"s3.public_endpoint", "s3.public_read_endpoint", "s3.private_endpoint",

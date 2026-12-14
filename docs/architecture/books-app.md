@@ -182,6 +182,30 @@ A book can be downloaded to the device and read with no connection.
   sign-in page. Downloads offline are the last profile's.
 - Service workers need a secure page (HTTPS, or localhost), so the Download
   button only shows there.
+- **Download with voice** (under a downloaded book, when Silo has a voice;
+  `offline/VoiceDownload.tsx`, `offline/voicePack.ts`): saying a book takes
+  hours (about 1.4x real time on a GPU, 2x on Kokoro's CPU), more than a
+  phone page is allowed to run, so the server does it. The app opens the
+  book unseen and splits it as read-aloud does (foliate's `TTS` per section,
+  then `ssmlToSpoken`: `offline/bookSentences.ts`), shows the listening time
+  and a rough size (900 characters and 0.3 MB a minute), and sends the
+  sentences to `POST /api/v2/ebooks/{content_id}/voice/prepare`. The server
+  (`internal/booksvoice/prepare.go`) says them in the background, one book at
+  a time in reading order, with one worker that stands aside while a reader
+  is being answered (3 s after the last); the list and progress are kept in
+  `read-aloud/prepare/` so a restart goes on, and that audio is not pruned
+  until the app has it (`DELETE .../voice/prepare`) or 7 days pass without
+  it being asked about. Which voice prepares is
+  `ai.read_aloud_offline_voice` (Admin > AI, shown with a fallback voice):
+  `primary_pause` (default: waits while the read-aloud voice is off),
+  `primary_fallback` (the fallback fills in; a book can change voice
+  partway) or `fallback`. While the app is open (every 30 s, on `online` and
+  when shown) it collects what is said, 40 sentences a request, from `GET
+  .../voice/prepared`, into `voicePacks` and `voiceClips` in `silo-books`;
+  removing the book removes its voice. The reader plays a kept sentence's
+  audio when it is in the voice chosen or the server cannot be reached
+  (offline, the voice the book was downloaded with reads, words followed);
+  a sentence not kept hands over to the device's voices.
 
 ## What Silo Books adds outside its own files
 
@@ -197,6 +221,8 @@ those and:
 - `internal/server/frontend.go`: the `booksShell` field and the three lines
   that call `booksAppShell`; its test in `frontend_test.go`.
 - `web/src/utils/storage.ts`: the five `BOOKS_APP_*` keys.
+- `internal/config`: `ai.read_aloud_offline_voice` and the provider's
+  `Fallback` flag.
 - Silo's voice: `internal/booksvoice/`, `internal/apiv2/ebook_voice.go` and its
   two lines in `document.go`, `router.go` (apiv2 and api); the voice
   provider pieces (`llm/voice.go`, the Kokoro type, the read-aloud jobs and

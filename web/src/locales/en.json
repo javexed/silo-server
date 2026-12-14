@@ -66568,6 +66568,30 @@
       "value": "Readers use their device's voices"
     }
   ],
+  "web.admin.settings.ai.readAloud.offline": [
+    {
+      "type": 0,
+      "value": "Voice for listening offline"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.offline.fallback": [
+    {
+      "type": 0,
+      "value": "Fallback voice"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.offline.primaryFallback": [
+    {
+      "type": 0,
+      "value": "Read-aloud voice; the fallback fills in while it is off"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.offline.primaryPause": [
+    {
+      "type": 0,
+      "value": "Read-aloud voice; wait while it is off"
+    }
+  ],
   "web.admin.settings.ai.readAloud.play": [
     {
       "type": 0,
@@ -100604,6 +100628,78 @@
     {
       "type": 0,
       "value": " used"
+    }
+  ],
+  "web.books.app.offline.voice.download": [
+    {
+      "type": 0,
+      "value": "Download with voice"
+    }
+  ],
+  "web.books.app.offline.voice.downloaded": [
+    {
+      "type": 0,
+      "value": "Voice downloaded · "
+    },
+    {
+      "type": 1,
+      "value": "size"
+    }
+  ],
+  "web.books.app.offline.voice.estimate": [
+    {
+      "type": 0,
+      "value": "About "
+    },
+    {
+      "type": 1,
+      "value": "duration"
+    },
+    {
+      "type": 0,
+      "value": " of listening, "
+    },
+    {
+      "type": 1,
+      "value": "size"
+    }
+  ],
+  "web.books.app.offline.voice.failed": [
+    {
+      "type": 0,
+      "value": "The voice download could not start."
+    }
+  ],
+  "web.books.app.offline.voice.preparing": [
+    {
+      "type": 0,
+      "value": "Preparing voice · "
+    },
+    {
+      "type": 1,
+      "value": "percent"
+    }
+  ],
+  "web.books.app.offline.voice.remove": [
+    {
+      "type": 0,
+      "value": "Remove voice"
+    }
+  ],
+  "web.books.app.offline.voice.start": [
+    {
+      "type": 0,
+      "value": "Start"
+    }
+  ],
+  "web.books.app.offline.voice.waiting": [
+    {
+      "type": 0,
+      "value": "Voice paused until the voice server is back · "
+    },
+    {
+      "type": 1,
+      "value": "percent"
     }
   ],
   "web.books.app.open": [

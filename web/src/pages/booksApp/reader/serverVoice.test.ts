@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { placeWords } from "./serverVoice";
-import { serverVoicesFor } from "./useReadAloud";
+import { pickServerVoice, serverVoicesFor, type KeptVoice } from "./useReadAloud";
 
 describe("placeWords", () => {
   it("finds each said word in the text, skipping punctuation", () => {
@@ -58,5 +58,33 @@ describe("serverVoicesFor", () => {
 
   it("offers every voice when the book's language is unknown", () => {
     expect(serverVoicesFor(["af_heart", "ff_siwis"], "")).toHaveLength(2);
+  });
+});
+
+describe("pickServerVoice", () => {
+  const book = { contentId: "b", fileId: 1, title: "", authors: [], cover: null, lang: "en" };
+  const offered = {
+    available: true,
+    voices: ["chatterbox", "af_heart"],
+    default_voice: "chatterbox",
+  };
+  const kept: KeptVoice = { voice: "af_heart", find: () => Promise.resolve(undefined) };
+
+  it("online: the chosen Silo voice, the default for none, the device's for a device voice", () => {
+    expect(pickServerVoice(offered, kept, false, book, "silo:af_heart")).toBe("af_heart");
+    expect(pickServerVoice(offered, kept, false, book, null)).toBe("chatterbox");
+    expect(pickServerVoice(offered, kept, false, book, "com.apple.voice.Samantha")).toBeNull();
+  });
+
+  it("offline: the voice the book was downloaded with, unless a device voice is chosen", () => {
+    expect(pickServerVoice(null, kept, false, book, "silo:chatterbox")).toBe("af_heart");
+    expect(pickServerVoice(null, kept, false, book, null)).toBe("af_heart");
+    expect(pickServerVoice(null, kept, false, book, "com.apple.voice.Samantha")).toBeNull();
+    expect(pickServerVoice(null, null, false, book, "silo:chatterbox")).toBeNull();
+  });
+
+  it("none once the voice has failed", () => {
+    expect(pickServerVoice(offered, kept, true, book, null)).toBeNull();
+    expect(pickServerVoice(null, kept, true, book, null)).toBeNull();
   });
 });

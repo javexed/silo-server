@@ -72652,6 +72652,30 @@
       "value": "⟦Ŕéåđéŕš ûšé ţĥéîŕ đéṽîçé'š ṽöîçéš~~~~~~~~~~~~~~⟧"
     }
   ],
+  "web.admin.settings.ai.readAloud.offline": [
+    {
+      "type": 0,
+      "value": "⟦Ṽöîçé ƒöŕ ļîšţéñîñĝ öƒƒļîñé~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.offline.fallback": [
+    {
+      "type": 0,
+      "value": "⟦Ƒåļļƀåçķ ṽöîçé~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.offline.primaryFallback": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéåđ-åļöûđ ṽöîçé; ţĥé ƒåļļƀåçķ ƒîļļš îñ ŵĥîļé îţ îš öƒƒ~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.offline.primaryPause": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéåđ-åļöûđ ṽöîçé; ŵåîţ ŵĥîļé îţ îš öƒƒ~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
   "web.admin.settings.ai.readAloud.play": [
     {
       "type": 0,
@@ -109208,6 +109232,94 @@
     {
       "type": 0,
       "value": " ûšéđ~~⟧"
+    }
+  ],
+  "web.books.app.offline.voice.download": [
+    {
+      "type": 0,
+      "value": "⟦Đöŵñļöåđ ŵîţĥ ṽöîçé~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.offline.voice.downloaded": [
+    {
+      "type": 0,
+      "value": "⟦Ṽöîçé đöŵñļöåđéđ · "
+    },
+    {
+      "type": 1,
+      "value": "size"
+    },
+    {
+      "type": 0,
+      "value": "~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.offline.voice.estimate": [
+    {
+      "type": 0,
+      "value": "⟦Åƀöûţ "
+    },
+    {
+      "type": 1,
+      "value": "duration"
+    },
+    {
+      "type": 0,
+      "value": " öƒ ļîšţéñîñĝ, "
+    },
+    {
+      "type": 1,
+      "value": "size"
+    },
+    {
+      "type": 0,
+      "value": "~~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.offline.voice.failed": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥé ṽöîçé đöŵñļöåđ çöûļđ ñöţ šţåŕţ.~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.offline.voice.preparing": [
+    {
+      "type": 0,
+      "value": "⟦Þŕéþåŕîñĝ ṽöîçé · "
+    },
+    {
+      "type": 1,
+      "value": "percent"
+    },
+    {
+      "type": 0,
+      "value": "~~~~~~~~⟧"
+    }
+  ],
+  "web.books.app.offline.voice.remove": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéɱöṽé ṽöîçé~~~~~⟧"
+    }
+  ],
+  "web.books.app.offline.voice.start": [
+    {
+      "type": 0,
+      "value": "⟦Šţåŕţ~~⟧"
+    }
+  ],
+  "web.books.app.offline.voice.waiting": [
+    {
+      "type": 0,
+      "value": "⟦Ṽöîçé þåûšéđ ûñţîļ ţĥé ṽöîçé šéŕṽéŕ îš ƀåçķ · "
+    },
+    {
+      "type": 1,
+      "value": "percent"
+    },
+    {
+      "type": 0,
+      "value": "~~~~~~~~~~~~~~~~~~~⟧"
     }
   ],
   "web.books.app.open": [

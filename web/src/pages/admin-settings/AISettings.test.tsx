@@ -39,6 +39,8 @@ vi.mock("@/hooks/queries/admin/aiProviders", () => ({
       providers: [
         { id: "oa", name: "OpenAI", type: "openai", capabilities: ["chat"] },
         { id: "other", name: "Other", type: "anthropic", capabilities: ["chat"] },
+        { id: "gpu", name: "GPU voice", type: "openai_compatible", capabilities: ["voice"] },
+        { id: "cpu", name: "CPU voice", type: "openai_compatible", capabilities: ["voice"] },
       ],
       types: [],
     },
@@ -249,5 +251,39 @@ describe("AI settings that have not loaded", () => {
     expect(screen.getByRole("status")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
+});
+
+describe("The voice for listening offline", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    capabilitiesFailed.current = false;
+    settingsLoad.state = "loaded";
+  });
+
+  async function openReadAloud() {
+    const tile = screen.getByText(/Reads books aloud/).closest("section, article, div[class]")!;
+    const buttons = screen.getAllByRole("button", { name: /^(Manage|Set up)$/ });
+    const own = buttons.find((button) => tile.contains(button)) ?? buttons.at(-1)!;
+    await userEvent.click(own);
+  }
+
+  it("is offered once there is a fallback voice, waiting for the primary by default", async () => {
+    settings.current = {
+      "ai.read_aloud_provider_id": "gpu",
+      "ai.read_aloud_fallback_provider_id": "cpu",
+    };
+    render(page);
+    await openReadAloud();
+    expect(screen.getByRole("combobox", { name: "Voice for listening offline" })).toHaveTextContent(
+      "Read-aloud voice; wait while it is off",
+    );
+  });
+
+  it("is not offered with one voice only", async () => {
+    settings.current = { "ai.read_aloud_provider_id": "gpu" };
+    render(page);
+    await openReadAloud();
+    expect(screen.queryByRole("combobox", { name: "Voice for listening offline" })).toBeNull();
   });
 });

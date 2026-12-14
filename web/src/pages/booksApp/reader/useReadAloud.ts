@@ -3,7 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 
 import { v2 } from "@/api/v2/request";
 
+import { getVoiceClip, type VoiceClip, type VoicePack } from "@/lib/books/offlineStore";
 import { storage } from "@/utils/storage";
+import { useVoicePack } from "../offline/voicePack";
 import { paintRange, showWord } from "./pageHighlight";
 import { ServerVoiceEngine } from "./serverVoice";
 import {
@@ -334,6 +336,72 @@ function useOnline(): boolean {
   return online;
 }
 
+/** The book's voice kept on this device: the voice, and a sentence's audio by its text. */
+export type KeptVoice = { voice: string; find: (text: string) => Promise<VoiceClip | undefined> };
+
+function keptVoiceOf(pack: VoicePack): KeptVoice {
+  const byText = new Map<string, number>();
+  pack.texts.forEach((text, index) => {
+    if (!byText.has(text)) byText.set(text, index);
+  });
+  return {
+    voice: pack.voice,
+    find: async (text) => {
+      const index = byText.get(text.trim());
+      return index === undefined ? undefined : getVoiceClip(pack.key, index);
+    },
+  };
+}
+
+/** The book's kept voice, made again only when another pack is kept, not as it fills. */
+function useKeptVoice(contentId: string | undefined): KeptVoice | null {
+  const pack = useVoicePack(contentId ?? "");
+  const usable = pack && pack.kept > 0 ? pack : null;
+  const key = usable ? `${usable.key} ${usable.voice} ${usable.startedAt}` : "";
+  const [kept, setKept] = useState<{ key: string; voice: KeptVoice | null }>({
+    key: "",
+    voice: null,
+  });
+  if (kept.key !== key) setKept({ key, voice: usable ? keptVoiceOf(usable) : null });
+  return kept.key === key ? kept.voice : null;
+}
+
+/**
+ * The Silo voice to use, or null for the device's: one offered that speaks
+ * the book's language; offline, the voice the book was downloaded with.
+ */
+export function pickServerVoice(
+  offered: ServerVoices | null,
+  kept: KeptVoice | null,
+  failed: boolean,
+  book: ReadAloudBook | null,
+  voice: string | null,
+): string | null {
+  if (failed || !book) return null;
+  if (!offered) {
+    return kept && (voice === null || voice.startsWith(SERVER_VOICE_PREFIX)) ? kept.voice : null;
+  }
+  const fitting = serverVoicesFor(offered.voices, book.lang).map((option) =>
+    option.id.slice(SERVER_VOICE_PREFIX.length),
+  );
+  const preferred = offered.default_voice ?? "";
+  const fallback = fitting.includes(preferred) ? preferred : (fitting[0] ?? null);
+  if (voice === null) return fallback;
+  if (!voice.startsWith(SERVER_VOICE_PREFIX)) return null;
+  const name = voice.slice(SERVER_VOICE_PREFIX.length);
+  return fitting.includes(name) ? name : fallback;
+}
+
+/** The voices the server offers (GET /api/v2/ebooks/voices). */
+type ServerVoices = { voices: readonly string[]; default_voice?: string };
+
+/** The Silo voice this reader has chosen (the default when none), to download a book with. */
+export function chosenServerVoice(offered: ServerVoices): string {
+  return (
+    pickServerVoice(offered, null, false, { lang: "" } as ReadAloudBook, loadPrefs().voice) ?? ""
+  );
+}
+
 /**
  * Read-aloud with Silo's voice when the server has one and the device is
  * online (it plays with the screen locked and in Silent mode), else the
@@ -344,6 +412,7 @@ function useOnline(): boolean {
 export function useReadAloud(getView: () => ReadAloudView | null, book: ReadAloudBook | null) {
   const deviceSupported = useMemo(speechAvailable, []);
   const server = useServerVoices();
+  const kept = useKeptVoice(book?.contentId);
   const [serverFailed, setServerFailed] = useState(false);
   const [state, setState] = useState<ReadAloudState>("off");
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
@@ -353,32 +422,22 @@ export function useReadAloud(getView: () => ReadAloudView | null, book: ReadAlou
   const voicesRef = useRef(allVoices);
   const bookRef = useRef(book);
   const serverRef = useRef(server);
+  const keptRef = useRef(kept);
   useEffect(() => {
     prefsRef.current = prefs;
     voicesRef.current = allVoices;
     bookRef.current = book;
     serverRef.current = server;
-  }, [prefs, allVoices, book, server]);
+    keptRef.current = kept;
+  }, [prefs, allVoices, book, server, kept]);
 
-  /** The Silo voice to use, or null for the device's: only one that speaks the book's language. */
+  /** The Silo voice to use now, from the latest values (engines ask it as they go). */
   const serverVoiceFor = useCallback(
-    (voice: string | null): string | null => {
-      const offered = serverRef.current;
-      const current = bookRef.current;
-      if (!offered || serverFailed || !current) return null;
-      const fitting = serverVoicesFor(offered.voices, current.lang).map((option) =>
-        option.id.slice(SERVER_VOICE_PREFIX.length),
-      );
-      const preferred = offered.default_voice ?? "";
-      const fallback = fitting.includes(preferred) ? preferred : (fitting[0] ?? null);
-      if (voice === null) return fallback;
-      if (!voice.startsWith(SERVER_VOICE_PREFIX)) return null;
-      const name = voice.slice(SERVER_VOICE_PREFIX.length);
-      return fitting.includes(name) ? name : fallback;
-    },
+    (voice: string | null): string | null =>
+      pickServerVoice(serverRef.current, keptRef.current, serverFailed, bookRef.current, voice),
     [serverFailed],
   );
-  const usesServer = serverVoiceFor(prefs.voice) !== null;
+  const usesServer = pickServerVoice(server, kept, serverFailed, book, prefs.voice) !== null;
 
   const deviceRef = useRef<ReadAloudEngine | null>(null);
   const device = useCallback(() => {
@@ -401,6 +460,7 @@ export function useReadAloud(getView: () => ReadAloudView | null, book: ReadAlou
     serverEngineRef.current ??= new ServerVoiceEngine(getView, {
       book: () => bookRef.current,
       voice: () => serverVoiceFor(prefsRef.current.voice) ?? "",
+      kept: (text) => keptRef.current?.find(text) ?? Promise.resolve(undefined),
       rate: () => prefsRef.current.rate,
       onState: setState,
       onLang: setLang,
@@ -458,13 +518,15 @@ export function useReadAloud(getView: () => ReadAloudView | null, book: ReadAlou
     [serverVoiceFor, serverEngine, device, state],
   );
 
-  const serverVoices = useMemo(
-    () => (server && !serverFailed ? serverVoicesFor(server.voices, book?.lang || lang) : []),
-    [server, serverFailed, book?.lang, lang],
-  );
+  const serverVoices = useMemo(() => {
+    if (serverFailed) return [];
+    if (server) return serverVoicesFor(server.voices, book?.lang || lang);
+    // Offline: the voice the book was downloaded with.
+    return kept ? serverVoicesFor([kept.voice], "") : [];
+  }, [server, kept, serverFailed, book?.lang, lang]);
 
   return {
-    supported: deviceSupported || (server !== null && book !== null),
+    supported: deviceSupported || ((server !== null || kept !== null) && book !== null),
     state,
     /** Whether Silo's voice reads, which Silent mode doesn't mute. */
     serverVoice: usesServer,

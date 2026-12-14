@@ -532,11 +532,12 @@ func LoadFromDB(m map[string]string) (*Config, error) {
 	cfg.AI.ReadAloud = ReadAloudConfig{
 		Voices:       ReadAloudVoiceList(m[ReadAloudVoicesSettingKey]),
 		DefaultVoice: strings.TrimSpace(m[ReadAloudDefaultVoiceSettingKey]),
+		OfflineVoice: ReadAloudOfflineVoice(m[ReadAloudOfflineVoiceSettingKey]),
 	}
 	for _, key := range []string{AIReadAloudProviderSettingKey, AIReadAloudFallbackProviderSettingKey} {
 		id := strings.TrimSpace(m[key])
 		if baseURL, apiKey, ok := aiProviders.Resolve(id, AICapabilityVoice); ok {
-			cfg.AI.ReadAloud.Providers = append(cfg.AI.ReadAloud.Providers, ReadAloudProvider{ID: id, BaseURL: baseURL, APIKey: apiKey})
+			cfg.AI.ReadAloud.Providers = append(cfg.AI.ReadAloud.Providers, ReadAloudProvider{ID: id, BaseURL: baseURL, APIKey: apiKey, Fallback: key == AIReadAloudFallbackProviderSettingKey})
 		}
 	}
 	aiMaxConcurrent, err := intOr(m, "ai.max_concurrent_jobs", 0)

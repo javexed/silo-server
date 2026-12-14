@@ -70312,6 +70312,30 @@
       "value": "\u200F\u202EReaders use their device's voices\u202C"
     }
   ],
+  "web.admin.settings.ai.readAloud.offline": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EVoice for listening offline\u202C"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.offline.fallback": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFallback voice\u202C"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.offline.primaryFallback": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERead-aloud voice; the fallback fills in while it is off\u202C"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.offline.primaryPause": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERead-aloud voice; wait while it is off\u202C"
+    }
+  ],
   "web.admin.settings.ai.readAloud.play": [
     {
       "type": 0,
@@ -105644,6 +105668,78 @@
     {
       "type": 0,
       "value": "\u202E used\u202C"
+    }
+  ],
+  "web.books.app.offline.voice.download": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EDownload with voice\u202C"
+    }
+  ],
+  "web.books.app.offline.voice.downloaded": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EVoice downloaded · \u202C"
+    },
+    {
+      "type": 1,
+      "value": "size"
+    }
+  ],
+  "web.books.app.offline.voice.estimate": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EAbout \u202C"
+    },
+    {
+      "type": 1,
+      "value": "duration"
+    },
+    {
+      "type": 0,
+      "value": "\u200F\u202E of listening, \u202C"
+    },
+    {
+      "type": 1,
+      "value": "size"
+    }
+  ],
+  "web.books.app.offline.voice.failed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThe voice download could not start.\u202C"
+    }
+  ],
+  "web.books.app.offline.voice.preparing": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPreparing voice · \u202C"
+    },
+    {
+      "type": 1,
+      "value": "percent"
+    }
+  ],
+  "web.books.app.offline.voice.remove": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERemove voice\u202C"
+    }
+  ],
+  "web.books.app.offline.voice.start": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EStart\u202C"
+    }
+  ],
+  "web.books.app.offline.voice.waiting": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EVoice paused until the voice server is back · \u202C"
+    },
+    {
+      "type": 1,
+      "value": "percent"
     }
   ],
   "web.books.app.open": [

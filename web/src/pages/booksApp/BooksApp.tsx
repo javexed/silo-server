@@ -13,6 +13,7 @@ import { bookSheetOver } from "./bookSheet";
 import { useBooksAppLibraries } from "./booksLibraryChoice";
 import BooksAppShell from "./BooksAppShell";
 import { useOfflineProgressSync } from "./offline/progressSync";
+import { useVoicePackCollector } from "./offline/voicePack";
 
 const BooksAppAuthor = lazy(() => import("./BooksAppAuthor"));
 const BooksAppBook = lazy(() => import("./BooksAppBook"));
@@ -45,6 +46,7 @@ function NoEbookLibrary() {
 export default function BooksApp() {
   useBooksAppManifest();
   useOfflineProgressSync();
+  useVoicePackCollector();
   useEffect(() => {
     // When books are kept offline, keep this release's files too.
     void refreshBooksAppOffline().catch(() => undefined);

@@ -26,8 +26,6 @@ import (
 const (
 	// MaxTextRunes bounds one request: a paragraph, not a chapter.
 	MaxTextRunes = 4000
-	// cacheMaxBytes bounds the audio kept; the oldest goes first.
-	cacheMaxBytes = 2 << 30
 	// format is what the voice server is asked for: AAC plays everywhere
 	// Silo Books runs, at a fraction of WAV's size.
 	format = "aac"
@@ -36,6 +34,10 @@ const (
 	// fallbackVoice is said when nothing names one: Kokoro's best.
 	fallbackVoice = "af_heart"
 )
+
+// cacheMaxBytes bounds the audio kept; the oldest goes first (a variable
+// for tests).
+var cacheMaxBytes int64 = 2 << 30
 
 var (
 	// ErrUnavailable means no voice provider is set up.
@@ -82,6 +84,8 @@ type Service struct {
 	lastPrune time.Time
 	// restingUntil passes over a provider that could not be reached.
 	restingUntil map[string]time.Time
+	// prep is the books being prepared to listen offline (prepare.go).
+	prep preparer
 }
 
 type call struct {
@@ -212,6 +216,8 @@ func (s *Service) Say(ctx context.Context, voice, text string) (Said, error) {
 	c := &call{done: make(chan struct{})}
 	s.inflight[key] = c
 	s.mu.Unlock()
+	s.liveStarted()
+	defer s.liveEnded()
 
 	// The paragraph is made even when this reader goes: it is kept, and the
 	// next one to ask is answered from the cache.
@@ -380,10 +386,17 @@ func (s *Service) prune() {
 	if total <= cacheMaxBytes {
 		return
 	}
+	// Audio of books being prepared stays until the phone has it.
+	s.mu.Lock()
+	pinned := s.pinned()
+	s.mu.Unlock()
 	sort.Slice(entries, func(i, j int) bool { return entries[i].at.Before(entries[j].at) })
 	for _, e := range entries {
 		if total <= cacheMaxBytes*9/10 {
 			break
+		}
+		if pinned[strings.TrimSuffix(filepath.Base(e.path), ".audio")] {
+			continue
 		}
 		_ = os.Remove(e.path)
 		_ = os.Remove(strings.TrimSuffix(e.path, ".audio") + ".json")

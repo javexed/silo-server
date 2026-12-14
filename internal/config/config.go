@@ -362,6 +362,8 @@ type ReadAloudConfig struct {
 	Providers    []ReadAloudProvider
 	Voices       []string
 	DefaultVoice string
+	// OfflineVoice is ai.read_aloud_offline_voice (ReadAloudOffline*).
+	OfflineVoice string
 }
 
 // ReadAloudProvider is one voice provider's resolved endpoint and key.
@@ -369,6 +371,8 @@ type ReadAloudProvider struct {
 	ID      string
 	BaseURL string
 	APIKey  string
+	// Fallback is the provider of ai.read_aloud_fallback_provider_id.
+	Fallback bool
 }
 
 // SubtitleAIConfig holds the subtitle-AI feature toggles and tuning. The

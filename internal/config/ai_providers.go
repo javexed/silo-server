@@ -38,6 +38,9 @@ const (
 	// ReadAloudDefaultVoiceSettingKey is the one used when a reader chose none.
 	ReadAloudVoicesSettingKey       = "ai.read_aloud_voices"
 	ReadAloudDefaultVoiceSettingKey = "ai.read_aloud_default_voice"
+	// ReadAloudOfflineVoiceSettingKey is which voice prepares a book to be
+	// listened to offline: one of the ReadAloudOffline* values.
+	ReadAloudOfflineVoiceSettingKey = "ai.read_aloud_offline_voice"
 	// EmbeddingProviderSettingKey is read once at startup, like every
 	// recommendations.* setting: the engine and its embedding lock are built
 	// then.
@@ -782,6 +785,39 @@ func normalizeReadAloudVoices(raw string) (string, error) {
 		}
 	}
 	return strings.Join(voices, ","), nil
+}
+
+// The values of ai.read_aloud_offline_voice.
+const (
+	// ReadAloudOfflinePrimaryPause prepares with the read-aloud voice and
+	// waits while it cannot be reached.
+	ReadAloudOfflinePrimaryPause = "primary_pause"
+	// ReadAloudOfflinePrimaryFallback prepares with the read-aloud voice and
+	// lets the fallback voice fill in while it cannot be reached.
+	ReadAloudOfflinePrimaryFallback = "primary_fallback"
+	// ReadAloudOfflineFallback prepares with the fallback voice only.
+	ReadAloudOfflineFallback = "fallback"
+)
+
+// ReadAloudOfflineVoice reads ai.read_aloud_offline_voice; anything else is
+// the default, primary_pause.
+func ReadAloudOfflineVoice(raw string) string {
+	switch value := strings.TrimSpace(raw); value {
+	case ReadAloudOfflinePrimaryFallback, ReadAloudOfflineFallback:
+		return value
+	}
+	return ReadAloudOfflinePrimaryPause
+}
+
+func normalizeReadAloudOfflineVoice(raw string) (string, error) {
+	switch value := strings.TrimSpace(raw); value {
+	case "", ReadAloudOfflinePrimaryPause:
+		return ReadAloudOfflinePrimaryPause, nil
+	case ReadAloudOfflinePrimaryFallback, ReadAloudOfflineFallback:
+		return value, nil
+	}
+	return "", fmt.Errorf("%s must be %s, %s or %s", ReadAloudOfflineVoiceSettingKey,
+		ReadAloudOfflinePrimaryPause, ReadAloudOfflinePrimaryFallback, ReadAloudOfflineFallback)
 }
 
 // normalizeReadAloudDefaultVoice checks ai.read_aloud_default_voice.

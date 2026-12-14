@@ -100,6 +100,9 @@ export async function downloadBook(book: BookToDownload): Promise<void> {
 export async function removeDownload(contentId: string): Promise<void> {
   const profileId = booksProfileId();
   if (!profileId) return;
+  // The book's voice goes with it, on the server too.
+  const { removeVoice } = await import("./voicePack");
+  await removeVoice(contentId).catch(() => undefined);
   await removeDownloadedBook(profileId, contentId);
   window.dispatchEvent(new Event(CHANGED));
 }
