@@ -393,14 +393,21 @@ export function chosenServerVoice(offered: ServerVoices): string {
  * Read-aloud with Silo's voice when the server has one and the device is
  * online (it plays with the screen locked and in Silent mode), else the
  * device's own voices. The reader chooses either in the voice list; a Silo
- * voice that stops answering hands over to the device's for the rest of the
- * book.
+ * voice that stops answering hands over to the device's until the connection
+ * comes back, and then takes over again.
  */
 export function useReadAloud(getView: () => ReadAloudView | null, book: ReadAloudBook | null) {
   const deviceSupported = useMemo(speechAvailable, []);
   const server = useServerVoices();
   const kept = useKeptVoice(book?.contentId);
   const [serverFailed, setServerFailed] = useState(false);
+  // A Silo voice that failed is tried again once the connection is back.
+  const online = useOnline();
+  const [wasOnline, setWasOnline] = useState(online);
+  if (online !== wasOnline) {
+    setWasOnline(online);
+    if (online) setServerFailed(false);
+  }
   const [state, setState] = useState<ReadAloudState>("off");
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
   const [allVoices, setAllVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -425,6 +432,8 @@ export function useReadAloud(getView: () => ReadAloudView | null, book: ReadAlou
     [serverFailed],
   );
   const usesServer = pickServerVoice(server, kept, serverFailed, book, prefs.voice) !== null;
+  /** The kind of voice reading: handed over by the effect below when usesServer changes. */
+  const usedServerRef = useRef(usesServer);
 
   const deviceRef = useRef<ReadAloudEngine | null>(null);
   const device = useCallback(() => {
@@ -452,6 +461,7 @@ export function useReadAloud(getView: () => ReadAloudView | null, book: ReadAlou
       onState: setState,
       onLang: setLang,
       onFail: (at) => {
+        usedServerRef.current = false;
         setServerFailed(true);
         if (deviceSupported) void device().start(at);
       },
@@ -462,6 +472,16 @@ export function useReadAloud(getView: () => ReadAloudView | null, book: ReadAlou
     () => (usesServer ? serverEngine() : device()),
     [usesServer, serverEngine, device],
   );
+
+  // The kind of voice changed under a reading (the connection went or came
+  // back, or the server's voices arrived): the other one reads on.
+  useEffect(() => {
+    const before = usedServerRef.current;
+    usedServerRef.current = usesServer;
+    if (before === usesServer || state === "off") return;
+    (before ? serverEngine() : device()).stop();
+    void (usesServer ? serverEngine() : device()).start();
+  }, [usesServer, state, serverEngine, device]);
 
   useEffect(() => {
     if (!deviceSupported) return;
@@ -489,6 +509,7 @@ export function useReadAloud(getView: () => ReadAloudView | null, book: ReadAlou
       setPrefs(merged);
       storage.set(storage.KEYS.BOOKS_APP_READ_ALOUD, JSON.stringify(merged));
       const after = serverVoiceFor(merged.voice) !== null;
+      usedServerRef.current = after;
       if (state !== "off" && before !== after) {
         // From one kind of voice to the other: the other one reads on.
         (before ? serverEngine() : device()).stop();

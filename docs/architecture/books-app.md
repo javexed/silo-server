@@ -131,7 +131,8 @@ few seconds for the saved percentage.
   word in the text) and speed is the element's `playbackRate`. Media Session
   gives the lock screen the book, its cover and play, pause and sentence
   back and on. Offline, or when the voice fails, the device's voices read
-  instead (from the page shown) for the rest of the book.
+  instead (from the page shown) until the connection is back; then Silo's
+  voice takes over again, mid-listen too.
 
 ## Installing
 
