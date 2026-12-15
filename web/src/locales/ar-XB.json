@@ -70294,6 +70294,12 @@
       "value": "\u200F\u202EDefault voice\u202C"
     }
   ],
+  "web.admin.settings.ai.readAloud.downloadVoice": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EAlways download with voice\u202C"
+    }
+  ],
   "web.admin.settings.ai.readAloud.fallback": [
     {
       "type": 0,

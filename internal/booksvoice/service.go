@@ -70,6 +70,8 @@ type Voices struct {
 	Available bool
 	Voices    []string
 	Default   string
+	// WithDownloads: a book downloaded for offline reading gets its voice too.
+	WithDownloads bool
 }
 
 // Service makes and keeps read-aloud audio.
@@ -139,7 +141,7 @@ func (s *Service) Voices(ctx context.Context) (Voices, error) {
 			}
 		}
 	}
-	return Voices{Available: true, Voices: voices, Default: defaultVoice(ra, voices)}, nil
+	return Voices{Available: true, Voices: voices, Default: defaultVoice(ra, voices), WithDownloads: ra.DownloadVoice}, nil
 }
 
 func defaultVoice(ra config.ReadAloudConfig, voices []string) string {

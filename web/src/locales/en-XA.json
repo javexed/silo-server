@@ -72634,6 +72634,12 @@
       "value": "⟦Đéƒåûļţ ṽöîçé~~~~~~⟧"
     }
   ],
+  "web.admin.settings.ai.readAloud.downloadVoice": [
+    {
+      "type": 0,
+      "value": "⟦Åļŵåýš đöŵñļöåđ ŵîţĥ ṽöîçé~~~~~~~~~~~⟧"
+    }
+  ],
   "web.admin.settings.ai.readAloud.fallback": [
     {
       "type": 0,

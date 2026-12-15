@@ -534,6 +534,8 @@ func LoadFromDB(m map[string]string) (*Config, error) {
 		DefaultVoice: strings.TrimSpace(m[ReadAloudDefaultVoiceSettingKey]),
 		OfflineVoice: ReadAloudOfflineVoice(m[ReadAloudOfflineVoiceSettingKey]),
 	}
+	// A stored value that is not a bool reads as off: NormalizeAdminSetting refuses those.
+	cfg.AI.ReadAloud.DownloadVoice, _ = boolOr(m, ReadAloudDownloadVoiceSettingKey, false)
 	for _, key := range []string{AIReadAloudProviderSettingKey, AIReadAloudFallbackProviderSettingKey} {
 		id := strings.TrimSpace(m[key])
 		if baseURL, apiKey, ok := aiProviders.Resolve(id, AICapabilityVoice); ok {

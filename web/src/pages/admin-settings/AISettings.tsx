@@ -58,6 +58,7 @@ const READ_ALOUD_KEYS = [
   "ai.read_aloud_voices",
   "ai.read_aloud_default_voice",
   "ai.read_aloud_offline_voice",
+  "ai.read_aloud_download_voice",
 ] as const;
 const OFFLINE_VOICES = ["primary_pause", "primary_fallback", "fallback"] as const;
 /** Shown here, chosen on Recommendations next to the embedding lock. */
@@ -594,6 +595,7 @@ function ReadAloudTile({
   voices: rawVoices,
   defaultVoice,
   offlineVoice,
+  downloadVoice,
   providers,
   dirty,
   onChange,
@@ -606,6 +608,7 @@ function ReadAloudTile({
   voices: string;
   defaultVoice: string;
   offlineVoice: string;
+  downloadVoice: string;
   providers: AIProvider[];
   dirty: boolean;
   onChange: (key: string, value: string) => void;
@@ -742,6 +745,14 @@ function ReadAloudTile({
             },
             { value: "fallback", label: t("web.admin.settings.ai.readAloud.offline.fallback") },
           ]}
+        />
+      ) : null}
+      {ready ? (
+        <SettingField
+          label={t("web.admin.settings.ai.readAloud.downloadVoice")}
+          type="toggle"
+          value={downloadVoice === "true" ? "true" : "false"}
+          onChange={(next) => onChange("ai.read_aloud_download_voice", next)}
         />
       ) : null}
       {ready && all.length > 0 ? (
@@ -1256,6 +1267,7 @@ export default function AISettings() {
               voices={value("ai.read_aloud_voices")}
               defaultVoice={value("ai.read_aloud_default_voice")}
               offlineVoice={value("ai.read_aloud_offline_voice")}
+              downloadVoice={value("ai.read_aloud_download_voice")}
               providers={providers}
               dirty={readAloudDirty}
               onChange={setValue}

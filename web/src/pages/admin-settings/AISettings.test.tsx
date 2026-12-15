@@ -286,4 +286,24 @@ describe("The voice for listening offline", () => {
     await openReadAloud();
     expect(screen.queryByRole("combobox", { name: "Voice for listening offline" })).toBeNull();
   });
+
+  it("offers downloading every book with its voice, off by default", async () => {
+    settings.current = { "ai.read_aloud_provider_id": "gpu" };
+    render(page);
+    await openReadAloud();
+    const always = screen.getByRole("switch", { name: "Always download with voice" });
+    expect(always).not.toBeChecked();
+    await userEvent.click(always);
+    expect(always).toBeChecked();
+  });
+
+  it("is on when set", async () => {
+    settings.current = {
+      "ai.read_aloud_provider_id": "gpu",
+      "ai.read_aloud_download_voice": "true",
+    };
+    render(page);
+    await openReadAloud();
+    expect(screen.getByRole("switch", { name: "Always download with voice" })).toBeChecked();
+  });
 });

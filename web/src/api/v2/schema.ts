@@ -32757,6 +32757,8 @@ export interface components {
       default_voice?: string;
       /** @description The voices offered to readers. */
       voices: string[];
+      /** @description Whether a book downloaded for offline reading gets its voice too. */
+      with_downloads: boolean;
     };
     EbookVoiceSaid: {
       /** @description The audio, base64. */

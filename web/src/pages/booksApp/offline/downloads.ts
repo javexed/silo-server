@@ -89,6 +89,10 @@ export async function downloadBook(book: BookToDownload): Promise<void> {
   window.dispatchEvent(new Event(CHANGED));
   // Ask the browser not to clear the books when space runs short.
   void navigator.storage?.persist?.().catch(() => false);
+  // Its voice too, when the server gives downloaded books theirs.
+  void import("./voicePlan")
+    .then(({ voiceWithDownload }) => voiceWithDownload(book.contentId))
+    .catch(() => undefined);
   // The book is kept; keeping the app's own files goes on in the background.
   void (async () => {
     await keepBooksAppOffline().catch(() => undefined);

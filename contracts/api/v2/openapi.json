@@ -42688,11 +42688,16 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "with_downloads": {
+            "description": "Whether a book downloaded for offline reading gets its voice too.",
+            "type": "boolean"
           }
         },
         "required": [
           "available",
-          "voices"
+          "voices",
+          "with_downloads"
         ],
         "type": "object"
       },

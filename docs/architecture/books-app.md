@@ -188,8 +188,10 @@ A book can be downloaded to the device and read with no connection.
   code is loaded when the gate first shows, so the switch needs nothing.
 - Service workers need a secure page (HTTPS, or localhost), so the Download
   button only shows there.
-- **Download with voice** (under a downloaded book, when Silo has a voice;
-  `offline/VoiceDownload.tsx`, `offline/voicePack.ts`): saying a book takes
+- **Download with voice** (under a downloaded book and on each row of the
+  Downloaded list, when Silo has a voice and there is a connection;
+  `offline/VoiceDownload.tsx`, `offline/voicePlan.ts`,
+  `offline/voicePack.ts`): saying a book takes
   hours (about 1.4x real time on a GPU, 2x on Kokoro's CPU), more than a
   phone page is allowed to run, so the server does it. The app opens the
   book unseen and splits it as read-aloud does (foliate's `TTS` per section,
@@ -211,7 +213,10 @@ A book can be downloaded to the device and read with no connection.
   removing the book removes its voice. The reader plays a kept sentence's
   audio when it is in the voice chosen or the server cannot be reached
   (offline, the voice the book was downloaded with reads, words followed);
-  a sentence not kept hands over to the device's voices.
+  a sentence not kept hands over to the device's voices. With
+  `ai.read_aloud_download_voice` on (Admin > AI, "Always download with
+  voice", off by default; `with_downloads` on `GET /api/v2/ebooks/voices`),
+  every download starts its voice too, with no estimate asked.
 
 ## What Silo Books adds outside its own files
 

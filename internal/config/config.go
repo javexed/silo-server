@@ -364,6 +364,8 @@ type ReadAloudConfig struct {
 	DefaultVoice string
 	// OfflineVoice is ai.read_aloud_offline_voice (ReadAloudOffline*).
 	OfflineVoice string
+	// DownloadVoice is ai.read_aloud_download_voice: a downloaded book gets its voice too.
+	DownloadVoice bool
 }
 
 // ReadAloudProvider is one voice provider's resolved endpoint and key.

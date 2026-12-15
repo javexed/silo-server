@@ -8,6 +8,7 @@ import { booksAppHref, booksReadHref } from "@/lib/books/app";
 import type { DownloadedBookSummary } from "@/lib/books/offlineStore";
 import BooksPage from "../BooksPage";
 import { removeDownload, useDownloadedBooks, useDownloadRoom } from "./downloads";
+import VoiceDownload from "./VoiceDownload";
 
 function Cover({ book }: { book: DownloadedBookSummary }) {
   const url = useMemo(() => (book.cover ? URL.createObjectURL(book.cover) : null), [book.cover]);
@@ -56,34 +57,40 @@ export default function BooksDownloads({ offline = false }: { offline?: boolean 
         )}
         <ul className="grid list-none">
           {books?.map((book) => (
-            <li key={book.key} className="border-border flex items-center gap-3 border-b py-3">
-              <Link
-                to={booksReadHref(book.contentId)}
-                className="flex min-w-0 flex-1 items-center gap-3"
-              >
-                <Cover book={book} />
-                <span className="grid min-w-0 gap-0.5">
-                  <span dir="auto" className="line-clamp-2 text-[0.9375rem] font-medium">
-                    {book.title}
-                  </span>
-                  {book.authors.length > 0 && (
-                    <span dir="auto" className="text-muted-foreground truncate text-sm">
-                      {book.authors.join(", ")}
+            <li key={book.key} className="border-border border-b py-3">
+              <div className="flex items-center gap-3">
+                <Link
+                  to={booksReadHref(book.contentId)}
+                  className="flex min-w-0 flex-1 items-center gap-3"
+                >
+                  <Cover book={book} />
+                  <span className="grid min-w-0 gap-0.5">
+                    <span dir="auto" className="line-clamp-2 text-[0.9375rem] font-medium">
+                      {book.title}
                     </span>
-                  )}
-                  <span className="text-muted-foreground text-xs tabular-nums">
-                    {formatFileSize(book.size)}
+                    {book.authors.length > 0 && (
+                      <span dir="auto" className="text-muted-foreground truncate text-sm">
+                        {book.authors.join(", ")}
+                      </span>
+                    )}
+                    <span className="text-muted-foreground text-xs tabular-nums">
+                      {formatFileSize(book.size)}
+                    </span>
                   </span>
-                </span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => void removeDownload(book.contentId)}
-                aria-label={t("web.books.app.offline.removeBook", { title: book.title })}
-                className="text-muted-foreground hover:text-foreground flex size-11 shrink-0 items-center justify-center rounded-full"
-              >
-                <Trash2 aria-hidden="true" className="size-5" />
-              </button>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void removeDownload(book.contentId)}
+                  aria-label={t("web.books.app.offline.removeBook", { title: book.title })}
+                  className="text-muted-foreground hover:text-foreground flex size-11 shrink-0 items-center justify-center rounded-full"
+                >
+                  <Trash2 aria-hidden="true" className="size-5" />
+                </button>
+              </div>
+              {/* Under the title, past the cover (w-12) and the gap (3). */}
+              <div className="ps-15">
+                <VoiceDownload contentId={book.contentId} align="start" />
+              </div>
             </li>
           ))}
         </ul>

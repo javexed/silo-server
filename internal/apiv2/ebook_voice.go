@@ -23,6 +23,8 @@ type EbookVoices struct {
 	Available bool     `json:"available" doc:"Whether a read-aloud voice provider is set up; when false, readers use their device's voices."`
 	Voices    []string `json:"voices" doc:"The voices offered to readers."`
 	Default   string   `json:"default_voice,omitempty" doc:"The voice used when a reader has chosen none."`
+	// WithDownloads is ai.read_aloud_download_voice.
+	WithDownloads bool `json:"with_downloads" doc:"Whether a book downloaded for offline reading gets its voice too."`
 }
 type EbookVoicesOutput struct {
 	CacheControl string `header:"Cache-Control"`
@@ -71,7 +73,7 @@ func (reg *Registry) listEbookVoices(ctx context.Context, _ *struct{}) (*EbookVo
 	if err != nil {
 		return nil, serviceProblem(err)
 	}
-	return &EbookVoicesOutput{CacheControl: "private, no-store", Body: EbookVoices{Available: voices.Available, Voices: nonNilStrings(voices.Voices), Default: voices.Default}}, nil
+	return &EbookVoicesOutput{CacheControl: "private, no-store", Body: EbookVoices{Available: voices.Available, Voices: nonNilStrings(voices.Voices), Default: voices.Default, WithDownloads: voices.WithDownloads}}, nil
 }
 
 func (reg *Registry) sayEbookText(ctx context.Context, in *EbookVoiceInput) (*EbookVoiceOutput, error) {

@@ -41,6 +41,9 @@ const (
 	// ReadAloudOfflineVoiceSettingKey is which voice prepares a book to be
 	// listened to offline: one of the ReadAloudOffline* values.
 	ReadAloudOfflineVoiceSettingKey = "ai.read_aloud_offline_voice"
+	// ReadAloudDownloadVoiceSettingKey: a book downloaded to a device for
+	// reading offline gets its voice too, as with Download with voice.
+	ReadAloudDownloadVoiceSettingKey = "ai.read_aloud_download_voice"
 	// EmbeddingProviderSettingKey is read once at startup, like every
 	// recommendations.* setting: the engine and its embedding lock are built
 	// then.

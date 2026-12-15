@@ -5,13 +5,9 @@ import { AudioLines, CircleCheck, LoaderCircle } from "lucide-react";
 import { v2 } from "@/api/v2/request";
 import { appIntl, useT } from "@/i18n";
 import { formatFileSize } from "@/lib/mediaFormat";
-import { getDownloadedBook } from "@/lib/books/offlineStore";
-import { chosenServerVoice } from "../reader/useReadAloud";
-import { bookSentences, voiceEstimate } from "./bookSentences";
-import { booksProfileId } from "./downloads";
+import { cn } from "@/lib/utils";
 import { packComplete, removeVoice, startVoicePack, useVoicePack } from "./voicePack";
-
-type Plan = { fileId: number; texts: string[]; voice: string; minutes: number; bytes: number };
+import { planVoice, type VoicePlan as Plan } from "./voicePlan";
 
 function listening(minutes: number): string {
   const intl = appIntl();
@@ -30,8 +26,15 @@ const linkClass = "text-primary min-h-11 px-1 font-medium";
 /**
  * Under a downloaded book: keeps the book's voice on this device too, said
  * by the server ahead of time, so it can be listened to with no connection.
+ * Centred under the book page's Download; at the start in the Downloaded list.
  */
-export default function VoiceDownload({ contentId }: { contentId: string }) {
+export default function VoiceDownload({
+  contentId,
+  align = "center",
+}: {
+  contentId: string;
+  align?: "center" | "start";
+}) {
   const t = useT();
   const pack = useVoicePack(contentId);
   const voices = useQuery({
@@ -45,6 +48,10 @@ export default function VoiceDownload({ contentId }: { contentId: string }) {
   const [plan, setPlan] = useState<Plan | null>(null);
 
   if (pack === undefined) return null;
+  const row = cn(
+    "flex min-h-11 flex-wrap items-center gap-x-3 text-sm",
+    align === "center" ? "justify-center" : "justify-start",
+  );
 
   if (pack) {
     const complete = packComplete(pack);
@@ -52,7 +59,7 @@ export default function VoiceDownload({ contentId }: { contentId: string }) {
       style: "percent",
     });
     return (
-      <div className="flex min-h-11 flex-wrap items-center justify-center gap-x-3 text-sm">
+      <div className={row}>
         <span className="text-muted-foreground flex items-center gap-1.5">
           {complete ? (
             <CircleCheck aria-hidden="true" className="text-primary size-4" />
@@ -78,17 +85,7 @@ export default function VoiceDownload({ contentId }: { contentId: string }) {
   const measure = async () => {
     setStep("measuring");
     try {
-      const profileId = booksProfileId();
-      const book = profileId ? await getDownloadedBook(profileId, contentId) : undefined;
-      if (!book) throw new Error("not downloaded");
-      const texts = await bookSentences(book.file, book.fileName, book.format);
-      if (texts.length === 0) throw new Error("no text");
-      setPlan({
-        fileId: book.fileId,
-        texts,
-        voice: chosenServerVoice(offered),
-        ...voiceEstimate(texts),
-      });
+      setPlan(await planVoice(contentId, offered));
       setStep("idle");
     } catch {
       setStep("failed");
@@ -107,7 +104,7 @@ export default function VoiceDownload({ contentId }: { contentId: string }) {
 
   if (plan) {
     return (
-      <div className="flex min-h-11 flex-wrap items-center justify-center gap-x-3 text-sm">
+      <div className={row}>
         <span className="text-muted-foreground">
           {t("web.books.app.offline.voice.estimate", {
             duration: listening(plan.minutes),
@@ -130,7 +127,9 @@ export default function VoiceDownload({ contentId }: { contentId: string }) {
   }
 
   return (
-    <div className="grid justify-items-center">
+    <div
+      className={cn("grid", align === "center" ? "justify-items-center" : "justify-items-start")}
+    >
       <button
         type="button"
         disabled={step === "measuring"}
@@ -145,7 +144,10 @@ export default function VoiceDownload({ contentId }: { contentId: string }) {
         {t("web.books.app.offline.voice.download")}
       </button>
       {step === "failed" && (
-        <p role="alert" className="text-destructive text-center text-sm">
+        <p
+          role="alert"
+          className={cn("text-destructive text-sm", align === "center" && "text-center")}
+        >
           {t("web.books.app.offline.voice.failed")}
         </p>
       )}

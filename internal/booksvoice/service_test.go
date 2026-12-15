@@ -107,8 +107,12 @@ func TestVoices(t *testing.T) {
 		t.Fatalf("listed = %+v", v)
 	}
 	v, _ = service(t, config.ReadAloudConfig{Providers: []config.ReadAloudProvider{{BaseURL: srv.URL}}, Voices: []string{"bf_emma"}, DefaultVoice: "af_heart"}).Voices(context.Background())
-	if len(v.Voices) != 1 || v.Default != "bf_emma" {
+	if len(v.Voices) != 1 || v.Default != "bf_emma" || v.WithDownloads {
 		t.Fatalf("chosen = %+v", v)
+	}
+	v, _ = service(t, config.ReadAloudConfig{Providers: []config.ReadAloudProvider{{BaseURL: srv.URL}}, DownloadVoice: true}).Voices(context.Background())
+	if !v.WithDownloads {
+		t.Fatalf("with downloads = %+v", v)
 	}
 }
 

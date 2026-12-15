@@ -66550,6 +66550,12 @@
       "value": "Default voice"
     }
   ],
+  "web.admin.settings.ai.readAloud.downloadVoice": [
+    {
+      "type": 0,
+      "value": "Always download with voice"
+    }
+  ],
   "web.admin.settings.ai.readAloud.fallback": [
     {
       "type": 0,

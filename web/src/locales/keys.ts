@@ -6699,6 +6699,7 @@ export type MessageKey =
   | "web.admin.settings.ai.providers.usedByNote"
   | "web.admin.settings.ai.readAloud.defaultAuto"
   | "web.admin.settings.ai.readAloud.defaultVoice"
+  | "web.admin.settings.ai.readAloud.downloadVoice"
   | "web.admin.settings.ai.readAloud.fallback"
   | "web.admin.settings.ai.readAloud.noProvider"
   | "web.admin.settings.ai.readAloud.notSet"
