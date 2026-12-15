@@ -18,6 +18,7 @@ import { RouterProvider } from "react-router/dom";
 import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { queryClient } from "@/lib/query-client";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
+import { useOnline } from "@/hooks/useOnline";
 import { captureProfileRequestContext } from "@/api/client";
 import { notificationScope } from "@/api/v2/notifications";
 import { notificationKeys } from "@/hooks/queries/keys";
@@ -108,7 +109,10 @@ const EbookReader = lazy(() => import("@/pages/EbookReader"));
 const PersonDetail = lazy(importPersonDetail);
 const BoxSetPage = lazy(() => import("@/pages/BoxSetPage"));
 const BooksApp = lazy(() => import("@/pages/booksApp/BooksApp"));
-const BooksOffline = lazy(() => import("@/pages/booksApp/offline/BooksOffline"));
+const loadBooksOffline = () => import("@/pages/booksApp/offline/BooksOffline");
+const BooksOffline = lazy(loadBooksOffline);
+/** A book open in Silo Books' reader, which a change of connection leaves open. */
+const BOOKS_READER_PATH = /^\/read\/books\/[^/]+\/read\/?$/;
 const Collections = lazy(importCollections);
 const CollectionEditorPage = lazy(() => import("@/pages/CollectionEditorPage"));
 const Notifications = lazy(() => import("@/pages/Notifications"));
@@ -273,11 +277,21 @@ function RequireAuth({ children }: { children: ReactNode }) {
 /**
  * Silo Books behind the same guards as the rest of the site, except when the
  * session could not be restored for want of a connection: then the books
- * downloaded to this device open instead of the sign-in page.
+ * downloaded to this device open instead of the sign-in page. They open too
+ * when the connection drops while the app is in use, and the app comes back
+ * with the connection; a book being read stays open through either change.
  */
 function BooksGate() {
   const { user, loading, sessionRestoreUnavailable } = useAuth();
-  if (!user && !loading && sessionRestoreUnavailable) {
+  const online = useOnline();
+  const { pathname } = useLocation();
+  const [offlineView, setOfflineView] = useState(() => !navigator.onLine);
+  if (offlineView === online && !BOOKS_READER_PATH.test(pathname)) setOfflineView(!online);
+  // Loaded while there is a connection, for the moment there is none.
+  useEffect(() => {
+    void loadBooksOffline().catch(() => undefined);
+  }, []);
+  if (offlineView || (!user && !loading && sessionRestoreUnavailable)) {
     return (
       <Suspense fallback={null}>
         <BooksOffline />

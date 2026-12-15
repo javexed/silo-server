@@ -180,6 +180,11 @@ A book can be downloaded to the device and read with no connection.
   `sessionRestoreUnavailable`, and `BooksGate` (App.tsx) then shows
   `offline/BooksOffline.tsx` (the downloads and the reader) instead of the
   sign-in page. Downloads offline are the last profile's.
+- **Losing the connection in use:** `BooksGate` follows `navigator.onLine`
+  (`hooks/useOnline.ts`) and shows `BooksOffline` while it is false, the
+  app again when it is back; a book open in the reader stays open through
+  either change, and the view follows once it is closed. `BooksOffline`'s
+  code is loaded when the gate first shows, so the switch needs nothing.
 - Service workers need a secure page (HTTPS, or localhost), so the Download
   button only shows there.
 - **Download with voice** (under a downloaded book, when Silo has a voice;

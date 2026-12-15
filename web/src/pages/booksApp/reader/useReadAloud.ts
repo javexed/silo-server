@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
+import { useOnline } from "@/hooks/useOnline";
 import { v2 } from "@/api/v2/request";
 
 import { getVoiceClip, type VoiceClip, type VoicePack } from "@/lib/books/offlineStore";
@@ -320,20 +321,6 @@ function useServerVoices() {
     retry: false,
   });
   return online && query.data?.available ? query.data : null;
-}
-
-function useOnline(): boolean {
-  const [online, setOnline] = useState(() => navigator.onLine);
-  useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => {
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
-    };
-  }, []);
-  return online;
 }
 
 /** The book's voice kept on this device: the voice, and a sentence's audio by its text. */
