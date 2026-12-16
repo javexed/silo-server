@@ -359,8 +359,15 @@ async function run() {
         });
         continue;
       }
-      await fetchTitle(context, { ...entry, state: "downloading", preparing: undefined }, row);
-      fetched = true;
+      const before = entry.received;
+      const after = await fetchTitle(
+        context,
+        { ...entry, state: "downloading", preparing: undefined },
+        row,
+      );
+      // A try that brought nothing (a failing server, a dropped connection)
+      // waits like a preparing title instead of asking again at once.
+      if (after.state !== "downloading" || after.received > before) fetched = true;
     }
     if (!fetched) await pause(PREPARING_POLL_MS);
   }
@@ -459,7 +466,7 @@ async function fetchTitle(
   context: ProfileRequestContextSnapshot,
   start: OfflineEntry,
   row: DownloadEntry,
-) {
+): Promise<OfflineEntry> {
   const controller = new AbortController();
   active = { id: start.id, controller };
   const stop = () => controller.abort();
@@ -475,23 +482,30 @@ async function fetchTitle(
       // The server may have lost and requeued the file meanwhile; a device
       // holding every byte still reports it complete (§4.3).
       await report(context, entry, "completed").catch(() => undefined);
-      await saveEntry({ ...entry, state: "ready", error: undefined });
+      entry = { ...entry, state: "ready", error: undefined };
+      await saveEntry(entry);
     }
+    return entry;
   } catch (error) {
-    if (controller.signal.aborted) return;
+    if (controller.signal.aborted) return entry;
+    let next = entry;
     if (error instanceof OfflineQuotaError) {
       await truncateFile(entry.id, "media", 0).catch(() => undefined);
-      await saveEntry({ ...entry, state: "failed", received: 0, error: "space" });
+      next = { ...entry, state: "failed", received: 0, error: "space" };
     } else if (error instanceof V2ProblemError && error.problemType === "prepared_file_expired") {
       await v2("POST /api/v2/downloads/{id}/prepare", {
         path: { id: entry.id },
         profileContext: context,
       }).catch(() => undefined);
-      await saveEntry({ ...entry, state: "preparing" });
+      next = { ...entry, state: "preparing" };
     } else if (error instanceof V2ProblemError && (error.status === 404 || error.status === 409)) {
-      await saveEntry({ ...entry, state: "failed", error: error.problemType });
+      next = { ...entry, state: "failed", error: error.problemType };
+    } else {
+      // Anything else (a dropped connection, a busy server): tried again later.
+      return entry;
     }
-    // Anything else (a dropped connection, a busy server): tried again later.
+    await saveEntry(next);
+    return next;
   } finally {
     window.removeEventListener("offline", stop);
     if (active?.controller === controller) active = null;
@@ -537,8 +551,10 @@ async function fetchFile(
     }
     piece = [];
     pieceBytes = 0;
+    // The buffer moves to the worker: its length must be read first.
+    const length = bytes.byteLength;
     await writeRange(entry.id, "media", offset, bytes.buffer);
-    offset += bytes.byteLength;
+    offset += length;
     entry = { ...entry, received: offset };
     if (offset - savedAt >= SAVE_EVERY) {
       savedAt = offset;
