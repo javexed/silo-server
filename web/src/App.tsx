@@ -22,6 +22,8 @@ import { captureProfileRequestContext } from "@/api/client";
 import { notificationScope } from "@/api/v2/notifications";
 import { notificationKeys } from "@/hooks/queries/keys";
 import { syncWebPushSubscription } from "@/lib/webPush";
+import { useOnline } from "@/hooks/useOnline";
+import { hasOfflineEntries } from "@/lib/offlineVideo/store";
 import { CHANGE_PASSWORD_PATH } from "@/hooks/usePostSignInNavigation";
 import { useCurrentProfile } from "@/hooks/useCurrentProfile";
 import { useIsActingAdmin } from "@/hooks/useIsActingAdmin";
@@ -155,6 +157,9 @@ const AdminPolicyLayout = lazy(() => import("@/pages/admin-policy/AdminPolicyLay
 const Recommendations = lazy(importRecommendations);
 const RecommendationsSection = lazy(() => import("@/pages/RecommendationsSection"));
 const Calendar = lazy(() => import("@/pages/Calendar"));
+const Downloaded = lazy(() => import("@/pages/downloaded/Downloaded"));
+const DownloadedPlayer = lazy(() => import("@/pages/downloaded/DownloadedPlayer"));
+const OfflineApp = lazy(() => import("@/pages/downloaded/OfflineApp"));
 const Signup = lazy(() => import("@/pages/Signup"));
 const InviteClaim = lazy(() => import("@/pages/InviteClaim"));
 const PasswordReset = lazy(() => import("@/pages/PasswordReset"));
@@ -526,12 +531,67 @@ function LegacyUserCollectionRedirect() {
   );
 }
 
+const DOWNLOADED_PATH = "/downloaded";
+const DOWNLOADED_PLAYER_PATH = /^\/downloaded\/[^/]+\/?$/;
+
+/**
+ * With no connection, a device that has downloaded titles opens on them
+ * (pages/downloaded/OfflineApp) instead of screens that need the server; the
+ * rest of the app comes back with the connection. Also resumes downloads
+ * once a profile is chosen. See docs/architecture/web-offline-downloads.md.
+ */
+function OfflineGate({ children }: { children: ReactNode }) {
+  const online = useOnline();
+  const { pathname } = useLocation();
+  const { user, profile, loading, sessionRestoreUnavailable } = useAuth();
+  const [hasDownloads, setHasDownloads] = useState<boolean | null>(null);
+  useEffect(() => {
+    let current = true;
+    void hasOfflineEntries().then((has) => {
+      if (current) setHasDownloads(has);
+    });
+    return () => {
+      current = false;
+    };
+  }, [online]);
+  const profileId = profile?.id;
+  useEffect(() => {
+    if (!hasDownloads || !profileId) return;
+    void import("@/lib/offlineVideo/engine")
+      .then(({ kickOfflineDownloads, startOfflineDownloadEngine }) => {
+        startOfflineDownloadEngine();
+        kickOfflineDownloads();
+      })
+      .catch(() => undefined);
+    void import("@/lib/offlineVideo/offlineShell")
+      .then(({ refreshAppOffline }) => refreshAppOffline())
+      .catch(() => undefined);
+  }, [hasDownloads, profileId]);
+
+  const offline = !online || (!user && !loading && sessionRestoreUnavailable);
+  // The player plays the same online or not; don't swap it out mid-film.
+  if (DOWNLOADED_PLAYER_PATH.test(pathname)) return <>{children}</>;
+  if (offline && hasDownloads === null) return null;
+  if (offline && hasDownloads) {
+    return (
+      <Suspense fallback={null}>
+        <OfflineApp />
+      </Suspense>
+    );
+  }
+  return <>{children}</>;
+}
+
 // Re-renders the entire routed page tree when the date/time format
 // preference changes, so pages formatting dates via lib/datetime module state
 // pick up the new preference without per-component subscriptions.
 function ReactiveAppRoutes() {
   useDateTimeFormat();
-  return <AppRoutes />;
+  return (
+    <OfflineGate>
+      <AppRoutes />
+    </OfflineGate>
+  );
 }
 
 function UICustomizedLayout({ children }: { children: ReactNode }) {
@@ -558,6 +618,8 @@ function AppRoutes() {
       {/* Shared Watch Party links: offers the native app on phones, else forwards to /rooms. */}
       <Route path="/rooms/join" element={<WatchPartyInvite />} />
       <Route path="/household-setup" element={<HouseholdSetup />} />
+      {/* Plays from this device only, signed in or not, online or not. */}
+      <Route path={`${DOWNLOADED_PATH}/:id`} element={<DownloadedPlayer />} />
       <Route
         path="/*"
         element={
@@ -842,6 +904,7 @@ function AppRoutes() {
                             element={<RecommendationsSection />}
                           />
                           <Route path="/calendar" element={<Calendar />} />
+                          <Route path="/downloaded" element={<Downloaded />} />
                           <Route path="/notifications" element={<Notifications />} />
                           <Route
                             path="/issues"

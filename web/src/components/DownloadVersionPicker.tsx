@@ -14,6 +14,7 @@ import { formatFileSize } from "@/lib/mediaFormat";
 import { StaleApiRequestContextError } from "@/api/client";
 import { launchDirectDownload } from "@/api/v2/directDownloads";
 import { buildQualitySummary, sortByResolution } from "@/pages/ItemDetail/components/VersionFlyout";
+import OfflineDownloadSection, { type OfflineDownloadTarget } from "./OfflineDownloadSection";
 
 interface DownloadVersionPickerProps {
   open: boolean;
@@ -23,6 +24,8 @@ interface DownloadVersionPickerProps {
   summaryBuilder?: (version: FileVersion) => string;
   /** The versions are one presentation's parts in play order; list them as given. */
   partsInOrder?: boolean;
+  /** Also offer downloading into Silo to watch offline. */
+  offline?: OfflineDownloadTarget;
 }
 
 export default function DownloadVersionPicker({
@@ -32,6 +35,7 @@ export default function DownloadVersionPicker({
   title,
   summaryBuilder,
   partsInOrder = false,
+  offline,
 }: DownloadVersionPickerProps) {
   const t = useT();
   const sorted = partsInOrder ? versions : sortByResolution(versions);
@@ -77,6 +81,10 @@ export default function DownloadVersionPicker({
           </DialogTitle>
           <DialogDescription>{t("web.downloads.versionPicker.description")}</DialogDescription>
         </DialogHeader>
+
+        {offline && open && (
+          <OfflineDownloadSection target={offline} onStarted={() => onOpenChange(false)} />
+        )}
 
         <div className="space-y-2">
           {sorted.map((version) => {

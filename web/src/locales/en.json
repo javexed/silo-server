@@ -118705,6 +118705,212 @@
       "pluralType": "cardinal"
     }
   ],
+  "web.downloads.offline.back": [
+    {
+      "type": 0,
+      "value": "Back"
+    }
+  ],
+  "web.downloads.offline.delete": [
+    {
+      "type": 0,
+      "value": "Remove download"
+    }
+  ],
+  "web.downloads.offline.deleteFailed": [
+    {
+      "type": 0,
+      "value": "Couldn't remove the download."
+    }
+  ],
+  "web.downloads.offline.download": [
+    {
+      "type": 0,
+      "value": "Download"
+    }
+  ],
+  "web.downloads.offline.empty": [
+    {
+      "type": 0,
+      "value": "Nothing downloaded on this device yet."
+    }
+  ],
+  "web.downloads.offline.free": [
+    {
+      "type": 1,
+      "value": "size"
+    },
+    {
+      "type": 0,
+      "value": " free on this device"
+    }
+  ],
+  "web.downloads.offline.heading": [
+    {
+      "type": 0,
+      "value": "Watch offline in Silo"
+    }
+  ],
+  "web.downloads.offline.inDownloaded": [
+    {
+      "type": 0,
+      "value": "In Downloaded"
+    }
+  ],
+  "web.downloads.offline.keepOpen": [
+    {
+      "type": 0,
+      "value": "Downloads continue while Silo is open."
+    }
+  ],
+  "web.downloads.offline.missing": [
+    {
+      "type": 0,
+      "value": "This download isn't on this device."
+    }
+  ],
+  "web.downloads.offline.notKept": [
+    {
+      "type": 0,
+      "value": "This browser may remove downloads when space runs low."
+    }
+  ],
+  "web.downloads.offline.offline": [
+    {
+      "type": 0,
+      "value": "Offline"
+    }
+  ],
+  "web.downloads.offline.play": [
+    {
+      "type": 0,
+      "value": "Play"
+    }
+  ],
+  "web.downloads.offline.quality.bitrate": [
+    {
+      "type": 1,
+      "value": "mbps"
+    },
+    {
+      "type": 0,
+      "value": " Mbps"
+    }
+  ],
+  "web.downloads.offline.quality.original": [
+    {
+      "type": 0,
+      "value": "Original"
+    }
+  ],
+  "web.downloads.offline.quality.withHeight": [
+    {
+      "type": 1,
+      "value": "mbps"
+    },
+    {
+      "type": 0,
+      "value": " Mbps · "
+    },
+    {
+      "type": 1,
+      "value": "height"
+    },
+    {
+      "type": 0,
+      "value": "p"
+    }
+  ],
+  "web.downloads.offline.qualityLabel": [
+    {
+      "type": 0,
+      "value": "Quality"
+    }
+  ],
+  "web.downloads.offline.retry": [
+    {
+      "type": 0,
+      "value": "Try again"
+    }
+  ],
+  "web.downloads.offline.startFailed": [
+    {
+      "type": 0,
+      "value": "Couldn't start the download."
+    }
+  ],
+  "web.downloads.offline.started": [
+    {
+      "type": 0,
+      "value": "Added to Downloaded"
+    }
+  ],
+  "web.downloads.offline.status.downloading": [
+    {
+      "type": 1,
+      "value": "received"
+    },
+    {
+      "type": 0,
+      "value": " of "
+    },
+    {
+      "type": 1,
+      "value": "size"
+    }
+  ],
+  "web.downloads.offline.status.failed": [
+    {
+      "type": 0,
+      "value": "Didn't download"
+    }
+  ],
+  "web.downloads.offline.status.noSpace": [
+    {
+      "type": 0,
+      "value": "Not enough space"
+    }
+  ],
+  "web.downloads.offline.status.preparing": [
+    {
+      "type": 0,
+      "value": "Preparing"
+    }
+  ],
+  "web.downloads.offline.status.preparingPercent": [
+    {
+      "type": 0,
+      "value": "Preparing · "
+    },
+    {
+      "type": 1,
+      "value": "percent"
+    },
+    {
+      "type": 0,
+      "value": "%"
+    }
+  ],
+  "web.downloads.offline.title": [
+    {
+      "type": 0,
+      "value": "Downloaded"
+    }
+  ],
+  "web.downloads.offline.titleWithContext": [
+    {
+      "type": 1,
+      "value": "context"
+    },
+    {
+      "type": 0,
+      "value": " · "
+    },
+    {
+      "type": 1,
+      "value": "title"
+    }
+  ],
   "web.downloads.versionPicker.description": [
     {
       "type": 0,
@@ -156027,6 +156233,12 @@
     {
       "type": 0,
       "value": "Discover"
+    }
+  ],
+  "web.shell.sidebar.downloaded": [
+    {
+      "type": 0,
+      "value": "Downloaded"
     }
   ],
   "web.shell.sidebar.expand": [

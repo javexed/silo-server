@@ -75,7 +75,9 @@ import {
   Puzzle,
   Send,
   Bell,
+  Download,
 } from "lucide-react";
+import { offlineDownloadsSupported } from "@/lib/offlineVideo/store";
 import { useUICustomization } from "@/hooks/useUICustomization";
 import { menuItemKey } from "@/lib/uiCustomization";
 import { Direction } from "radix-ui";
@@ -227,6 +229,8 @@ export default function AppSidebar({ onNavigate, collapsed = false, swap }: AppS
   const navigate = useViewTransitionNavigate();
   const params = useParams<{ libraryId: string }>();
   const { user, logout, clearProfile } = useAuth();
+  // Titles downloaded into this browser to watch offline.
+  const showDownloadedNav = Boolean(user?.download_allowed) && offlineDownloadsSupported();
   const { profile } = useCurrentProfile();
   // The sidebar stays mounted, so it refetches a stale household on focus:
   // otherwise a limit raised elsewhere would keep Switch Profile hidden
@@ -915,6 +919,27 @@ export default function AppSidebar({ onNavigate, collapsed = false, swap }: AppS
                     </ViewTransitionLink>
                   </li>
                 ) : null}
+                {showDownloadedNav && (
+                  <li>
+                    <ViewTransitionLink
+                      to="/downloaded"
+                      onClick={onNavigate}
+                      className={navLinkClass("/downloaded")}
+                      aria-current={isActive("/downloaded") ? "page" : undefined}
+                    >
+                      {isActive("/downloaded") && (
+                        <span
+                          className="absolute start-0 top-1/2 h-[18px] w-[3px] -translate-y-1/2 rounded-e-sm"
+                          style={{ background: "var(--primary)" }}
+                        />
+                      )}
+                      <Download className="h-[18px] w-[18px] shrink-0" />
+                      <SidebarLabel show={showLabels}>
+                        {t("web.shell.sidebar.downloaded")}
+                      </SidebarLabel>
+                    </ViewTransitionLink>
+                  </li>
+                )}
                 {showNotificationsNav && (
                   <li>
                     <ViewTransitionLink

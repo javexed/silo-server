@@ -1,0 +1,72 @@
+# Web offline downloads
+
+The web app can download a movie or an episode into the browser and play it
+with no connection, the way the mobile apps do. It uses the managed download
+flow in [downloads-api.md](../downloads-api.md) unchanged: the browser is one
+more device (`X-Silo-Device-Id`, which the web client already sends), and the
+server prepares, serves, revokes and accounts for its downloads exactly as for
+a phone. No server change is involved.
+
+## Where things live
+
+- **Media, manifest, artwork, subtitles:** the origin private file system
+  (OPFS), one directory per download under `silo-downloads/<download id>/`.
+  OPFS is used because a film is several gigabytes: the file is written in
+  ranges as it arrives and read back with `getFile()`, a disk-backed `File`,
+  so it never has to fit in memory. IndexedDB would need the whole file as one
+  value (or reassembling chunks into memory) to play it.
+- **Writes** go through a dedicated worker (`lib/offlineVideo/opfs.worker.ts`):
+  `createSyncAccessHandle()` is the write API Safari supports, and only in a
+  worker. Each write waits for the one before it on the same file.
+- **What is known about a download** (`entry.json`): state, bytes received,
+  the stored manifest, the place watching stopped and whether the server has
+  heard about it, and the profile that downloaded it. Another profile on the
+  same browser does not see it.
+
+## The engine (`lib/offlineVideo/engine.ts`)
+
+It follows §9.1: create with `expected_revision: 0` and the device's caps,
+wait while the entry is `preparing` (polling the list; the events channel is
+not needed for a foreground app), fetch the manifest, the poster and the text
+subtitles, report `downloading`, fetch the file with `Range` from the bytes
+already stored, and report `completed` once the size matches
+`integrity.expected_bytes`. A `prepared_file_expired` answer prepares it again
+(§4.12); a new revision starts the copy over; a `failed` or `revoked` entry is
+marked failed. A device that runs out of space drops the partial file.
+
+A browser downloads only while the page is open (there is no background
+transfer for a web page on iOS). The engine runs when the app starts with a
+profile chosen, when it returns to the foreground, when the connection comes
+back and when a download is started, and stops when nothing is left to do.
+Interrupted transfers resume from the stored byte count.
+
+Caps describe a plain `<video>` element: the progressive codec lists, MP4
+only, SDR. The server therefore converts what the element can't play, and the
+offline player needs no HLS, MSE or decode engine.
+
+Watch positions recorded offline are sent with `POST /sync/progress` (§7.1)
+the next time the engine runs online. Removing a download deletes the local
+files at once and the server entry when online (queued in `localStorage`).
+
+## Opening with no connection
+
+- `public/sw.js`, the existing push worker, also keeps the app's own files
+  once something is downloaded: the page network-first with the kept copy as
+  the fallback, hashed `/assets/*` cache-first, and the files the page reports
+  loading (`{type: "keep"}` messages, sent at the first download and at each
+  start afterwards so a new release is kept too). Before the first download it
+  keeps nothing and passes every request through. The API is never cached.
+- `App.tsx` `OfflineGate`: with no connection (or a session that can't be
+  restored) on a device that has downloads, the app shows
+  `pages/downloaded/OfflineApp` instead of screens that need the server. The
+  player route `/downloaded/:id` sits outside the gate and outside sign-in, so
+  playback is not interrupted when the connection drops or returns.
+
+## Limits
+
+- Only text subtitles (SRT, WebVTT) are kept; styled (ASS) and image (PGS)
+  subtitles are left out offline.
+- A multi-part title is downloaded as the version the server picks.
+- Browsers may still clear storage under pressure;
+  `navigator.storage.persist()` is requested and the page says when it was
+  refused.

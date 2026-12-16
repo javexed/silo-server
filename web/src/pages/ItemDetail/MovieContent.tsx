@@ -394,6 +394,12 @@ export default function MovieContent({
             versions={downloadVersions}
             partsInOrder
             title={title}
+            offline={{
+              contentId: item.content_id,
+              mediaFileId: downloadVersions.length === 1 ? downloadVersions[0]!.file_id : undefined,
+              title,
+              year: item.year ?? undefined,
+            }}
           />
           <SubtitleSearchDialog
             open={subtitleSearchOpen}

@@ -557,6 +557,20 @@ export default function EpisodeContent({
         versions={downloadVersions}
         partsInOrder
         title={title}
+        offline={
+          item.series_id
+            ? {
+                contentId: item.series_id,
+                episodeId: item.content_id,
+                mediaFileId:
+                  downloadVersions.length === 1 ? downloadVersions[0]!.file_id : undefined,
+                title,
+                seriesTitle: item.series_title ?? undefined,
+                seasonNumber: item.season_number ?? undefined,
+                episodeNumber: item.episode_number ?? undefined,
+              }
+            : undefined
+        }
       />
       <SubtitleSearchDialog
         open={subtitleSearchOpen}

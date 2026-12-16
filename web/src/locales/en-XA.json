@@ -128993,6 +128993,220 @@
       "pluralType": "cardinal"
     }
   ],
+  "web.downloads.offline.back": [
+    {
+      "type": 0,
+      "value": "⟦Ɓåçķ~~⟧"
+    }
+  ],
+  "web.downloads.offline.delete": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéɱöṽé đöŵñļöåđ~~~~~~⟧"
+    }
+  ],
+  "web.downloads.offline.deleteFailed": [
+    {
+      "type": 0,
+      "value": "⟦Çöûļđñ'ţ ŕéɱöṽé ţĥé đöŵñļöåđ.~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.downloads.offline.download": [
+    {
+      "type": 0,
+      "value": "⟦Đöŵñļöåđ~~~~⟧"
+    }
+  ],
+  "web.downloads.offline.empty": [
+    {
+      "type": 0,
+      "value": "⟦Ñöţĥîñĝ đöŵñļöåđéđ öñ ţĥîš đéṽîçé ýéţ.~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.downloads.offline.free": [
+    {
+      "type": 1,
+      "value": "size"
+    },
+    {
+      "type": 0,
+      "value": "⟦ ƒŕéé öñ ţĥîš đéṽîçé~~~~~~~~⟧"
+    }
+  ],
+  "web.downloads.offline.heading": [
+    {
+      "type": 0,
+      "value": "⟦Ŵåţçĥ öƒƒļîñé îñ Šîļö~~~~~~~~~⟧"
+    }
+  ],
+  "web.downloads.offline.inDownloaded": [
+    {
+      "type": 0,
+      "value": "⟦Îñ Đöŵñļöåđéđ~~~~~~⟧"
+    }
+  ],
+  "web.downloads.offline.keepOpen": [
+    {
+      "type": 0,
+      "value": "⟦Đöŵñļöåđš çöñţîñûé ŵĥîļé Šîļö îš öþéñ.~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.downloads.offline.missing": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥîš đöŵñļöåđ îšñ'ţ öñ ţĥîš đéṽîçé.~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.downloads.offline.notKept": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥîš ƀŕöŵšéŕ ɱåý ŕéɱöṽé đöŵñļöåđš ŵĥéñ šþåçé ŕûñš ļöŵ.~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.downloads.offline.offline": [
+    {
+      "type": 0,
+      "value": "⟦Öƒƒļîñé~~~⟧"
+    }
+  ],
+  "web.downloads.offline.play": [
+    {
+      "type": 0,
+      "value": "⟦Þļåý~~⟧"
+    }
+  ],
+  "web.downloads.offline.quality.bitrate": [
+    {
+      "type": 1,
+      "value": "mbps"
+    },
+    {
+      "type": 0,
+      "value": "⟦ Ṁƀþš~~⟧"
+    }
+  ],
+  "web.downloads.offline.quality.original": [
+    {
+      "type": 0,
+      "value": "⟦Öŕîĝîñåļ~~~~⟧"
+    }
+  ],
+  "web.downloads.offline.quality.withHeight": [
+    {
+      "type": 1,
+      "value": "mbps"
+    },
+    {
+      "type": 0,
+      "value": "⟦ Ṁƀþš · "
+    },
+    {
+      "type": 1,
+      "value": "height"
+    },
+    {
+      "type": 0,
+      "value": "þ~~~~⟧"
+    }
+  ],
+  "web.downloads.offline.qualityLabel": [
+    {
+      "type": 0,
+      "value": "⟦Ǫûåļîţý~~~⟧"
+    }
+  ],
+  "web.downloads.offline.retry": [
+    {
+      "type": 0,
+      "value": "⟦Ţŕý åĝåîñ~~~~⟧"
+    }
+  ],
+  "web.downloads.offline.startFailed": [
+    {
+      "type": 0,
+      "value": "⟦Çöûļđñ'ţ šţåŕţ ţĥé đöŵñļöåđ.~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.downloads.offline.started": [
+    {
+      "type": 0,
+      "value": "⟦Åđđéđ ţö Đöŵñļöåđéđ~~~~~~~~⟧"
+    }
+  ],
+  "web.downloads.offline.status.downloading": [
+    {
+      "type": 1,
+      "value": "received"
+    },
+    {
+      "type": 0,
+      "value": "⟦ öƒ "
+    },
+    {
+      "type": 1,
+      "value": "size"
+    },
+    {
+      "type": 0,
+      "value": "~~⟧"
+    }
+  ],
+  "web.downloads.offline.status.failed": [
+    {
+      "type": 0,
+      "value": "⟦Đîđñ'ţ đöŵñļöåđ~~~~~~⟧"
+    }
+  ],
+  "web.downloads.offline.status.noSpace": [
+    {
+      "type": 0,
+      "value": "⟦Ñöţ éñöûĝĥ šþåçé~~~~~~~⟧"
+    }
+  ],
+  "web.downloads.offline.status.preparing": [
+    {
+      "type": 0,
+      "value": "⟦Þŕéþåŕîñĝ~~~~⟧"
+    }
+  ],
+  "web.downloads.offline.status.preparingPercent": [
+    {
+      "type": 0,
+      "value": "⟦Þŕéþåŕîñĝ · "
+    },
+    {
+      "type": 1,
+      "value": "percent"
+    },
+    {
+      "type": 0,
+      "value": "%~~~~~~⟧"
+    }
+  ],
+  "web.downloads.offline.title": [
+    {
+      "type": 0,
+      "value": "⟦Đöŵñļöåđéđ~~~~⟧"
+    }
+  ],
+  "web.downloads.offline.titleWithContext": [
+    {
+      "type": 1,
+      "value": "context"
+    },
+    {
+      "type": 0,
+      "value": "⟦ · "
+    },
+    {
+      "type": 1,
+      "value": "title"
+    },
+    {
+      "type": 0,
+      "value": "~~⟧"
+    }
+  ],
   "web.downloads.versionPicker.description": [
     {
       "type": 0,
@@ -169207,6 +169421,12 @@
     {
       "type": 0,
       "value": "⟦Đîšçöṽéŕ~~~~⟧"
+    }
+  ],
+  "web.shell.sidebar.downloaded": [
+    {
+      "type": 0,
+      "value": "⟦Đöŵñļöåđéđ~~~~⟧"
     }
   ],
   "web.shell.sidebar.expand": [
