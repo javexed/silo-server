@@ -24,6 +24,8 @@ import {
   notifyOfflineDownloads,
   OfflineQuotaError,
   readEntry,
+  readFile,
+  rememberedProfileId,
   removeEntryFiles,
   saveEntry,
   truncateFile,
@@ -161,6 +163,9 @@ export async function startOfflineDownload(request: OfflineDownloadRequest): Pro
   };
   await saveEntry(entry);
   void keepAppOffline().catch(() => undefined);
+  // The first download of a session also starts the engine's listeners, so
+  // it goes on after the app comes back to the foreground.
+  startOfflineDownloadEngine();
   kickOfflineDownloads();
   return entry;
 }
@@ -191,6 +196,7 @@ async function forgetLocally(id: string) {
  * server hears about it the next time the app is online.
  */
 export async function deleteOfflineDownload(entry: OfflineEntry): Promise<void> {
+  if (entry.profileId !== rememberedProfileId()) return;
   await forgetLocally(entry.id);
   setPendingDeletions([...pendingDeletions(), { id: entry.id, profileId: entry.profileId }]);
   notifyOfflineDownloads();
@@ -238,7 +244,7 @@ async function sendPositions(context: ProfileRequestContextSnapshot, entries: Of
     (entry) => entry.positionSent === false && entry.position !== undefined && entry.positionAt,
   );
   if (unsent.length === 0) return;
-  await v2("POST /api/v2/sync/progress", {
+  const result = await v2("POST /api/v2/sync/progress", {
     body: {
       items: unsent.map((entry) => ({
         media_item_id: entry.mediaItemId,
@@ -249,7 +255,12 @@ async function sendPositions(context: ProfileRequestContextSnapshot, entries: Of
     },
     profileContext: context,
   });
-  for (const entry of unsent) {
+  // Each result carries its request index; a failed item stays unsent (§7.1).
+  const accepted = new Set(
+    (result.items ?? []).filter((item) => item.status === "success").map((item) => item.index),
+  );
+  for (const [index, entry] of unsent.entries()) {
+    if (!accepted.has(index)) continue;
     const current = await readEntry(entry.id);
     // A newer position recorded meanwhile stays unsent.
     if (current && current.positionAt === entry.positionAt) {
@@ -298,6 +309,23 @@ function pause(ms: number): Promise<void> {
   });
 }
 
+/** Reports finished copies whose "completed" report didn't reach the server. */
+async function sendCompletions(context: ProfileRequestContextSnapshot, entries: OfflineEntry[]) {
+  for (const entry of entries) {
+    if (entry.state !== "ready" || entry.completionSent !== false) continue;
+    let sent = true;
+    try {
+      await report(context, entry, "completed");
+    } catch (error) {
+      // Gone or replaced on the server: nothing left to report.
+      sent = error instanceof V2ProblemError && (error.status === 404 || error.status === 409);
+    }
+    if (!sent) continue;
+    const current = await readEntry(entry.id);
+    if (current) await saveEntry({ ...current, completionSent: true });
+  }
+}
+
 async function serverRows(context: ProfileRequestContextSnapshot) {
   const rows = new Map<string, DownloadEntry>();
   let cursor: string | undefined;
@@ -312,65 +340,92 @@ async function serverRows(context: ProfileRequestContextSnapshot) {
   }
 }
 
+/**
+ * One engine per browser: with two tabs open, the first one downloads and the
+ * other leaves the files alone (their writes would collide). The other tab
+ * takes over the next time it is woken after the first one is closed.
+ */
 async function run() {
-  while (navigator.onLine && document.visibilityState !== "hidden") {
-    const context = captureProfileRequestContext();
-    if (!context) return;
-    const entries = (await listEntries()).filter((entry) => entry.profileId === context.profileId);
-    await sendDeletions(context).catch(() => undefined);
-    await sendPositions(context, entries).catch(() => undefined);
-    const open = entries.filter(
-      (entry) => entry.state === "preparing" || entry.state === "downloading",
-    );
-    if (open.length === 0) return;
+  if (!navigator.locks) return runPasses();
+  await navigator.locks.request(ENGINE_LOCK, { ifAvailable: true }, async (lock) => {
+    if (lock) await runPasses();
+  });
+}
 
-    const rows = await serverRows(context);
-    let fetched = false;
-    for (const entry of open) {
-      if (!isCapturedProfileAuthorityActive(context)) return;
-      const row = rows.get(entry.id);
-      if (!row || row.status === "failed" || row.status === "revoked") {
-        await saveEntry({ ...entry, state: "failed", error: row?.status ?? "gone" });
-        continue;
-      }
-      if (row.revision !== entry.revision) {
-        // The server replaced the file: start this copy again.
-        await truncateFile(entry.id, "media", 0);
-        await saveEntry({
-          ...entry,
-          revision: row.revision,
-          received: 0,
-          size: row.file_size,
-          manifest: undefined,
-        });
-        fetched = true;
-        continue;
-      }
-      if (row.status === "preparing") {
-        await saveEntry({
-          ...entry,
-          state: "preparing",
-          size: row.file_size || entry.size,
-          preparing: {
-            progress: row.preparation?.progress,
-            queuePosition: row.preparation?.queue_position,
-            remainingSeconds: row.preparation?.remaining_seconds,
-          },
-        });
-        continue;
-      }
-      const before = entry.received;
-      const after = await fetchTitle(
-        context,
-        { ...entry, state: "downloading", preparing: undefined },
-        row,
-      );
-      // A try that brought nothing (a failing server, a dropped connection)
-      // waits like a preparing title instead of asking again at once.
-      if (after.state !== "downloading" || after.received > before) fetched = true;
+const ENGINE_LOCK = "silo-offline-downloads";
+
+async function runPasses() {
+  while (navigator.onLine && document.visibilityState !== "hidden") {
+    try {
+      if (!(await runPass())) return;
+    } catch {
+      // A failed request or write (a brief server error, a dropped
+      // connection): wait, then try again.
+      await pause(PREPARING_POLL_MS);
     }
-    if (!fetched) await pause(PREPARING_POLL_MS);
   }
+}
+
+/** One look at everything; false when nothing is left to do. */
+async function runPass(): Promise<boolean> {
+  const context = captureProfileRequestContext();
+  if (!context) return false;
+  const entries = (await listEntries()).filter((entry) => entry.profileId === context.profileId);
+  await sendDeletions(context).catch(() => undefined);
+  await sendPositions(context, entries).catch(() => undefined);
+  await sendCompletions(context, entries).catch(() => undefined);
+  const open = entries.filter(
+    (entry) => entry.state === "preparing" || entry.state === "downloading",
+  );
+  if (open.length === 0) return false;
+
+  const rows = await serverRows(context);
+  let fetched = false;
+  for (const entry of open) {
+    if (!isCapturedProfileAuthorityActive(context)) return false;
+    const row = rows.get(entry.id);
+    if (!row || row.status === "failed" || row.status === "revoked") {
+      await saveEntry({ ...entry, state: "failed", error: row?.status ?? "gone" });
+      continue;
+    }
+    if (row.revision !== entry.revision) {
+      // The server replaced the file: start this copy again.
+      await truncateFile(entry.id, "media", 0);
+      await saveEntry({
+        ...entry,
+        revision: row.revision,
+        received: 0,
+        size: row.file_size,
+        manifest: undefined,
+      });
+      fetched = true;
+      continue;
+    }
+    if (row.status === "preparing") {
+      await saveEntry({
+        ...entry,
+        state: "preparing",
+        size: row.file_size || entry.size,
+        preparing: {
+          progress: row.preparation?.progress,
+          queuePosition: row.preparation?.queue_position,
+          remainingSeconds: row.preparation?.remaining_seconds,
+        },
+      });
+      continue;
+    }
+    const before = entry.received;
+    const after = await fetchTitle(
+      context,
+      { ...entry, state: "downloading", preparing: undefined },
+      row,
+    );
+    // A try that brought nothing (a failing server, a dropped connection)
+    // waits like a preparing title instead of asking again at once.
+    if (after.state !== "downloading" || after.received > before) fetched = true;
+  }
+  if (!fetched) await pause(PREPARING_POLL_MS);
+  return true;
 }
 
 async function fetchBytes(
@@ -489,8 +544,11 @@ async function fetchTitle(
     if (entry.size > 0 && entry.received === entry.size) {
       // The server may have lost and requeued the file meanwhile; a device
       // holding every byte still reports it complete (§4.3).
-      await report(context, entry, "completed").catch(() => undefined);
-      entry = { ...entry, state: "ready", error: undefined };
+      const sent = await report(context, entry, "completed").then(
+        () => true,
+        () => false,
+      );
+      entry = { ...entry, state: "ready", error: undefined, completionSent: sent };
       await saveEntry(entry);
     }
     return entry;
@@ -527,6 +585,13 @@ async function fetchFile(
   signal: AbortSignal,
 ): Promise<OfflineEntry> {
   let entry = start;
+  if (entry.received > 0) {
+    // A crash can leave the stored count ahead of the file: resume from the
+    // bytes that are really there.
+    const media = await readFile(entry.id, "media");
+    const have = media?.size ?? 0;
+    if (have < entry.received) entry = { ...entry, received: have };
+  }
   if (entry.size > 0 && entry.received >= entry.size) return entry;
   const res = await fetchBytes(
     context,

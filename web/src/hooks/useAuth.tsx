@@ -770,6 +770,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setRestoreAttempt((attempt) => attempt + 1);
   }, []);
 
+  // A session that couldn't be restored (no connection, the server out of
+  // reach) is tried again by itself: when the connection comes back, when the
+  // app returns to the foreground, and on a timer that backs off to a minute.
+  // Otherwise an app started offline stays signed out once back online.
+  const restoreRetries = useRef(0);
+  useEffect(() => {
+    if (user) restoreRetries.current = 0;
+  }, [user]);
+  useEffect(() => {
+    if (!sessionRestoreUnavailable) return;
+    const retry = () => {
+      if (!navigator.onLine) return;
+      restoreRetries.current += 1;
+      retrySessionRestore();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") retry();
+    };
+    const delay = Math.min(60_000, 5_000 * 2 ** restoreRetries.current);
+    const timer = window.setTimeout(retry, delay);
+    window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("online", retry);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [sessionRestoreUnavailable, retrySessionRestore]);
+
   useEffect(() => {
     if (!user) {
       soleProfileBootstrapRef.current = null;

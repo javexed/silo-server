@@ -12,7 +12,7 @@ const scope = self as unknown as DedicatedWorkerGlobalScope;
 
 type Request =
   | { id: number; op: "write"; path: string[]; offset: number; bytes: ArrayBuffer }
-  | { id: number; op: "replace"; path: string[]; bytes: ArrayBuffer }
+  | { id: number; op: "replace" | "replaceSafe"; path: string[]; bytes: ArrayBuffer }
   | { id: number; op: "truncate"; path: string[]; size: number }
   | { id: number; op: "remove"; path: string[] };
 
@@ -74,6 +74,22 @@ async function handle(request: Request): Promise<void> {
           h.flush();
         }),
       );
+    case "replaceSafe":
+      // Written whole to a copy first, then over the entry: whichever write a
+      // crash interrupts, one of the two is complete (store.readEntry).
+      return serial(async () => {
+        const copy = [...request.path.slice(0, -1), `${request.path[request.path.length - 1]}.tmp`];
+        await withHandle(copy, (h) => {
+          h.truncate(0);
+          writeAll(h, request.bytes, 0);
+          h.flush();
+        });
+        await withHandle(request.path, (h) => {
+          h.truncate(0);
+          writeAll(h, request.bytes, 0);
+          h.flush();
+        });
+      });
     case "truncate":
       return serial(() =>
         withHandle(request.path, (h) => {

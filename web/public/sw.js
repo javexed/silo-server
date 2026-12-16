@@ -60,13 +60,31 @@ async function keepShell(response) {
   }
 }
 
+/** How long a page may take before the kept one is used. */
+const PAGE_WAIT_MS = 4000;
+
 async function page(request) {
+  if (!(await keeping())) return fetch(request);
+  const keptPage = () => caches.match(SHELL_KEY, { cacheName: SHELL });
+  const network = fetch(request);
+  // A server that is down but still connects can leave a page hanging, or
+  // answer with an error page: the kept page opens the downloads instead.
+  const slow = new Promise((resolve) => setTimeout(() => resolve("slow"), PAGE_WAIT_MS));
   try {
-    const response = await fetch(request);
-    if (await keeping()) void keepShell(response.clone());
+    const first = await Promise.race([network, slow]);
+    if (first === "slow") {
+      const kept = await keptPage();
+      if (kept) return kept;
+    }
+    const response = await network;
+    if (response.ok) {
+      void keepShell(response.clone());
+      return response;
+    }
+    if (response.status >= 500) return (await keptPage()) || response;
     return response;
   } catch (error) {
-    const kept = await caches.match(SHELL_KEY, { cacheName: SHELL });
+    const kept = await keptPage();
     if (kept) return kept;
     throw error;
   }
@@ -103,6 +121,9 @@ self.addEventListener("message", (event) => {
   if (data.type !== "keep" || !Array.isArray(data.urls)) return;
   event.waitUntil(
     (async () => {
+      // Only a first download starts keeping; other pages (Silo Books on a
+      // device without its own worker yet) only refresh what is kept.
+      if (data.start !== true && !(await keeping())) return;
       await fetch(SHELL_KEY, { credentials: "same-origin" })
         .then(keepShell)
         .catch(() => {});

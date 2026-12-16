@@ -3,6 +3,7 @@ import App from "./App";
 import { installPreloadErrorReload } from "./lib/reloadOnPreloadError";
 import { initPointerCapability } from "./lib/pointerCapability";
 import { installLinkTokenHandling } from "./lib/linkToken";
+import { listLoadedFilesEarly } from "./lib/offlineVideo/offlineShell";
 import "./fonts.css";
 import "./app.css";
 
@@ -11,6 +12,8 @@ installLinkTokenHandling();
 installPreloadErrorReload();
 // Before render, so the first paint already knows whether hover reveals apply.
 initPointerCapability();
+// Before anything loads, so a first download can still see every script.
+listLoadedFilesEarly();
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("Root element #root not found");

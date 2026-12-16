@@ -46,23 +46,39 @@ function loadOfflineScreens(): Promise<unknown> {
 /** How long to wait for a new worker to start before telling it what to keep. */
 const READY_WAIT_MS = 10_000;
 
-async function keepLoadedFiles(registration: ServiceWorkerRegistration): Promise<void> {
+/**
+ * The registration's own running worker. Not navigator.serviceWorker.ready:
+ * on a Silo Books page that is the Books worker (scope /read/), which would
+ * take this list for its own.
+ */
+async function activeWorker(
+  registration: ServiceWorkerRegistration,
+): Promise<ServiceWorker | null> {
+  if (registration.active) return registration.active;
+  const starting = registration.installing ?? registration.waiting;
+  if (!starting) return null;
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(() => resolve(registration.active), READY_WAIT_MS);
+    starting.addEventListener("statechange", () => {
+      if (starting.state !== "activated") return;
+      window.clearTimeout(timer);
+      resolve(registration.active ?? starting);
+    });
+  });
+}
+
+/** `start` turns keeping on; without it the worker only refreshes what it already keeps. */
+async function keepLoadedFiles(registration: ServiceWorkerRegistration, start: boolean) {
   await loadOfflineScreens().catch(() => undefined);
-  const timeout = new Promise<null>((resolve) =>
-    window.setTimeout(() => resolve(null), READY_WAIT_MS),
-  );
-  const ready = await Promise.race([navigator.serviceWorker.ready.catch(() => null), timeout]);
-  const worker = ready?.active ?? registration.active;
-  worker?.postMessage({ type: "keep", urls: loadedFiles() });
+  const worker = await activeWorker(registration);
+  worker?.postMessage({ type: "keep", start, urls: loadedFiles() });
 }
 
 /** Starts keeping the app's files (on the first download). */
 export async function keepAppOffline(): Promise<void> {
   if (!offlineShellAvailable()) return;
-  // The resource list keeps 250 entries by default; the app loads more.
-  performance.setResourceTimingBufferSize?.(2000);
   const registration = await navigator.serviceWorker.register(WORKER);
-  await keepLoadedFiles(registration);
+  await keepLoadedFiles(registration, true);
 }
 
 /**
@@ -72,7 +88,16 @@ export async function keepAppOffline(): Promise<void> {
 export async function refreshAppOffline(): Promise<void> {
   if (!offlineShellAvailable()) return;
   const registration = await navigator.serviceWorker.getRegistration(HOME);
-  if (!registration) return;
-  performance.setResourceTimingBufferSize?.(2000);
-  await keepLoadedFiles(registration);
+  // getRegistration matches by scope; only the app's own worker (scope /) counts.
+  if (!registration || new URL(registration.scope).pathname !== HOME) return;
+  await keepLoadedFiles(registration, false);
+}
+
+/**
+ * The browser lists only 250 loaded files unless asked for more, and the app
+ * loads more than that (artwork) before the first download: called at start-up
+ * so the scripts the offline screens need are still in the list then.
+ */
+export function listLoadedFilesEarly() {
+  performance.setResourceTimingBufferSize?.(5000);
 }

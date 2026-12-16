@@ -23,7 +23,11 @@ import { notificationScope } from "@/api/v2/notifications";
 import { notificationKeys } from "@/hooks/queries/keys";
 import { syncWebPushSubscription } from "@/lib/webPush";
 import { useOnline } from "@/hooks/useOnline";
-import { hasOfflineEntries } from "@/lib/offlineVideo/store";
+import {
+  hasOfflineEntries,
+  rememberedProfileId,
+  subscribeOfflineDownloads,
+} from "@/lib/offlineVideo/store";
 import { CHANGE_PASSWORD_PATH } from "@/hooks/usePostSignInNavigation";
 import { useCurrentProfile } from "@/hooks/useCurrentProfile";
 import { useIsActingAdmin } from "@/hooks/useIsActingAdmin";
@@ -534,29 +538,45 @@ function LegacyUserCollectionRedirect() {
 const DOWNLOADED_PATH = "/downloaded";
 const DOWNLOADED_PLAYER_PATH = /^\/downloaded\/[^/]+\/?$/;
 
+/** How long the connection has to stay lost before a running app switches. */
+const OFFLINE_SWITCH_MS = 20_000;
+/** Streaming playback, left alone when the connection drops. */
+const STREAMING_PATH = /^\/watch\//;
+
 /**
  * With no connection, a device that has downloaded titles opens on them
  * (pages/downloaded/OfflineApp) instead of screens that need the server; the
  * rest of the app comes back with the connection. Also resumes downloads
  * once a profile is chosen. See docs/architecture/web-offline-downloads.md.
+ *
+ * Started without a connection, the app shows the downloads at once. Once the
+ * app has been shown, a brief drop (a hand-over from Wi-Fi to cellular)
+ * changes nothing: only a connection lost for a while switches, and never
+ * during streaming playback. The address stays as it was, so the page comes
+ * back when the connection does.
  */
 function OfflineGate({ children }: { children: ReactNode }) {
   const online = useOnline();
   const { pathname } = useLocation();
   const { user, profile, loading, sessionRestoreUnavailable } = useAuth();
+  const profileId = profile?.id ?? rememberedProfileId();
   const [hasDownloads, setHasDownloads] = useState<boolean | null>(null);
   useEffect(() => {
     let current = true;
-    void hasOfflineEntries().then((has) => {
-      if (current) setHasDownloads(has);
-    });
+    const check = () =>
+      void hasOfflineEntries(rememberedProfileId()).then((has) => {
+        if (current) setHasDownloads(has);
+      });
+    check();
+    const unsubscribe = subscribeOfflineDownloads(check);
     return () => {
       current = false;
+      unsubscribe();
     };
-  }, [online]);
-  const profileId = profile?.id;
+  }, [online, profileId]);
+  const activeProfileId = profile?.id;
   useEffect(() => {
-    if (!hasDownloads || !profileId) return;
+    if (!hasDownloads || !activeProfileId) return;
     void import("@/lib/offlineVideo/engine")
       .then(({ kickOfflineDownloads, startOfflineDownloadEngine }) => {
         startOfflineDownloadEngine();
@@ -566,13 +586,39 @@ function OfflineGate({ children }: { children: ReactNode }) {
     void import("@/lib/offlineVideo/offlineShell")
       .then(({ refreshAppOffline }) => refreshAppOffline())
       .catch(() => undefined);
-  }, [hasDownloads, profileId]);
+  }, [hasDownloads, activeProfileId]);
 
-  const offline = !online || (!user && !loading && sessionRestoreUnavailable);
+  // Lost: no network, or the server can't restore the session. Back: online
+  // and the server answered (signing in again while offline keeps the view).
+  const lost = !online || (!user && !loading && sessionRestoreUnavailable);
+  const back = online && !loading && !sessionRestoreUnavailable;
+  const [appShown, setAppShown] = useState(false);
+  // Held on the downloads until the server answers again.
+  const [held, setHeld] = useState(false);
+  const streaming = STREAMING_PATH.test(pathname);
+  useEffect(() => {
+    if (back || !hasDownloads) {
+      setHeld(false);
+      return;
+    }
+    if (!lost) return;
+    if (!appShown) {
+      setHeld(true);
+      return;
+    }
+    if (streaming) return;
+    const timer = window.setTimeout(() => setHeld(true), OFFLINE_SWITCH_MS);
+    return () => window.clearTimeout(timer);
+  }, [lost, back, hasDownloads, appShown, streaming]);
+  const showOffline = Boolean(hasDownloads) && !back && (held || (!appShown && lost));
+  useEffect(() => {
+    if (user && !showOffline) setAppShown(true);
+  }, [user, showOffline]);
+
   // The player plays the same online or not; don't swap it out mid-film.
   if (DOWNLOADED_PLAYER_PATH.test(pathname)) return <>{children}</>;
-  if (offline && hasDownloads === null) return null;
-  if (offline && hasDownloads) {
+  if (!appShown && lost && hasDownloads === null) return null;
+  if (showOffline) {
     return (
       <Suspense fallback={null}>
         <OfflineApp />

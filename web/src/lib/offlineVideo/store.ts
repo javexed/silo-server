@@ -12,10 +12,14 @@
  * (opfs.worker.ts); see docs/architecture/web-offline-downloads.md.
  */
 import type { components } from "@/api/v2/schema";
+import { storage } from "@/utils/storage";
 
 export type DownloadManifest = components["schemas"]["DownloadManifest"];
 
 const ROOT = "silo-downloads";
+const ENTRY = "entry.json";
+/** The copy written first, so a crash mid-write never loses the entry. */
+const ENTRY_COPY = "entry.json.tmp";
 
 export type OfflineState =
   /** The server is preparing the file (or has it queued). */
@@ -68,6 +72,8 @@ export interface OfflineEntry {
   positionAt?: string;
   /** Whether the server has heard about `position` yet. */
   positionSent?: boolean;
+  /** False while the server hasn't heard that the copy is complete. */
+  completionSent?: boolean;
   createdAt: string;
 }
 
@@ -82,6 +88,15 @@ export function offlineDownloadsSupported(): boolean {
     typeof navigator.storage?.getDirectory === "function" &&
     typeof Worker !== "undefined"
   );
+}
+
+/**
+ * The profile whose downloads this device shows: the one last chosen here.
+ * With none remembered (signed out, or "ask who is watching") nothing is
+ * shown, so one profile never sees another's downloads.
+ */
+export function rememberedProfileId(): string | null {
+  return storage.get(storage.KEYS.PROFILE_ID) || null;
 }
 
 // ---------------------------------------------------------------------------
@@ -168,7 +183,9 @@ const entryWrites = new Map<string, Promise<void>>();
 export function saveEntry(entry: OfflineEntry): Promise<void> {
   const bytes = new TextEncoder().encode(JSON.stringify(entry)).buffer as ArrayBuffer;
   const previous = entryWrites.get(entry.id) ?? Promise.resolve();
-  const next = previous.catch(() => undefined).then(() => writeFile(entry.id, "entry.json", bytes));
+  const next = previous
+    .catch(() => undefined)
+    .then(() => send({ op: "replaceSafe", path: [ROOT, entry.id, ENTRY], bytes }, [bytes]));
   entryWrites.set(entry.id, next);
   return next.then(notifyOfflineDownloads);
 }
@@ -197,14 +214,20 @@ export async function readFile(id: string, name: string): Promise<File | null> {
   }
 }
 
-export async function readEntry(id: string): Promise<OfflineEntry | null> {
-  const file = await readFile(id, "entry.json");
+async function parseEntry(file: File | null): Promise<OfflineEntry | null> {
   if (!file) return null;
   try {
     return JSON.parse(await file.text()) as OfflineEntry;
   } catch {
     return null;
   }
+}
+
+export async function readEntry(id: string): Promise<OfflineEntry | null> {
+  return (
+    (await parseEntry(await readFile(id, ENTRY))) ??
+    (await parseEntry(await readFile(id, ENTRY_COPY)))
+  );
 }
 
 /** Every download on this device, newest first. */
@@ -221,13 +244,8 @@ export async function listEntries(): Promise<OfflineEntry[]> {
   return entries.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-/** Whether anything is downloaded at all (cheap enough for start-up). */
-export async function hasOfflineEntries(): Promise<boolean> {
-  if (!offlineDownloadsSupported()) return false;
-  const root = await rootDir();
-  if (!root) return false;
-  for await (const [, handle] of root as unknown as AsyncIterable<[string, FileSystemHandle]>) {
-    if (handle.kind === "directory") return true;
-  }
-  return false;
+/** Whether this profile has anything downloaded on this device. */
+export async function hasOfflineEntries(profileId: string | null): Promise<boolean> {
+  if (!profileId || !offlineDownloadsSupported()) return false;
+  return (await listEntries()).some((entry) => entry.profileId === profileId);
 }

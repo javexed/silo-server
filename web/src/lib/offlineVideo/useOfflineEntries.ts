@@ -1,8 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { storage } from "@/utils/storage";
 import {
   listEntries,
   offlineDownloadsVersion,
+  rememberedProfileId,
   subscribeOfflineDownloads,
   type OfflineEntry,
 } from "./store";
@@ -18,9 +18,10 @@ export function useOfflineEntries(): OfflineEntry[] | null {
     let current = true;
     void listEntries().then((all) => {
       if (!current) return;
-      // Offline the last chosen profile is still remembered on this device.
-      const profileId = storage.get(storage.KEYS.PROFILE_ID);
-      setEntries(profileId ? all.filter((entry) => entry.profileId === profileId) : all);
+      // Offline the last chosen profile is still remembered on this device;
+      // with none remembered, nothing is shown.
+      const profileId = rememberedProfileId();
+      setEntries(profileId ? all.filter((entry) => entry.profileId === profileId) : []);
     });
     return () => {
       current = false;

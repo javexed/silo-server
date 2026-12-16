@@ -3,7 +3,12 @@ import { Link, useParams } from "react-router";
 import { ArrowLeft } from "lucide-react";
 import { useT } from "@/i18n";
 import { saveOfflinePosition } from "@/lib/offlineVideo/engine";
-import { readEntry, readFile, type OfflineEntry } from "@/lib/offlineVideo/store";
+import {
+  readEntry,
+  readFile,
+  rememberedProfileId,
+  type OfflineEntry,
+} from "@/lib/offlineVideo/store";
 import { offlineSubtitleCues } from "@/lib/offlineVideo/subtitles";
 
 /** How often the watch position is written down while playing. */
@@ -28,14 +33,16 @@ export default function DownloadedPlayer() {
     let url: string | null = null;
     void (async () => {
       const found = await readEntry(id);
-      const file = found?.state === "ready" ? await readFile(id, "media") : null;
+      // Only the remembered profile's own downloads play here.
+      const own = found && found.profileId === rememberedProfileId() ? found : null;
+      const file = own?.state === "ready" ? await readFile(id, "media") : null;
       if (!current) return;
-      if (!found || !file) {
+      if (!own || !file) {
         setMissing(true);
         return;
       }
       url = URL.createObjectURL(file);
-      setEntry(found);
+      setEntry(own);
       setSrc(url);
     })();
     return () => {
@@ -70,7 +77,14 @@ export default function DownloadedPlayer() {
     const element = video.current;
     if (!element || !entry || !src) return;
     let lastSaved = entry.position ?? 0;
+    // Nothing is written down until it has played: opening and closing a
+    // title (or one that can't play) leaves its place as it was.
+    let played = false;
+    const onPlaying = () => {
+      played = true;
+    };
     const save = () => {
+      if (!played) return;
       const position = element.ended ? element.duration : element.currentTime;
       if (!Number.isFinite(position) || Math.abs(position - lastSaved) < 1) return;
       lastSaved = position;
@@ -81,6 +95,7 @@ export default function DownloadedPlayer() {
       if (position > 0 && position < element.duration - RESTART_NEAR_END_SECONDS) {
         element.currentTime = position;
       }
+      lastSaved = element.currentTime;
     };
     const onTime = () => {
       if (Math.abs(element.currentTime - lastSaved) >= SAVE_EVERY_SECONDS) save();
@@ -88,6 +103,7 @@ export default function DownloadedPlayer() {
     // A local file can be ready before this runs.
     if (element.readyState >= HTMLMediaElement.HAVE_METADATA) onLoaded();
     else element.addEventListener("loadedmetadata", onLoaded, { once: true });
+    element.addEventListener("playing", onPlaying);
     element.addEventListener("timeupdate", onTime);
     element.addEventListener("pause", save);
     element.addEventListener("ended", save);
@@ -95,6 +111,7 @@ export default function DownloadedPlayer() {
     return () => {
       save();
       element.removeEventListener("loadedmetadata", onLoaded);
+      element.removeEventListener("playing", onPlaying);
       element.removeEventListener("timeupdate", onTime);
       element.removeEventListener("pause", save);
       element.removeEventListener("ended", save);
