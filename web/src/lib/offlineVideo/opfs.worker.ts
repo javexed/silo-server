@@ -22,17 +22,15 @@ async function fileHandle(path: string[], create: boolean): Promise<FileSystemFi
   return dir.getFileHandle(path[path.length - 1]!, { create });
 }
 
-// One open handle per file at a time: a second createSyncAccessHandle on the
-// same file throws, so writes to one file wait for each other.
-const queues = new Map<string, Promise<unknown>>();
+// One operation at a time. A second createSyncAccessHandle on a file that
+// has one throws, and WebKit also fails now and then when two operations
+// create or open files in the same directory at once. Downloads run one at a
+// time anyway, so nothing is lost by waiting.
+let queue: Promise<unknown> = Promise.resolve();
 
-function serial<T>(key: string, run: () => Promise<T>): Promise<T> {
-  const previous = queues.get(key) ?? Promise.resolve();
-  const next = previous.then(run, run);
-  queues.set(
-    key,
-    next.catch(() => undefined),
-  );
+function serial<T>(run: () => Promise<T>): Promise<T> {
+  const next = queue.then(run, run);
+  queue = next.catch(() => undefined);
   return next;
 }
 
@@ -62,14 +60,14 @@ function writeAll(handle: FileSystemSyncAccessHandle, bytes: ArrayBuffer, at: nu
 async function handle(request: Request): Promise<void> {
   switch (request.op) {
     case "write":
-      return serial(request.path.join("/"), () =>
+      return serial(() =>
         withHandle(request.path, (h) => {
           writeAll(h, request.bytes, request.offset);
           h.flush();
         }),
       );
     case "replace":
-      return serial(request.path.join("/"), () =>
+      return serial(() =>
         withHandle(request.path, (h) => {
           h.truncate(0);
           writeAll(h, request.bytes, 0);
@@ -77,22 +75,22 @@ async function handle(request: Request): Promise<void> {
         }),
       );
     case "truncate":
-      return serial(request.path.join("/"), () =>
+      return serial(() =>
         withHandle(request.path, (h) => {
           h.truncate(request.size);
           h.flush();
         }),
       );
-    case "remove": {
-      let dir = await navigator.storage.getDirectory();
-      try {
-        for (const name of request.path.slice(0, -1)) dir = await dir.getDirectoryHandle(name);
-        await dir.removeEntry(request.path[request.path.length - 1]!, { recursive: true });
-      } catch (error) {
-        if ((error as DOMException)?.name !== "NotFoundError") throw error;
-      }
-      return;
-    }
+    case "remove":
+      return serial(async () => {
+        let dir = await navigator.storage.getDirectory();
+        try {
+          for (const name of request.path.slice(0, -1)) dir = await dir.getDirectoryHandle(name);
+          await dir.removeEntry(request.path[request.path.length - 1]!, { recursive: true });
+        } catch (error) {
+          if ((error as DOMException)?.name !== "NotFoundError") throw error;
+        }
+      });
   }
 }
 

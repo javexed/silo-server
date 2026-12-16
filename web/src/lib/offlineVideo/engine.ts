@@ -391,6 +391,7 @@ async function fetchBytes(
   return res;
 }
 
+/** Keeps one small file (artwork, a subtitle); a failed try is tried once more. */
 async function keepAsset(
   context: ProfileRequestContextSnapshot,
   entry: OfflineEntry,
@@ -398,10 +399,17 @@ async function keepAsset(
   name: string,
   signal: AbortSignal,
 ): Promise<boolean> {
-  const res = await fetchBytes(context, url, signal);
-  if (!res.ok) return false;
-  await writeFile(entry.id, name, await res.arrayBuffer());
-  return true;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetchBytes(context, url, signal);
+      if (!res.ok) return false;
+      await writeFile(entry.id, name, await res.arrayBuffer());
+      return true;
+    } catch (error) {
+      if (signal.aborted || attempt === 1) throw error;
+    }
+  }
+  return false;
 }
 
 /** Manifest, artwork and subtitles: small, fetched once before the file. */
