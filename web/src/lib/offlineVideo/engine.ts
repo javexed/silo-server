@@ -426,14 +426,14 @@ async function fetchExtras(
   const art = entry.episodeId
     ? (manifest.artwork_urls.poster ?? manifest.artwork_urls.series_poster)
     : manifest.artwork_urls.poster;
-  const poster = art
-    ? await keepAsset(context, entry, art, "poster", signal).catch(() => false)
-    : false;
+  // A failed fetch (a reload, a dropped connection) throws, so the manifest
+  // isn't stored and this runs again; a missing asset just stays missing.
+  const poster = art ? await keepAsset(context, entry, art, "poster", signal) : false;
   const subtitles: OfflineEntry["subtitles"] = [];
   for (const [index, subtitle] of manifest.subtitles.entries()) {
     if (!isOfflineTextSubtitle(subtitle.format)) continue;
     const file = `sub-${index}`;
-    if (await keepAsset(context, entry, subtitle.fetch_url, file, signal).catch(() => false)) {
+    if (await keepAsset(context, entry, subtitle.fetch_url, file, signal)) {
       subtitles.push({
         file,
         language: subtitle.language || undefined,
