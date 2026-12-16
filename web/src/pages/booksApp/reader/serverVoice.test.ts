@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { placeWords } from "./serverVoice";
-import { pickServerVoice, serverVoicesFor, type KeptVoice } from "./useReadAloud";
+import { keptAs, pickServerVoice, serverVoicesFor, type KeptVoice } from "./useReadAloud";
 
 describe("placeWords", () => {
   it("finds each said word in the text, skipping punctuation", () => {
@@ -86,5 +86,19 @@ describe("pickServerVoice", () => {
   it("none once the voice has failed", () => {
     expect(pickServerVoice(offered, kept, true, book, null)).toBeNull();
     expect(pickServerVoice(null, kept, true, book, null)).toBeNull();
+  });
+});
+
+describe("keptAs", () => {
+  const kept: KeptVoice = { voice: "af_heart", find: () => Promise.resolve(undefined) };
+  const live = ["af_heart", "bf_emma"];
+
+  it("lets a voice for downloads stand for the voice the book was downloaded in", () => {
+    expect(keptAs({ voice: "aiden" }, kept, live)).toEqual({ voice: "af_heart" });
+  });
+
+  it("leaves a sentence a live voice said as it is", () => {
+    expect(keptAs({ voice: "bf_emma" }, kept, live)).toEqual({ voice: "bf_emma" });
+    expect(keptAs(undefined, kept, live)).toBeUndefined();
   });
 });

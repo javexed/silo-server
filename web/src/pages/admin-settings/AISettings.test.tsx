@@ -41,13 +41,16 @@ vi.mock("@/hooks/queries/admin/aiProviders", () => ({
         { id: "other", name: "Other", type: "anthropic", capabilities: ["chat"] },
         { id: "gpu", name: "GPU voice", type: "openai_compatible", capabilities: ["voice"] },
         { id: "cpu", name: "CPU voice", type: "openai_compatible", capabilities: ["voice"] },
+        { id: "qwen", name: "Qwen voice", type: "openai_compatible", capabilities: ["voice"] },
       ],
       types: [],
     },
     isLoading: false,
   }),
   useRefreshAIProviders: () => vi.fn(),
-  useAIProviderModels: () => ({ data: { models: [] } }),
+  useAIProviderModels: (id: string) => ({
+    data: { models: [], voices: id === "qwen" ? ["aiden", "british-man"] : undefined },
+  }),
   useAIVoiceSample: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useAIProviderCreatePending: () => false,
 }));
@@ -295,6 +298,24 @@ describe("The voice for listening offline", () => {
     expect(always).not.toBeChecked();
     await userEvent.click(always);
     expect(always).toBeChecked();
+  });
+
+  it("can come from a voice for downloads, in place of the reading voices", async () => {
+    settings.current = {
+      "ai.read_aloud_provider_id": "gpu",
+      "ai.read_aloud_fallback_provider_id": "cpu",
+    };
+    render(page);
+    await openReadAloud();
+    const downloads = screen.getByRole("combobox", { name: "Voice for downloads" });
+    expect(downloads).toHaveTextContent("Same as reading");
+    expect(screen.queryByRole("combobox", { name: "Download narrator" })).toBeNull();
+    await userEvent.click(downloads);
+    await userEvent.click(screen.getByRole("option", { name: /Qwen voice/ }));
+    expect(screen.getByRole("combobox", { name: "Download narrator" })).toHaveTextContent(
+      "Automatic",
+    );
+    expect(screen.queryByRole("combobox", { name: "Voice for listening offline" })).toBeNull();
   });
 
   it("is on when set", async () => {

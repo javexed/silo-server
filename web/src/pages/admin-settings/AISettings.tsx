@@ -59,6 +59,8 @@ const READ_ALOUD_KEYS = [
   "ai.read_aloud_default_voice",
   "ai.read_aloud_offline_voice",
   "ai.read_aloud_download_voice",
+  "ai.read_aloud_prepare_provider_id",
+  "ai.read_aloud_prepare_voice",
 ] as const;
 const OFFLINE_VOICES = ["primary_pause", "primary_fallback", "fallback"] as const;
 /** Shown here, chosen on Recommendations next to the embedding lock. */
@@ -596,6 +598,8 @@ function ReadAloudTile({
   defaultVoice,
   offlineVoice,
   downloadVoice,
+  prepareID,
+  prepareVoice,
   providers,
   dirty,
   onChange,
@@ -609,6 +613,8 @@ function ReadAloudTile({
   defaultVoice: string;
   offlineVoice: string;
   downloadVoice: string;
+  prepareID: string;
+  prepareVoice: string;
   providers: AIProvider[];
   dirty: boolean;
   onChange: (key: string, value: string) => void;
@@ -621,6 +627,11 @@ function ReadAloudTile({
     (candidate) => candidate.id === providerID && candidate.capabilities.includes("voice"),
   );
   const listing = useAIProviderModels(provider ? providerID : "");
+  const preparer = providers.find(
+    (candidate) => candidate.id === prepareID && candidate.capabilities.includes("voice"),
+  );
+  const prepareListing = useAIProviderModels(preparer ? prepareID : "");
+  const prepareVoices = prepareListing.data?.voices ?? [];
   const sample = useAIVoiceSample();
   const [playing, setPlaying] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -728,7 +739,36 @@ function ReadAloudTile({
           ]}
         />
       ) : null}
-      {ready && fallbackID ? (
+      {ready ? (
+        <SettingField
+          label={t("web.admin.settings.ai.readAloud.prepare")}
+          type="select"
+          value={prepareID || NO_PROVIDER}
+          onChange={(next) => {
+            onChange("ai.read_aloud_prepare_provider_id", next === NO_PROVIDER ? "" : next);
+            onChange("ai.read_aloud_prepare_voice", "");
+          }}
+          options={[
+            { value: NO_PROVIDER, label: t("web.admin.settings.ai.readAloud.prepare.same") },
+            ...providerOptions(providers, "voice", prepareID),
+          ]}
+        />
+      ) : null}
+      {ready && preparer && prepareVoices.length > 0 ? (
+        <SettingField
+          label={t("web.admin.settings.ai.readAloud.prepareVoice")}
+          type="select"
+          value={prepareVoices.includes(prepareVoice) ? prepareVoice : AUTO_VOICE}
+          onChange={(next) =>
+            onChange("ai.read_aloud_prepare_voice", next === AUTO_VOICE ? "" : next)
+          }
+          options={[
+            { value: AUTO_VOICE, label: t("web.admin.settings.ai.readAloud.defaultAuto") },
+            ...prepareVoices.map((voice) => ({ value: voice, label: voice })),
+          ]}
+        />
+      ) : null}
+      {ready && fallbackID && !preparer ? (
         <SettingField
           label={t("web.admin.settings.ai.readAloud.offline")}
           type="select"
@@ -1268,6 +1308,8 @@ export default function AISettings() {
               defaultVoice={value("ai.read_aloud_default_voice")}
               offlineVoice={value("ai.read_aloud_offline_voice")}
               downloadVoice={value("ai.read_aloud_download_voice")}
+              prepareID={value("ai.read_aloud_prepare_provider_id")}
+              prepareVoice={value("ai.read_aloud_prepare_voice")}
               providers={providers}
               dirty={readAloudDirty}
               onChange={setValue}

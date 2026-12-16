@@ -207,12 +207,22 @@ A book can be downloaded to the device and read with no connection.
   `ai.read_aloud_offline_voice` (Admin > AI, shown with a fallback voice):
   `primary_pause` (default: waits while the read-aloud voice is off),
   `primary_fallback` (the fallback fills in; a book can change voice
-  partway) or `fallback`. While the app is open (every 30 s, on `online` and
+  partway) or `fallback`. A voice for downloads replaces that choice:
+  `ai.read_aloud_prepare_provider_id` (Admin > AI, "Voice for downloads",
+  job `read_aloud_prepare`) prepares every book, in
+  `ai.read_aloud_prepare_voice` ("Download narrator"; empty: its first
+  voice), whatever voice the reader asked for. It suits a voice too slow to
+  read live (a GPU model such as Qwen3-TTS); preparing waits while it is
+  off and no longer stands aside for readers, who use another server.
+  While the app is open (every 30 s, on `online` and
   when shown) it collects what is said, 40 sentences a request, from `GET
   .../voice/prepared`, into `voicePacks` and `voiceClips` in `silo-books`;
   removing the book removes its voice. The reader plays a kept sentence's
   audio when it is in the voice chosen or the server cannot be reached
-  (offline, the voice the book was downloaded with reads, words followed);
+  (offline, the voice the book was downloaded with reads, words followed;
+  audio from a narrator the server does not offer live, a voice for
+  downloads, counts as the voice the book was downloaded in, so it plays
+  online too);
   a sentence not kept hands over to the device's voices. With
   `ai.read_aloud_download_voice` on (Admin > AI, "Always download with
   voice", off by default; `with_downloads` on `GET /api/v2/ebooks/voices`),
@@ -232,8 +242,9 @@ those and:
 - `internal/server/frontend.go`: the `booksShell` field and the three lines
   that call `booksAppShell`; its test in `frontend_test.go`.
 - `web/src/utils/storage.ts`: the five `BOOKS_APP_*` keys.
-- `internal/config`: `ai.read_aloud_offline_voice` and the provider's
-  `Fallback` flag.
+- `internal/config`: `ai.read_aloud_offline_voice`, the provider's
+  `Fallback` flag, and the voice for downloads (`ai.read_aloud_prepare_*`,
+  the `read_aloud_prepare` job).
 - Silo's voice: `internal/booksvoice/`, `internal/apiv2/ebook_voice.go` and its
   two lines in `document.go`, `router.go` (apiv2 and api); the voice
   provider pieces (`llm/voice.go`, the Kokoro type, the read-aloud jobs and

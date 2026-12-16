@@ -72086,6 +72086,12 @@
       "value": "⟦Ŕéåđ åļöûđ (ƒåļļƀåçķ)~~~~~~~~~⟧"
     }
   ],
+  "web.admin.settings.ai.jobs.readAloudPrepare": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéåđ åļöûđ (đöŵñļöåđš)~~~~~~~~~⟧"
+    }
+  ],
   "web.admin.settings.ai.jobs.speech": [
     {
       "type": 0,
@@ -72694,6 +72700,24 @@
     {
       "type": 0,
       "value": "~~⟧"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.prepare": [
+    {
+      "type": 0,
+      "value": "⟦Ṽöîçé ƒöŕ đöŵñļöåđš~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.prepare.same": [
+    {
+      "type": 0,
+      "value": "⟦Šåɱé åš ŕéåđîñĝ~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.prepareVoice": [
+    {
+      "type": 0,
+      "value": "⟦Đöŵñļöåđ ñåŕŕåţöŕ~~~~~~~⟧"
     }
   ],
   "web.admin.settings.ai.readAloud.sampleFailed": [

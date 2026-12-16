@@ -66034,6 +66034,12 @@
       "value": "Read aloud (fallback)"
     }
   ],
+  "web.admin.settings.ai.jobs.readAloudPrepare": [
+    {
+      "type": 0,
+      "value": "Read aloud (downloads)"
+    }
+  ],
   "web.admin.settings.ai.jobs.speech": [
     {
       "type": 0,
@@ -66606,6 +66612,24 @@
     {
       "type": 1,
       "value": "voice"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.prepare": [
+    {
+      "type": 0,
+      "value": "Voice for downloads"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.prepare.same": [
+    {
+      "type": 0,
+      "value": "Same as reading"
+    }
+  ],
+  "web.admin.settings.ai.readAloud.prepareVoice": [
+    {
+      "type": 0,
+      "value": "Download narrator"
     }
   ],
   "web.admin.settings.ai.readAloud.sampleFailed": [

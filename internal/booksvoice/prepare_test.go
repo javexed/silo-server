@@ -194,3 +194,67 @@ func TestPrepareRefuses(t *testing.T) {
 		t.Fatalf("voice not offered: %v", err)
 	}
 }
+
+func TestPrepareUsesTheVoiceForDownloads(t *testing.T) {
+	var live, prep atomic.Int32
+	reading := kokoro(t, &live, false)
+	downloads := kokoro(t, &prep, false)
+	ra := config.ReadAloudConfig{
+		Providers: []config.ReadAloudProvider{{ID: "cpu", BaseURL: reading.URL}},
+		Prepare:   &config.ReadAloudProvider{ID: "gpu", BaseURL: downloads.URL},
+	}
+	s := service(t, ra)
+	// A reader being answered does not hold it up: it is another server.
+	s.liveStarted()
+	defer s.liveEnded()
+	if _, err := s.Prepare("b", 1, "bf_emma", []string{"Hi."}); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "done", func() bool {
+		st, _ := s.PrepareStatus("b", 1, "bf_emma")
+		return st.State == PrepareDone
+	})
+	if live.Load() != 0 || prep.Load() != 1 {
+		t.Fatalf("reading voice said %d, voice for downloads %d", live.Load(), prep.Load())
+	}
+	// No voice chosen: its first (voices are listed sorted).
+	clips, _, _ := s.Prepared("b", 1, "bf_emma", 0, 10)
+	if len(clips) != 1 || clips[0].Said.Voice != "af_heart" {
+		t.Fatalf("clips = %+v", clips)
+	}
+
+	ra.PrepareVoice = "bf_emma"
+	chosen := service(t, ra)
+	if _, err := chosen.Prepare("b", 1, "af_heart", []string{"Hi."}); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "done", func() bool {
+		st, _ := chosen.PrepareStatus("b", 1, "af_heart")
+		return st.State == PrepareDone
+	})
+	if clips, _, _ := chosen.Prepared("b", 1, "af_heart", 0, 10); len(clips) != 1 || clips[0].Said.Voice != "bf_emma" {
+		t.Fatalf("chosen voice clips = %+v", clips)
+	}
+}
+
+func TestPrepareWaitsForTheVoiceForDownloads(t *testing.T) {
+	var live, prep atomic.Int32
+	reading := kokoro(t, &live, false)
+	off := kokoro(t, &prep, true)
+	s := service(t, config.ReadAloudConfig{
+		Providers:    []config.ReadAloudProvider{{ID: "cpu", BaseURL: reading.URL}},
+		OfflineVoice: config.ReadAloudOfflinePrimaryFallback,
+		Prepare:      &config.ReadAloudProvider{ID: "gpu", BaseURL: off.URL},
+		PrepareVoice: "aiden",
+	})
+	if _, err := s.Prepare("b", 1, "af_heart", []string{"Hi."}); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "waiting", func() bool {
+		st, _ := s.PrepareStatus("b", 1, "af_heart")
+		return st.State == PrepareWaiting
+	})
+	if live.Load() != 0 {
+		t.Fatal("the reading voice said it while the voice for downloads was off")
+	}
+}

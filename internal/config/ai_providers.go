@@ -44,6 +44,11 @@ const (
 	// ReadAloudDownloadVoiceSettingKey: a book downloaded to a device for
 	// reading offline gets its voice too, as with Download with voice.
 	ReadAloudDownloadVoiceSettingKey = "ai.read_aloud_download_voice"
+	// AIReadAloudPrepareProviderSettingKey selects a voice that prepares books
+	// for offline listening in place of the read-aloud voices: one too slow to
+	// read live, and ReadAloudPrepareVoiceSettingKey the voice it says them in.
+	AIReadAloudPrepareProviderSettingKey = "ai.read_aloud_prepare_provider_id"
+	ReadAloudPrepareVoiceSettingKey      = "ai.read_aloud_prepare_voice"
 	// EmbeddingProviderSettingKey is read once at startup, like every
 	// recommendations.* setting: the engine and its embedding lock are built
 	// then.
@@ -392,6 +397,8 @@ const (
 	// the order tried.
 	AIJobReadAloud         AIJob = "read_aloud"
 	AIJobReadAloudFallback AIJob = "read_aloud_fallback"
+	// AIJobReadAloudPrepare prepares books for offline listening.
+	AIJobReadAloudPrepare AIJob = "read_aloud_prepare"
 )
 
 // aiProviderBindings maps each job to its binding setting and the capability
@@ -407,6 +414,7 @@ var aiProviderBindings = []struct {
 	{AIJobEmbeddings, EmbeddingProviderSettingKey, AICapabilityEmbeddings, "recommendation embeddings"},
 	{AIJobReadAloud, AIReadAloudProviderSettingKey, AICapabilityVoice, "read-aloud voice"},
 	{AIJobReadAloudFallback, AIReadAloudFallbackProviderSettingKey, AICapabilityVoice, "read-aloud fallback voice"},
+	{AIJobReadAloudPrepare, AIReadAloudPrepareProviderSettingKey, AICapabilityVoice, "voice for downloads"},
 }
 
 // Label names the job in messages.
@@ -825,9 +833,14 @@ func normalizeReadAloudOfflineVoice(raw string) (string, error) {
 
 // normalizeReadAloudDefaultVoice checks ai.read_aloud_default_voice.
 func normalizeReadAloudDefaultVoice(raw string) (string, error) {
+	return normalizeReadAloudVoiceName(ReadAloudDefaultVoiceSettingKey, raw)
+}
+
+// normalizeReadAloudVoiceName checks a setting that names one voice.
+func normalizeReadAloudVoiceName(key, raw string) (string, error) {
 	voice := strings.TrimSpace(raw)
 	if voice != "" && !readAloudVoicePattern.MatchString(voice) {
-		return "", fmt.Errorf("%s: %q is not a voice name", ReadAloudDefaultVoiceSettingKey, voice)
+		return "", fmt.Errorf("%s: %q is not a voice name", key, voice)
 	}
 	return voice, nil
 }

@@ -568,6 +568,7 @@ var adminSettingDefaults = map[string]string{
 	ReadAloudDefaultVoiceSettingKey:       "",
 	ReadAloudOfflineVoiceSettingKey:       ReadAloudOfflinePrimaryPause,
 	ReadAloudDownloadVoiceSettingKey:      "false",
+	ReadAloudPrepareVoiceSettingKey:       "",
 	"ai.max_concurrent_jobs":              "2",
 	"subtitle_ai.enabled":                 "false",
 	"subtitle_ai.transcribe_enabled":      "false",
@@ -1075,12 +1076,14 @@ func NormalizeAdminSetting(key, raw string) (string, error) {
 		legacyOpenAIEmbeddingToken, legacyEmbeddingProviderSetting:
 		return "", fmt.Errorf("%s was replaced by AI providers; choose the embedding provider on Recommendations", key)
 	case AITextProviderSettingKey, AISpeechProviderSettingKey, EmbeddingProviderSettingKey,
-		AIReadAloudProviderSettingKey, AIReadAloudFallbackProviderSettingKey:
+		AIReadAloudProviderSettingKey, AIReadAloudFallbackProviderSettingKey, AIReadAloudPrepareProviderSettingKey:
 		return value, nil
 	case ReadAloudVoicesSettingKey:
 		return normalizeReadAloudVoices(value)
 	case ReadAloudDefaultVoiceSettingKey:
 		return normalizeReadAloudDefaultVoice(value)
+	case ReadAloudPrepareVoiceSettingKey:
+		return normalizeReadAloudVoiceName(key, value)
 	case ReadAloudOfflineVoiceSettingKey:
 		return normalizeReadAloudOfflineVoice(value)
 

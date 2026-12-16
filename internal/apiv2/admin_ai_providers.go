@@ -28,7 +28,7 @@ type AdminAIProvider struct {
 	BaseURL         string   `json:"base_url" format:"uri"`
 	HasAPIKey       bool     `json:"has_api_key"`
 	Capabilities    []string `json:"capabilities" enum:"chat,embeddings,speech,voice" doc:"What the provider serves."`
-	UsedBy          []string `json:"used_by" enum:"text,speech,embeddings,read_aloud,read_aloud_fallback" doc:"Jobs currently sending requests to the provider. A provider in use cannot be deleted."`
+	UsedBy          []string `json:"used_by" enum:"text,speech,embeddings,read_aloud,read_aloud_fallback,read_aloud_prepare" doc:"Jobs currently sending requests to the provider. A provider in use cannot be deleted."`
 	ManagedByEnvVar string   `json:"managed_by_env_var,omitempty" doc:"The variable in the server's environment that declares this provider, such as SILO_CONFIG_FILE, when the deployment declares it. Updating or deleting such a provider is 422 validation_failed with code managed_by_environment."`
 }
 

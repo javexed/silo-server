@@ -366,6 +366,11 @@ type ReadAloudConfig struct {
 	OfflineVoice string
 	// DownloadVoice is ai.read_aloud_download_voice: a downloaded book gets its voice too.
 	DownloadVoice bool
+	// Prepare, when set, prepares books for offline listening in place of
+	// Providers (ai.read_aloud_prepare_provider_id), in PrepareVoice
+	// (ai.read_aloud_prepare_voice; empty: its first voice).
+	Prepare      *ReadAloudProvider
+	PrepareVoice string
 }
 
 // ReadAloudProvider is one voice provider's resolved endpoint and key.

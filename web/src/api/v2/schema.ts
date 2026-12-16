@@ -16316,7 +16316,14 @@ export interface components {
         | "kokoro"
         | "custom";
       /** @description Jobs currently sending requests to the provider. A provider in use cannot be deleted. */
-      used_by: ("text" | "speech" | "embeddings" | "read_aloud" | "read_aloud_fallback")[];
+      used_by: (
+        | "text"
+        | "speech"
+        | "embeddings"
+        | "read_aloud"
+        | "read_aloud_fallback"
+        | "read_aloud_prepare"
+      )[];
     };
     AdminAIProviderCheck: {
       message: string;

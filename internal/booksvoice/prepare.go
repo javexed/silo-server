@@ -349,13 +349,17 @@ func (s *Service) liveEnded() {
 }
 
 // nextToSay picks the oldest book with sentences left and its next one,
-// once no reader is being answered; s.mu is held.
+// once no reader is being answered (unless downloads have a voice of their
+// own); s.mu is held.
 func (s *Service) nextToSay() (job *prepareJob, index int, wait time.Duration) {
-	if s.prep.live > 0 {
-		return nil, 0, 500 * time.Millisecond
-	}
-	if quiet := liveQuiet - time.Since(s.prep.lastAt); quiet > 0 {
-		return nil, 0, quiet
+	// A voice of its own for downloads leaves the readers' voice alone.
+	if s.readAloud().Prepare == nil {
+		if s.prep.live > 0 {
+			return nil, 0, 500 * time.Millisecond
+		}
+		if quiet := liveQuiet - time.Since(s.prep.lastAt); quiet > 0 {
+			return nil, 0, quiet
+		}
 	}
 	s.loadJobs()
 	for _, candidate := range s.prep.jobs {
@@ -425,6 +429,12 @@ func (s *Service) prepareLoop(ctx context.Context) {
 // returns the voice it was said in.
 func (s *Service) sayPrepared(ctx context.Context, voice, text string) (string, error) {
 	ra := s.readAloud()
+	if ra.Prepare != nil {
+		// The voice for downloads says every book, in its own voice; when it
+		// cannot be reached, preparing waits for it.
+		voice = s.prepareVoice(ctx, *ra.Prepare, ra.PrepareVoice, voice)
+		return s.sayWith(ctx, []config.ReadAloudProvider{*ra.Prepare}, voice, text)
+	}
 	var providers []config.ReadAloudProvider
 	switch ra.OfflineVoice {
 	case config.ReadAloudOfflineFallback:
@@ -446,6 +456,10 @@ func (s *Service) sayPrepared(ctx context.Context, voice, text string) (string, 
 		// The setting names a provider that is not set up: the ones that are.
 		providers = ra.Providers
 	}
+	return s.sayWith(ctx, providers, voice, text)
+}
+
+func (s *Service) sayWith(ctx context.Context, providers []config.ReadAloudProvider, voice, text string) (string, error) {
 	if len(providers) == 0 {
 		return "", ErrUnavailable
 	}
@@ -457,4 +471,16 @@ func (s *Service) sayPrepared(ctx context.Context, voice, text string) (string, 
 		return "", err
 	}
 	return said.Voice, nil
+}
+
+// prepareVoice is the voice the voice for downloads says a book in: the one
+// chosen, else its first, else (it lists none) the one the reader asked for.
+func (s *Service) prepareVoice(ctx context.Context, provider config.ReadAloudProvider, chosen, asked string) string {
+	if chosen != "" {
+		return chosen
+	}
+	if listed, err := s.providerVoices(ctx, provider); err == nil && len(listed) > 0 {
+		return listed[0]
+	}
+	return asked
 }

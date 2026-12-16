@@ -340,6 +340,19 @@ function keptVoiceOf(pack: VoicePack): KeptVoice {
   };
 }
 
+/**
+ * A kept sentence, said by a narrator the server does not read with live (a
+ * voice for downloads), stands for the voice the book was downloaded in: it
+ * plays online too while that voice is chosen.
+ */
+export function keptAs<C extends { voice: string }>(
+  clip: C | undefined,
+  kept: KeptVoice | null,
+  live: readonly string[],
+): C | undefined {
+  return clip && kept && !live.includes(clip.voice) ? { ...clip, voice: kept.voice } : clip;
+}
+
 /** The book's kept voice, made again only when another pack is kept, not as it fills. */
 function useKeptVoice(contentId: string | undefined): KeptVoice | null {
   const pack = useVoicePack(contentId ?? "");
@@ -456,7 +469,10 @@ export function useReadAloud(getView: () => ReadAloudView | null, book: ReadAlou
     serverEngineRef.current ??= new ServerVoiceEngine(getView, {
       book: () => bookRef.current,
       voice: () => serverVoiceFor(prefsRef.current.voice) ?? "",
-      kept: (text) => keptRef.current?.find(text) ?? Promise.resolve(undefined),
+      kept: async (text) => {
+        const kept = keptRef.current;
+        return keptAs(await kept?.find(text), kept, serverRef.current?.voices ?? []);
+      },
       rate: () => prefsRef.current.rate,
       onState: setState,
       onLang: setLang,

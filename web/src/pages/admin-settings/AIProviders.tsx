@@ -50,6 +50,7 @@ const JOB_LABELS: Record<string, MessageKey> = {
   embeddings: "web.admin.settings.ai.jobs.embeddings",
   read_aloud: "web.admin.settings.ai.jobs.readAloud",
   read_aloud_fallback: "web.admin.settings.ai.jobs.readAloudFallback",
+  read_aloud_prepare: "web.admin.settings.ai.jobs.readAloudPrepare",
 };
 
 const TYPE_MONOGRAMS: Record<AIProviderType["type"], [string, string]> = {
