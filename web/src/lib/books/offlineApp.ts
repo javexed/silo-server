@@ -47,20 +47,34 @@ function loadedFiles(): string[] {
 /** How long to wait for a new worker to start before telling it what to keep. */
 const READY_WAIT_MS = 10_000;
 
+/**
+ * The registration's own running worker. Not navigator.serviceWorker.ready,
+ * which can be the app's main worker (scope /) and would take the list for
+ * its own.
+ */
+async function activeWorker(registration: ServiceWorkerRegistration): Promise<ServiceWorker | null> {
+  if (registration.active) return registration.active;
+  const starting = registration.installing ?? registration.waiting;
+  if (!starting) return null;
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(() => resolve(registration.active), READY_WAIT_MS);
+    starting.addEventListener("statechange", () => {
+      if (starting.state !== "activated") return;
+      window.clearTimeout(timer);
+      resolve(registration.active ?? starting);
+    });
+  });
+}
+
 async function keepLoadedFiles(registration: ServiceWorkerRegistration): Promise<void> {
-  const timeout = new Promise<null>((resolve) =>
-    window.setTimeout(() => resolve(null), READY_WAIT_MS),
-  );
-  const ready = await Promise.race([navigator.serviceWorker.ready.catch(() => null), timeout]);
-  const worker = ready?.active ?? registration.active;
+  const worker = await activeWorker(registration);
   worker?.postMessage({ type: "keep", urls: loadedFiles() });
 }
 
 /** Starts keeping the app's files (on the first download). */
 export async function keepBooksAppOffline(): Promise<void> {
   if (!offlineAppAvailable()) return;
-  // The resource list keeps 250 entries by default; the app loads more.
-  performance.setResourceTimingBufferSize?.(2000);
+  // The resource list is lengthened at start-up (main.tsx).
   const registration = await navigator.serviceWorker.register(WORKER, { scope: BOOKS_APP_HOME });
   await keepLoadedFiles(registration);
 }
@@ -72,8 +86,9 @@ export async function keepBooksAppOffline(): Promise<void> {
 export async function refreshBooksAppOffline(): Promise<void> {
   if (!offlineAppAvailable()) return;
   const registration = await navigator.serviceWorker.getRegistration(BOOKS_APP_HOME);
-  if (!registration) return;
-  performance.setResourceTimingBufferSize?.(2000);
+  // getRegistration falls back to the app's main worker (scope /) when Books
+  // has none: that one isn't Books' to refresh.
+  if (!registration || new URL(registration.scope).pathname !== BOOKS_APP_HOME) return;
   await registration.update().catch(() => undefined);
   await keepLoadedFiles(registration);
 }
