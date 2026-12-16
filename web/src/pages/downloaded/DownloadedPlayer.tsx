@@ -85,7 +85,9 @@ export default function DownloadedPlayer() {
     const onTime = () => {
       if (Math.abs(element.currentTime - lastSaved) >= SAVE_EVERY_SECONDS) save();
     };
-    element.addEventListener("loadedmetadata", onLoaded);
+    // A local file can be ready before this runs.
+    if (element.readyState >= HTMLMediaElement.HAVE_METADATA) onLoaded();
+    else element.addEventListener("loadedmetadata", onLoaded, { once: true });
     element.addEventListener("timeupdate", onTime);
     element.addEventListener("pause", save);
     element.addEventListener("ended", save);
