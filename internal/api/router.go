@@ -2911,7 +2911,9 @@ func newChiRouter(deps Dependencies) chi.Router {
 		v2deps.EbookFiles = ebookReaderHandler
 		v2deps.EbookAnnotations = ebookReaderHandler
 		// Silo Books' read-aloud voice (ai.read_aloud_provider_id).
-		v2deps.BooksVoice = &booksvoice.Service{Config: deps.CurrentConfig}
+		booksVoice := &booksvoice.Service{Config: deps.CurrentConfig}
+		booksVoice.ResumePreparing()
+		v2deps.BooksVoice = booksVoice
 	}
 	if diagnosticsHandler != nil {
 		v2deps.DiagnosticsIngress = diagnosticsHandler

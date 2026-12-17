@@ -294,6 +294,7 @@ func (s *Service) ForgetPrepared(contentID string, fileID int, voice string) {
 }
 
 // jobFor finds a job, dropping it when it was not asked about for too long; s.mu is held.
+// A job not yet done wakes the preparing, in case nothing has since a restart.
 func (s *Service) jobFor(contentID string, fileID int, voice string) *prepareJob {
 	s.loadJobs()
 	job := s.prep.jobs[jobID(contentID, fileID, strings.TrimSpace(voice))]
@@ -301,7 +302,29 @@ func (s *Service) jobFor(contentID string, fileID int, voice string) *prepareJob
 		s.dropJob(job)
 		return nil
 	}
+	if job != nil && job.done < len(job.Texts) {
+		s.startPreparing()
+	}
 	return job
+}
+
+// ResumePreparing goes on with the books a restart stopped part-way. Jobs
+// are kept on disk, but preparing otherwise starts only when a reader asks
+// for a book again.
+func (s *Service) ResumePreparing() {
+	s.mu.Lock()
+	s.loadJobs()
+	unfinished := false
+	for _, job := range s.prep.jobs {
+		if job.done < len(job.Texts) {
+			unfinished = true
+			break
+		}
+	}
+	s.mu.Unlock()
+	if unfinished {
+		s.startPreparing()
+	}
 }
 
 func (s *Service) touch(job *prepareJob) {

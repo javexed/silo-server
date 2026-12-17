@@ -89,6 +89,32 @@ func TestPrepareResumesAfterARestart(t *testing.T) {
 	}
 }
 
+// A restart goes on by itself: no reader has to ask for the book again.
+func TestPrepareGoesOnAfterARestartUnasked(t *testing.T) {
+	for _, how := range []string{"at start", "when asked how far"} {
+		t.Run(how, func(t *testing.T) {
+			var calls atomic.Int32
+			srv := kokoro(t, &calls, false)
+			cfg := &config.Config{}
+			cfg.AI.ReadAloud = config.ReadAloudConfig{Providers: []config.ReadAloudProvider{{ID: "k", BaseURL: srv.URL}}}
+			dir := t.TempDir()
+			first := &Service{Config: func() *config.Config { return cfg }, Dir: dir}
+			first.mu.Lock()
+			first.loadJobs()
+			first.saveJob(&prepareJob{ID: jobID("b", 1, "af_heart"), ContentID: "b", FileID: 1, Voice: "af_heart", Texts: []string{"A.", "B."}, Said: []string{"", ""}, Created: time.Now(), Touched: time.Now()})
+			first.mu.Unlock()
+
+			second := &Service{Config: func() *config.Config { return cfg }, Dir: dir}
+			if how == "at start" {
+				second.ResumePreparing()
+			} else if _, err := second.PrepareStatus("b", 1, "af_heart"); err != nil {
+				t.Fatal(err)
+			}
+			waitFor(t, "done", func() bool { return calls.Load() == 2 })
+		})
+	}
+}
+
 func TestPreparePausesOrFallsBackAsSet(t *testing.T) {
 	var calls atomic.Int32
 	down := kokoro(t, &calls, true)
