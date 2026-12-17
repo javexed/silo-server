@@ -82,6 +82,7 @@ const (
 // destination. TestEverySwitchSettingIsDecided fails on a switch setting in
 // neither this list nor accessSettings.
 var restoredFlagSettings = map[string]string{
+	"ai.read_aloud_download_voice":                         "how a permitted download is prepared",
 	"allow_4k_transcode":                                   whyCapacity,
 	"catalog.scope_versions_to_library":                    "presentation",
 	"catalog.search.meilisearch.binary_quantized":          "search index tuning",

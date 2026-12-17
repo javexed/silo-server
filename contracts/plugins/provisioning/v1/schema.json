@@ -58,14 +58,14 @@
       "additionalProperties": false,
       "required": ["type"],
       "properties": {
-        "type": { "enum": ["openai", "gemini", "openrouter", "groq", "ollama", "whisper", "custom"] },
+        "type": { "enum": ["openai", "gemini", "openrouter", "groq", "ollama", "whisper", "kokoro", "custom"] },
         "name": { "type": "string", "minLength": 1, "maxLength": 80 },
         "base_url": { "type": "string", "minLength": 1 },
         "capabilities": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "enum": ["chat", "embeddings", "speech"] }
+          "items": { "enum": ["chat", "embeddings", "speech", "voice"] }
         },
         "api_key": { "$ref": "#/$defs/secretReference" }
       }

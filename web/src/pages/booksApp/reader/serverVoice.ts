@@ -35,8 +35,13 @@ const AHEAD = 3;
 /** Sentences behind the one heard whose audio is kept, for skipping back. */
 const KEEP_BEHIND = 8;
 
-/** A short silent WAV, played inside the tap that starts reading: iOS lets a page play sound only after a tap, and then lets the same element go on playing. */
+/**
+ * A short silent WAV, played inside the tap that starts reading: iOS lets a page play sound only after a tap, and then lets the same element go on playing.
+ * A blob URL, made once: the page's media-src allows blob: but not data:.
+ */
+let silentWavURL: string | undefined;
 function silentWav(): string {
+  if (silentWavURL) return silentWavURL;
   const samples = 800;
   const bytes = new Uint8Array(44 + samples);
   const view = new DataView(bytes.buffer);
@@ -55,9 +60,8 @@ function silentWav(): string {
   text(36, "data");
   view.setUint32(40, samples, true);
   bytes.fill(128, 44);
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return `data:audio/wav;base64,${btoa(binary)}`;
+  silentWavURL = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
+  return silentWavURL;
 }
 
 /**
