@@ -21,7 +21,7 @@ function useEbookContextLibrary(libraries: readonly UserLibrary[] | undefined): 
   );
 }
 
-/** The sidebar's way into Silo Books, shown on an ebook library's pages, as music's is. */
+/** The sidebar's way into Silo Books, shown on an ebook library's pages. */
 export default function BooksSidebarLink({
   libraries,
   show,

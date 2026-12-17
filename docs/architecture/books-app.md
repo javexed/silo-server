@@ -3,8 +3,8 @@
 Silo Books is an optional overlay: the ebooks of a Silo server in an app of
 their own under `/read/`, laid out as an iOS app (Silo's colours, Apple's
 layout and motion), installable on a phone's home screen. Sign-in and
-profile are Silo's. It sits beside Silo Music (`music-app.md`) and touches
-nothing of it, nor the full site's ebook reader: it only adds.
+profile are Silo's. It leaves the full site's ebook reader as it is: it
+only adds.
 
 ## Frame
 
