@@ -20,13 +20,15 @@ import type { DownloadQuality } from "@/hooks/queries/downloads";
 import { offlineDownloadCaps } from "./caps";
 import { keepAppOffline } from "./offlineShell";
 import {
+  forgetEntry,
+  isForgotten,
   listEntries,
   notifyOfflineDownloads,
   OfflineQuotaError,
   readEntry,
   readFile,
   rememberedProfileId,
-  removeEntryFiles,
+  reviveEntry,
   saveEntry,
   truncateFile,
   writeFile,
@@ -77,6 +79,23 @@ function entryState(row: DownloadEntry): OfflineEntry["state"] {
   return "downloading";
 }
 
+/**
+ * The copy started over: the server prepared its file again (a remux or
+ * transcode may differ in bytes and size), so the bytes, manifest and
+ * validator kept for the old one no longer apply.
+ */
+async function restarted(entry: OfflineEntry, row?: DownloadEntry): Promise<OfflineEntry> {
+  await truncateFile(entry.id, "media", 0);
+  return {
+    ...entry,
+    revision: row?.revision ?? entry.revision,
+    received: 0,
+    size: row?.file_size ?? 0,
+    manifest: undefined,
+    validator: undefined,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Starting and removing a download
 // ---------------------------------------------------------------------------
@@ -111,6 +130,9 @@ export async function startOfflineDownload(request: OfflineDownloadRequest): Pro
   );
   if (local && local.state !== "failed") return local;
   if (local) await forgetLocally(local.id);
+  // A deletion still queued goes first: it may name the entry the server is
+  // about to hand out again.
+  await sendDeletions(context).catch(() => undefined);
 
   // Ask the browser not to clear what is stored here when space runs low.
   void navigator.storage.persist?.().catch(() => false);
@@ -141,6 +163,10 @@ export async function startOfflineDownload(request: OfflineDownloadRequest): Pro
   if (!isCapturedProfileAuthorityActive(context)) throw new StaleApiRequestContextError();
   const row = created.items[0];
   if (!row) throw new Error(created.skipped[0]?.reason ?? "not downloadable");
+  // The same id as a download removed earlier: a deletion still queued for it
+  // would remove this one, and the files may be written again.
+  setPendingDeletions(pendingDeletions().filter((deletion) => deletion.id !== row.id));
+  reviveEntry(row.id);
 
   const entry: OfflineEntry = {
     id: row.id,
@@ -161,7 +187,7 @@ export async function startOfflineDownload(request: OfflineDownloadRequest): Pro
     subtitles: [],
     createdAt: new Date().toISOString(),
   };
-  await saveEntry(entry);
+  await saveEntry(entry, true);
   void keepAppOffline().catch(() => undefined);
   // The first download of a session also starts the engine's listeners, so
   // it goes on after the app comes back to the foreground.
@@ -187,8 +213,9 @@ function setPendingDeletions(list: { id: string; profileId: string }[]) {
 }
 
 async function forgetLocally(id: string) {
+  const removal = forgetEntry(id);
   if (active?.id === id) active.controller.abort();
-  await removeEntryFiles(id);
+  await removal;
 }
 
 /**
@@ -297,6 +324,20 @@ export function kickOfflineDownloads() {
     });
 }
 
+/** Not before this time (ms) may the server be asked again, when it said so. */
+let retryAt = 0;
+
+function backOff(error: unknown) {
+  if (error instanceof V2ProblemError && error.retryAfterSeconds) {
+    retryAt = Math.max(retryAt, Date.now() + error.retryAfterSeconds * 1000);
+  }
+}
+
+/** How long a pass with nothing to show waits before the next. */
+function idleWait(): number {
+  return Math.max(PREPARING_POLL_MS, retryAt - Date.now());
+}
+
 function pause(ms: number): Promise<void> {
   return new Promise((resolve) => {
     const timer = setTimeout(done, ms);
@@ -358,10 +399,11 @@ async function runPasses() {
   while (navigator.onLine && document.visibilityState !== "hidden") {
     try {
       if (!(await runPass())) return;
-    } catch {
+    } catch (error) {
       // A failed request or write (a brief server error, a dropped
       // connection): wait, then try again.
-      await pause(PREPARING_POLL_MS);
+      backOff(error);
+      await pause(idleWait());
     }
   }
 }
@@ -381,8 +423,13 @@ async function runPass(): Promise<boolean> {
 
   const rows = await serverRows(context);
   let fetched = false;
-  for (const entry of open) {
+  for (const listed of open) {
     if (!isCapturedProfileAuthorityActive(context)) return false;
+    // Read again: the list is from the start of the pass, and a title may
+    // have been deleted (or changed) while another one downloaded.
+    const stored = isForgotten(listed.id) ? null : await readEntry(listed.id);
+    if (!stored || (stored.state !== "preparing" && stored.state !== "downloading")) continue;
+    let entry = stored;
     const row = rows.get(entry.id);
     if (!row || row.status === "failed" || row.status === "revoked") {
       await saveEntry({ ...entry, state: "failed", error: row?.status ?? "gone" });
@@ -390,22 +437,19 @@ async function runPass(): Promise<boolean> {
     }
     if (row.revision !== entry.revision) {
       // The server replaced the file: start this copy again.
-      await truncateFile(entry.id, "media", 0);
-      await saveEntry({
-        ...entry,
-        revision: row.revision,
-        received: 0,
-        size: row.file_size,
-        manifest: undefined,
-      });
+      await saveEntry(await restarted(entry, row));
       fetched = true;
       continue;
     }
     if (row.status === "preparing") {
+      // Back to preparing after bytes came: the file is made again and may
+      // differ, so the copy starts over once it is ready.
+      if (entry.manifest || entry.received > 0) entry = await restarted(entry, row);
       await saveEntry({
         ...entry,
         state: "preparing",
-        size: row.file_size || entry.size,
+        // The manifest's exact size is kept; the row's is an estimate.
+        size: entry.manifest ? entry.size : row.file_size || entry.size,
         preparing: {
           progress: row.preparation?.progress,
           queuePosition: row.preparation?.queue_position,
@@ -420,11 +464,14 @@ async function runPass(): Promise<boolean> {
       { ...entry, state: "downloading", preparing: undefined },
       row,
     );
-    // A try that brought nothing (a failing server, a dropped connection)
-    // waits like a preparing title instead of asking again at once.
-    if (after.state !== "downloading" || after.received > before) fetched = true;
+    // A try that brought nothing (a failing server, a dropped connection, a
+    // file the server must prepare again) waits like a preparing title
+    // instead of asking again at once.
+    if (after.received > before || after.state === "ready" || after.state === "failed") {
+      fetched = true;
+    }
   }
-  if (!fetched) await pause(PREPARING_POLL_MS);
+  if (!fetched) await pause(idleWait());
   return true;
 }
 
@@ -433,13 +480,18 @@ async function fetchBytes(
   url: string,
   signal: AbortSignal,
   range?: string,
+  ifRange?: string,
 ): Promise<Response> {
   const { res } = await fetchWithSession(
     url,
     {
       method: "GET",
       signal,
-      headers: { ...sessionHeaders(context), ...(range ? { Range: range } : {}) },
+      headers: {
+        ...sessionHeaders(context),
+        ...(range ? { Range: range } : {}),
+        ...(range && ifRange ? { "If-Range": ifRange } : {}),
+      },
     },
     context,
   );
@@ -559,11 +611,7 @@ async function fetchTitle(
       await truncateFile(entry.id, "media", 0).catch(() => undefined);
       next = { ...entry, state: "failed", received: 0, error: "space" };
     } else if (error instanceof V2ProblemError && error.problemType === "prepared_file_expired") {
-      await v2("POST /api/v2/downloads/{id}/prepare", {
-        path: { id: entry.id },
-        profileContext: context,
-      }).catch(() => undefined);
-      next = { ...entry, state: "preparing" };
+      next = await prepareAgain(context, entry);
     } else if (error instanceof V2ProblemError && (error.status === 404 || error.status === 409)) {
       next = { ...entry, state: "failed", error: error.problemType };
     } else {
@@ -576,6 +624,33 @@ async function fetchTitle(
     window.removeEventListener("offline", stop);
     if (active?.controller === controller) active = null;
   }
+}
+
+/**
+ * The server cleaned up the file before this copy was complete: asks for it
+ * again (§4.12). Only a request that worked moves the copy on; one the server
+ * refused for now (at the download cap) waits as long as it says.
+ */
+async function prepareAgain(
+  context: ProfileRequestContextSnapshot,
+  entry: OfflineEntry,
+): Promise<OfflineEntry> {
+  let row: DownloadEntry;
+  try {
+    row = await v2("POST /api/v2/downloads/{id}/prepare", {
+      path: { id: entry.id },
+      profileContext: context,
+    });
+  } catch (error) {
+    if (!(error instanceof V2ProblemError)) return entry;
+    // Revoked, failed or gone, or transcoding now off: this copy can't go on.
+    if (error.status === 404 || error.status === 409 || error.status === 501) {
+      return { ...entry, state: "failed", error: error.problemType };
+    }
+    backOff(error);
+    return entry;
+  }
+  return { ...(await restarted(entry, row)), state: entryState(row) };
 }
 
 /** Brings the rest of the file down, from where the copy stops. */
@@ -593,23 +668,53 @@ async function fetchFile(
     if (have < entry.received) entry = { ...entry, received: have };
   }
   if (entry.size > 0 && entry.received >= entry.size) return entry;
+  const resuming = entry.received > 0;
   const res = await fetchBytes(
     context,
     `/api/v2/downloads/${encodeURIComponent(entry.id)}/file`,
     signal,
-    entry.received > 0 ? `bytes=${entry.received}-` : undefined,
+    resuming ? `bytes=${entry.received}-` : undefined,
+    resuming ? entry.validator : undefined,
   );
+  if (res.status === 416) {
+    // The file is no longer the one these bytes came from (it is shorter).
+    await res.body?.cancel().catch(() => undefined);
+    const next = await restarted(entry);
+    await saveEntry(next);
+    return next;
+  }
   if (res.status !== 200 && res.status !== 206) {
     await decodeV2Response("GET /api/v2/downloads/{id}/file", res);
     throw new Error(`file response ${res.status}`);
   }
-  // A whole-file answer to a range request starts the copy over.
-  let offset = res.status === 206 ? entry.received : 0;
-  if (offset === 0 && entry.received > 0) await truncateFile(entry.id, "media", 0);
-  const total = Number(
-    res.headers.get("Content-Range")?.split("/")[1] ?? res.headers.get("Content-Length"),
-  );
-  if (Number.isFinite(total) && total > 0 && res.status === 200) entry = { ...entry, size: total };
+  let offset = 0;
+  if (res.status === 206) {
+    const range = /^bytes (\d+)-\d+\/(\d+|\*)$/.exec(res.headers.get("Content-Range") ?? "");
+    const start = range ? Number(range[1]) : NaN;
+    const whole = range && range[2] !== "*" ? Number(range[2]) : NaN;
+    if (
+      start !== entry.received ||
+      (Number.isFinite(whole) && entry.size > 0 && whole !== entry.size)
+    ) {
+      // Not the rest of the file these bytes came from: start over.
+      await res.body?.cancel().catch(() => undefined);
+      const next = await restarted(entry);
+      await saveEntry(next);
+      return next;
+    }
+    offset = start;
+  } else {
+    // A whole-file answer (to a fresh request, or a range whose If-Range no
+    // longer matched) starts the copy over, at its own size.
+    if (entry.received > 0) await truncateFile(entry.id, "media", 0);
+    const total = Number(res.headers.get("Content-Length"));
+    entry = {
+      ...entry,
+      received: 0,
+      ...(Number.isFinite(total) && total > 0 ? { size: total } : {}),
+      validator: res.headers.get("ETag") ?? res.headers.get("Last-Modified") ?? undefined,
+    };
+  }
   const reader = res.body!.getReader();
   let piece: Uint8Array[] = [];
   let pieceBytes = 0;

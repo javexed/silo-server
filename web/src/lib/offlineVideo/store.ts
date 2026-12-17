@@ -74,6 +74,11 @@ export interface OfflineEntry {
   positionSent?: boolean;
   /** False while the server hasn't heard that the copy is complete. */
   completionSent?: boolean;
+  /**
+   * The file's ETag (or Last-Modified) when its first bytes came, sent as
+   * If-Range on resuming: a file the server prepared again comes back whole.
+   */
+  validator?: string;
   createdAt: string;
 }
 
@@ -160,32 +165,67 @@ function send(message: Record<string, unknown>, transfer: Transferable[] = []): 
   });
 }
 
+/**
+ * Downloads removed from this device while the app runs. No later write
+ * (one that was already on its way, or the end of an aborted fetch) may
+ * bring their directory back.
+ */
+const forgotten = new Set<string>();
+
+export function isForgotten(id: string): boolean {
+  return forgotten.has(id);
+}
+
+/** A download id the server handed out again: it may be written once more. */
+export function reviveEntry(id: string) {
+  forgotten.delete(id);
+}
+
+// Writes into a download's directory never create it (only its first save
+// does), so a write that lands after the directory is removed fails instead
+// of bringing it back empty.
 export function writeRange(id: string, name: string, offset: number, bytes: ArrayBuffer) {
+  if (forgotten.has(id)) return Promise.resolve();
   return send({ op: "write", path: [ROOT, id, name], offset, bytes }, [bytes]);
 }
 
 export function writeFile(id: string, name: string, bytes: ArrayBuffer) {
+  if (forgotten.has(id)) return Promise.resolve();
   return send({ op: "replace", path: [ROOT, id, name], bytes }, [bytes]);
 }
 
 export function truncateFile(id: string, name: string, size: number) {
+  if (forgotten.has(id)) return Promise.resolve();
   return send({ op: "truncate", path: [ROOT, id, name], size });
 }
 
-export function removeEntryFiles(id: string) {
+function removeEntryFiles(id: string) {
   return send({ op: "remove", path: [ROOT, id] });
+}
+
+/** Removes a download's files; nothing written for it later is kept. */
+export async function forgetEntry(id: string): Promise<void> {
+  forgotten.add(id);
+  // After the entry writes already sent, so none of them lands after.
+  await entryWrites.get(id)?.catch(() => undefined);
+  await removeEntryFiles(id);
 }
 
 // Entry writes for one download are chained, so a slow write can't land
 // after a newer one.
 const entryWrites = new Map<string, Promise<void>>();
 
-export function saveEntry(entry: OfflineEntry): Promise<void> {
+/** `first`: the download's first save, which creates its directory. */
+export function saveEntry(entry: OfflineEntry, first = false): Promise<void> {
   const bytes = new TextEncoder().encode(JSON.stringify(entry)).buffer as ArrayBuffer;
   const previous = entryWrites.get(entry.id) ?? Promise.resolve();
   const next = previous
     .catch(() => undefined)
-    .then(() => send({ op: "replaceSafe", path: [ROOT, entry.id, ENTRY], bytes }, [bytes]));
+    .then(() =>
+      forgotten.has(entry.id)
+        ? undefined
+        : send({ op: "replaceSafe", path: [ROOT, entry.id, ENTRY], bytes, dirs: first }, [bytes]),
+    );
   entryWrites.set(entry.id, next);
   return next.then(notifyOfflineDownloads);
 }

@@ -37,6 +37,16 @@ already stored, and report `completed` once the size matches
 (§4.12); a new revision starts the copy over; a `failed` or `revoked` entry is
 marked failed. A device that runs out of space drops the partial file.
 
+A file the server prepares again may differ in bytes and size, so the copy
+starts over whenever the entry goes back to `preparing` or the server cannot
+serve the rest of the same file: a resume sends `If-Range` with the file's
+ETag (or Last-Modified), and a `206` whose `Content-Range` does not start at
+the stored bytes or names another total, or a `416`, restarts it from zero
+with a fresh manifest. Only a `/prepare` that worked moves the copy on; one
+refused for now (`429` at the download cap) waits its `Retry-After`, and
+`404`, `409` or `501` mark it failed. A pass that brought no bytes waits
+before the next.
+
 A browser downloads only while the page is open (there is no background
 transfer for a web page on iOS). The engine runs when the app starts with a
 profile chosen, when it returns to the foreground, when the connection comes
@@ -55,6 +65,10 @@ A `completed` report that doesn't arrive is sent again. The player writes a
 position down only once the title has played, so opening and closing it
 changes nothing. Removing a download deletes the local
 files at once and the server entry when online (queued in `localStorage`).
+Nothing written for a removed download afterwards is kept: the engine
+re-reads each entry before working on it, writes for a removed id are
+dropped, and only a download's first save creates its directory. A new
+download that gets the same id back drops the deletion still queued for it.
 
 ## Opening with no connection
 

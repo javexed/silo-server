@@ -12,14 +12,20 @@ const scope = self as unknown as DedicatedWorkerGlobalScope;
 
 type Request =
   | { id: number; op: "write"; path: string[]; offset: number; bytes: ArrayBuffer }
-  | { id: number; op: "replace" | "replaceSafe"; path: string[]; bytes: ArrayBuffer }
+  | { id: number; op: "replace"; path: string[]; bytes: ArrayBuffer }
+  | { id: number; op: "replaceSafe"; path: string[]; bytes: ArrayBuffer; dirs?: boolean }
   | { id: number; op: "truncate"; path: string[]; size: number }
   | { id: number; op: "remove"; path: string[] };
 
-async function fileHandle(path: string[], create: boolean): Promise<FileSystemFileHandle> {
+/**
+ * The file at path, created when missing. Its directories are created only
+ * when `dirs` is set (a download's first save): a write for a download whose
+ * directory was removed fails instead of bringing it back.
+ */
+async function fileHandle(path: string[], dirs: boolean): Promise<FileSystemFileHandle> {
   let dir = await navigator.storage.getDirectory();
-  for (const name of path.slice(0, -1)) dir = await dir.getDirectoryHandle(name, { create });
-  return dir.getFileHandle(path[path.length - 1]!, { create });
+  for (const name of path.slice(0, -1)) dir = await dir.getDirectoryHandle(name, { create: dirs });
+  return dir.getFileHandle(path[path.length - 1]!, { create: true });
 }
 
 // One operation at a time. A second createSyncAccessHandle on a file that
@@ -37,8 +43,9 @@ function serial<T>(run: () => Promise<T>): Promise<T> {
 async function withHandle<T>(
   path: string[],
   run: (handle: FileSystemSyncAccessHandle) => T,
+  dirs = false,
 ): Promise<T> {
-  const file = await fileHandle(path, true);
+  const file = await fileHandle(path, dirs);
   const handle = await file.createSyncAccessHandle();
   try {
     return run(handle);
@@ -79,11 +86,15 @@ async function handle(request: Request): Promise<void> {
       // crash interrupts, one of the two is complete (store.readEntry).
       return serial(async () => {
         const copy = [...request.path.slice(0, -1), `${request.path[request.path.length - 1]}.tmp`];
-        await withHandle(copy, (h) => {
-          h.truncate(0);
-          writeAll(h, request.bytes, 0);
-          h.flush();
-        });
+        await withHandle(
+          copy,
+          (h) => {
+            h.truncate(0);
+            writeAll(h, request.bytes, 0);
+            h.flush();
+          },
+          request.dirs,
+        );
         await withHandle(request.path, (h) => {
           h.truncate(0);
           writeAll(h, request.bytes, 0);
