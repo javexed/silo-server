@@ -174,8 +174,33 @@ func (reg *Registry) readableBook(ctx context.Context, contentID string, fileID 
 	return nil
 }
 
+// mayKeepVoice refuses an account that may not download: a book's voice
+// prepared ahead is a download, and it is kept on the device. Asking how far
+// it is and letting it go stay open, so a device can still clean up.
+func (reg *Registry) mayKeepVoice(ctx context.Context) error {
+	notAllowed := NewProblem(TypePermissionDenied, "Downloads are not allowed.")
+	if reg.deps.Downloads == nil {
+		return notAllowed
+	}
+	user, _, p := viewerIdentity(ctx)
+	if p != nil {
+		return p
+	}
+	view, err := reg.deps.Downloads.Capability(ctx, user)
+	if err != nil {
+		return downloadProblem(err)
+	}
+	if !view.Enabled || !view.DownloadAllowed || !demoAllows(ctx, reg.deps.DemoSettings) {
+		return notAllowed
+	}
+	return nil
+}
+
 func (reg *Registry) prepareEbookVoice(ctx context.Context, in *EbookVoicePrepareInput) (*EbookVoicePrepareOutput, error) {
 	if err := reg.readableBook(ctx, in.ContentID, in.Body.FileID); err != nil {
+		return nil, err
+	}
+	if err := reg.mayKeepVoice(ctx); err != nil {
 		return nil, err
 	}
 	status, err := reg.deps.BooksVoice.Prepare(in.ContentID, in.Body.FileID, in.Body.Voice, in.Body.Texts)
@@ -198,6 +223,9 @@ func (reg *Registry) getEbookVoicePrepare(ctx context.Context, in *EbookVoicePre
 
 func (reg *Registry) listEbookVoicePrepared(ctx context.Context, in *EbookVoicePreparedInput) (*EbookVoicePreparedOutput, error) {
 	if err := reg.readableBook(ctx, in.ContentID, in.FileID); err != nil {
+		return nil, err
+	}
+	if err := reg.mayKeepVoice(ctx); err != nil {
 		return nil, err
 	}
 	clips, next, err := reg.deps.BooksVoice.Prepared(in.ContentID, in.FileID, in.Voice, in.From, in.Limit)

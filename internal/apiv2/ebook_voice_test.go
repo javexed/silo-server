@@ -48,6 +48,8 @@ func TestEbookVoicePrepareOnlyForABookTheProfileCanOpen(t *testing.T) {
 	deps := pilotDeps(nil, nil)
 	deps.EbookFiles = handlers.NewEbookReaderHandler(&handlers.MediaFileAuthorizer{FileResolver: ebookFileResolver{file: &models.MediaFile{ID: 42, ContentID: "book", BaseType: "ebook", Container: "epub", FilePath: path}}, ItemAccess: access})
 	deps.BooksVoice = voice
+	downloads := &capabilityDownloads{enabled: true, permitted: true}
+	deps.Downloads = downloads
 	h := newTestHandler(t, deps)
 	viewer := with(bearer(memberToken), "X-Profile-Id", "p-owner")
 	base := Prefix + "/ebooks/book/voice/prepare"
@@ -71,6 +73,26 @@ func TestEbookVoicePrepareOnlyForABookTheProfileCanOpen(t *testing.T) {
 	if rec.Code != 204 || !voice.forgot {
 		t.Fatalf("forget: %d %s", rec.Code, rec.Body.String())
 	}
+
+	voice.prepared = nil
+	for _, d := range []capabilityDownloads{{enabled: true}, {permitted: true}} {
+		downloads.enabled, downloads.permitted = d.enabled, d.permitted
+		for _, req := range []struct{ method, url, body string }{
+			{"POST", base, `{"file_id":42,"voice":"v","texts":["One."]}`},
+			{"GET", Prefix + "/ebooks/book/voice/prepared" + query, ""},
+		} {
+			if rec := do(t, h, req.method, req.url, req.body, viewer); rec.Code != 403 {
+				t.Fatalf("downloads %+v: %s %s gave %d", d, req.method, req.url, rec.Code)
+			}
+		}
+		if rec := do(t, h, "DELETE", base+query, "", viewer); rec.Code != 204 {
+			t.Fatalf("downloads %+v: forgetting gave %d", d, rec.Code)
+		}
+	}
+	if voice.prepared != nil {
+		t.Fatal("an account that may not download had a book prepared")
+	}
+	downloads.enabled, downloads.permitted = true, true
 
 	access.denied = true
 	voice.prepared, voice.forgot = nil, false

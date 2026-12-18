@@ -1,6 +1,7 @@
 import { CircleArrowDown, CircleCheck, LoaderCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
 import { useT } from "@/i18n";
 import { offlineAppAvailable } from "@/lib/books/offlineApp";
 import type { FileVersion } from "@/api/types";
@@ -20,9 +21,11 @@ export default function DownloadButton({
   versions: readonly FileVersion[];
 }) {
   const t = useT();
+  const { user } = useAuth();
   const { state, start, remove } = useBookDownload(book.contentId);
   const file = chooseFile(versions);
   if (!offlineAppAvailable() || !readsInBooks(file) || state === "unknown") return null;
+  if (!user?.download_allowed && state !== "downloaded") return null;
 
   if (state === "downloaded") {
     return (

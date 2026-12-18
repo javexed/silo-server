@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AudioLines, CircleCheck, LoaderCircle } from "lucide-react";
 
 import { v2 } from "@/api/v2/request";
+import { useAuth } from "@/hooks/useAuth";
 import { appIntl, useT } from "@/i18n";
 import { formatFileSize } from "@/lib/mediaFormat";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,7 @@ export default function VoiceDownload({
   align?: "center" | "start";
 }) {
   const t = useT();
+  const { user } = useAuth();
   const pack = useVoicePack(contentId);
   const voices = useQuery({
     queryKey: ["books", "voices"],
@@ -80,7 +82,7 @@ export default function VoiceDownload({
   }
 
   const offered = voices.data?.available ? voices.data : null;
-  if (!offered || !navigator.onLine) return null;
+  if (!offered || !navigator.onLine || !user?.download_allowed) return null;
 
   const measure = async () => {
     setStep("measuring");

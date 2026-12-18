@@ -188,6 +188,12 @@ A book can be downloaded to the device and read with no connection.
   code is loaded when the gate first shows, so the switch needs nothing.
 - Service workers need a secure page (HTTPS, or localhost), so the Download
   button only shows there.
+- Download and Download with voice show only to an account that may download
+  (`download_allowed`, as on the full site's ebook page); a book kept before
+  that changed can still be removed. The server holds to it too: preparing a
+  book's voice and handing over what is said refuse an account that may not
+  download, or a server with downloads off (403); asking how far it is and
+  letting it go still answer.
 - **Download with voice** (under a downloaded book and on each row of the
   Downloaded list, when Silo has a voice and there is a connection;
   `offline/VoiceDownload.tsx`, `offline/voicePlan.ts`,
